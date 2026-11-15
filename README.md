@@ -37,6 +37,14 @@ Node >=22; pnpm 11.20.0. Dev: `pnpm dev` chạy web/gateway và compiler watch; 
 - Nguồn chỉ đọc: `D:/DUT/3. PBL6/Spa-SaaS`. Không copy code nghiệp vụ; chỉ truy vết hành vi và viết lại.
 - Không có tài khoản nghiệp vụ ở bộ khung hiện tại. Fixture/tài khoản đích được quy định trong tài liệu local; task triển khai sẽ tạo chúng.
 
+## GitHub và phân công
+
+- [Repository private](https://github.com/Spa-SaaS-MicroServices/Spa-Microservices) — nhánh mặc định `develop`, `main` cho mốc ổn định.
+- [Project triển khai P0](https://github.com/orgs/Spa-SaaS-MicroServices/projects/1) và [Issues](https://github.com/Spa-SaaS-MicroServices/Spa-Microservices/issues): 35 packet tuần 1, 3 điểm làm rõ nghiệp vụ, 5 task review/báo cáo tuần 2. Ngày tương đối, chưa chốt ngày bắt đầu.
+- Member-1 `@thanhbinh1801`: identity/platform/auth; Member-2 `@1Huy2409`: catalog; Member-3 `@DangHung1110`: workforce; Member-4 `@stillthethrone`: booking; Member-5 `@icetruong`: payment/notification/checkout.
+- `icetruong` đang chờ nhận lời mời organization khi thiết lập. Issue/Project vẫn ghi đúng owner; sau khi nhận lời mời, cấp quyền write, gán các issue có label `member:icetruong`, bỏ label `pending:org-invitation`, cập nhật năm dòng reviewer tạm ở CODEOWNERS và chuyển task ngày 1 từ Blocked sang Ready.
+- Mỗi owner chọn packet ngày 1 của mình để bắt đầu. Definition of Done và quy tắc PR ở `CONTRIBUTING.md`; không đóng issue nghiệp vụ chỉ bằng health/mock.
+
 ## Kiểm chứng
 
 Kết quả kiểm tra thực tế và giới hạn được cập nhật ở cuối `docs/04-development-and-testing.md`. Healthcheck liveness không chứng minh kết nối DB/Redis hay luồng nghiệp vụ đã hoạt động.

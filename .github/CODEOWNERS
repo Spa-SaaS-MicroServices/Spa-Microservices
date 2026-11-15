@@ -29,9 +29,11 @@
 /apps/*/src/features/booking/ @stillthethrone
 /docs/contracts/booking-service.openapi.yaml @stillthethrone
 
-# Member-5: payment and notification.
-/services/payment-service/ @icetruong
-/services/notification-service/ @icetruong
-/apps/*/src/features/checkout/ @icetruong
-/docs/contracts/payment-service.openapi.yaml @icetruong
-/docs/contracts/notification-service.openapi.yaml @icetruong
+# Member-5 implementation owner: @icetruong (organization invitation pending).
+# Member-1 receives review requests temporarily; implementation ownership stays Member-5.
+# After acceptance, grant repository write access and replace these five reviewers with @icetruong.
+/services/payment-service/ @thanhbinh1801
+/services/notification-service/ @thanhbinh1801
+/apps/*/src/features/checkout/ @thanhbinh1801
+/docs/contracts/payment-service.openapi.yaml @thanhbinh1801
+/docs/contracts/notification-service.openapi.yaml @thanhbinh1801
