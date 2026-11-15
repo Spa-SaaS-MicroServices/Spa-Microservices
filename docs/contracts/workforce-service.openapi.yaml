@@ -1,7 +1,7 @@
 openapi: '3.0.3'
 info:
-  title: workforce-service — baseline 1.0.0 [đã chốt]
-  version: '1.0.0'
+  title: workforce-service — baseline 1.0.1 [đã chốt]
+  version: '1.0.1'
   description:
     'Contract đích, chưa phải API nghiệp vụ đã chạy. Quy tắc chung: README.md. P1/P2 ngoài baseline không
     được suy diễn endpoint.'
@@ -2311,5 +2311,5 @@ components:
           minLength: 1
           maxLength: 500
 x-baseline-status: frozen
-x-baseline-version: '1.0.0'
+x-baseline-version: '1.0.1'
 x-baseline-frozen-at: '2026-11-15'

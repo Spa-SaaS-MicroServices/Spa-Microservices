@@ -57,7 +57,7 @@ Nguồn: `D:/DUT/3. PBL6/Spa-SaaS/docs/01-quy-trinh-phat-trien-nhom.md`, `CLAUDE
 
 ## Baseline triển khai đã đóng băng
 
-Baseline1.0.0 khóa2026-11-15; ngày1 đọc/kiểm chứng và bắt đầu code với mock, không tổ chức cổng chờ duyệt lại thiết kế. Không phụ thuộc task runtime của người khác ở ngày2–5. Member-1 điều phối phần chung, không là người phải viết toàn bộ contract trước khi các Member khác được code. Thay contract cần PR có review producer/consumer chịu ảnh hưởng, cập nhật version/changelog/docs/generated types/tests/task; P1/P2 cần mở scope trước.
+Baseline1.0.1 khóa2026-11-15; ngày1 đọc/kiểm chứng và bắt đầu code với mock, không tổ chức cổng chờ duyệt lại thiết kế. Không phụ thuộc task runtime của người khác ở ngày2–5. Member-1 điều phối phần chung, không là người phải viết toàn bộ contract trước khi các Member khác được code. Thay contract cần PR có review producer/consumer chịu ảnh hưởng, cập nhật version/changelog/docs/generated types/tests/task; P1/P2 cần mở scope trước.
 
 ## Thay đổi database khi triển khai
 
@@ -128,7 +128,7 @@ Các gate DB phải được owner thêm vào test/CI khi migration nghiệp v�
 
 ### 6. Version và tránh chặn cả nhóm
 
-DB migration timestamp/history độc lập từng service; không phải API version. DB1/DB2 giữ nguyên BR/API/event thì contract baseline vẫn1.0.0, chỉ ghi schema change history và model mới. Không buộc4 người khác đổi code vì thêm index/cột private.
+DB migration timestamp/history độc lập từng service; không phải API version. DB1/DB2 giữ nguyên BR/API/event thì contract baseline vẫn1.0.1, chỉ ghi schema change history và model mới. Không buộc4 người khác đổi code vì thêm index/cột private.
 
 Đổi hợp đồng: thêm field chỉ coi tương thích sau khi test consumer, vì schema hiện `additionalProperties:false`; đổi/xóa field, type, meaning, nullability, error/state hoặc auth có thể breaking dù path không đổi. Patch cho sửa tài liệu không đổi nghĩa; minor khi chứng minh backward-compatible; major khi breaking. Baseline bundle hiện giữ `info.version`/x-baseline đồng nhất6 OpenAPI: Member-1 cập nhật bundle version/date/changelog và docs liên quan; service không đổi API chỉ đổi nhãn bundle, không cần viết lại nghiệp vụ. Event `.v1/schemaVersion=1` chỉ chuyển major khi payload breaking, không đổi suffix vì một DB index.
 

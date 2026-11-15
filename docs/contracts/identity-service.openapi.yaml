@@ -1,7 +1,7 @@
 openapi: '3.0.3'
 info:
-  title: identity-service — baseline 1.0.0 [đã chốt]
-  version: '1.0.0'
+  title: identity-service — baseline 1.0.1 [đã chốt]
+  version: '1.0.1'
   description:
     'Contract đích, chưa phải API nghiệp vụ đã chạy. Quy tắc chung: README.md. P1/P2 ngoài baseline không
     được suy diễn endpoint.'
@@ -205,7 +205,8 @@ paths:
     post:
       operationId: registerCustomer
       summary: Đăng ký khách hàng
-      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      description: >-
+        ADR14 / baseline 1.0.1: email mới luôn tạo user CUSTOMER và customer_profile mới, dù phone khớp 0/1/n profile đã có. Email trùng trả 409 EMAIL_EXISTS. Không claim/merge/relink hồ sơ walk-in hoặc lịch sử theo phone; không nhận claimProfileId/oldCustomerId. Phone không unique. Tài khoản chỉ đọc giao dịch customerId mới; xác minh/nối hồ sơ P1.
       x-roles:
         - PUBLIC
       x-priority: P0
@@ -1092,10 +1093,8 @@ paths:
     get:
       operationId: getCustomer
       summary: Snapshot khách cho booking
-      description:
-        Service token + JWT bắt buộc. CUSTOMER chỉ customerId của mình. RC/BM gửi tenantId/branchId khớp
-        JWT và exact phone đúng profile; không đúng404, trả email=null, không healthNotes. Booking dùng snapshot
-        local cho tên/phone/email giao dịch đã có; không giả global customer ownership.
+      description: >-
+        Service token + JWT bắt buộc. CUSTOMER chỉ customerId của mình, có thể nhận email của mình. RC/BM gửi tenantId/branchId khớp JWT và exact phone đúng profile; sai scope/phone trả404. RC/BM chỉ nhận id/fullName/phone và email=null, không healthNotes hoặc lịch sử; không cần profile từng giao dịch tại branch. Lookup không cấp quyền giao dịch tenant/branch khác. Booking dùng email snapshot giao dịch local nội bộ cho thông báo nếu đã có. ADR14.
       x-roles:
         - INTERNAL
       x-priority: P0
@@ -1208,10 +1207,8 @@ paths:
     get:
       operationId: searchCustomers
       summary: Tìm identity bằng SĐT chính xác cho quầy
-      description:
-        Chỉ exact phone cho RC/BM được ủy quyền, trả id/name/phone, email=null nếu chưa có giao dịch
-        trong branch. Không tìm tên trên global identity; booking tìm tên trên snapshot giao dịch local. Actor JWT
-        bắt buộc cùng internal token và kiểm branch/tenant, audit truy vấn; không CUSTOMER.
+      description: >-
+        ADR14: RC/BM được ủy quyền tra SĐT chính xác trên identity toàn hệ thống, kể cả khách chưa giao dịch tại branch. Chỉ trả id/fullName/phone, email luôn null; không healthNotes/lịch sử/hoá đơn nơi khác. Nhiều profile cùng phone trả danh sách phân trang; không tự chọn/gộp. Không tìm tên toàn hệ thống hay SĐT gần đúng. JWT actor + internal token, tenant/branch theo actor và audit bắt buộc; CUSTOMER không gọi API này.
       x-roles:
         - INTERNAL
       x-priority: P0
@@ -1343,9 +1340,8 @@ paths:
     post:
       operationId: createWalkIn
       summary: Tạo identity khách vãng lai
-      description:
-        RC/BM được ủy quyền, ghi actor/tenant/branch audit; identity toàn hệ thống, không tiết lộ hồ
-        sơ tenant khác.
+      description: >-
+        RC/BM được ủy quyền; audit actor/tenant/branch. Tạo profile walk-in userId=null, không tự reuse/gộp chỉ vì trùng phone. Response id/fullName/phone và email=null. Khách sau này đăng ký được profile mới, không claim lịch sử walk-in P0; xác minh/nối hồ sơ P1 theo ADR14.
       x-roles:
         - INTERNAL
       x-priority: P0
@@ -1854,5 +1850,5 @@ components:
           type: string
           pattern: ^0\d{9,10}$
 x-baseline-status: frozen
-x-baseline-version: '1.0.0'
+x-baseline-version: '1.0.1'
 x-baseline-frozen-at: '2026-11-15'

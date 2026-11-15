@@ -32,11 +32,28 @@ Node >=22; pnpm 11.20.0. Dev: `pnpm dev` chạy web/gateway và compiler watch; 
 
 - Phạm vi/tiêu chí nghiệm thu: `docs/01-business-baseline.md`.
 - Quy tắc nghiệp vụ nằm trong baseline; API ở OpenAPI, event ở `events.md`; không tự suy diễn khi mâu thuẫn.
-- **Baseline 1.0.0 đã đóng băng ngày 2026-11-15 theo yêu cầu chủ project.** Cả5 người bắt đầu từ contract/mock hiện có; ngày1 chỉ đọc/kiểm tra và triển khai, không chờ duyệt lại. Nhãn **[đã chốt]** chỉ thiết kế đích, không phải bằng chứng chức năng đã chạy hoặc được giảng viên duyệt.
+- **Baseline 1.0.1 đã đóng băng ngày 2026-11-15 theo yêu cầu chủ project.** Cả5 người bắt đầu từ contract/mock hiện có; ngày1 chỉ đọc/kiểm tra và triển khai, không chờ duyệt lại. Nhãn **[đã chốt]** chỉ thiết kế đích, không phải bằng chứng chức năng đã chạy hoặc được giảng viên duyệt.
 - Task cá nhân và CSV nằm ở `_planning/`, được ignore và **không commit**. Chủ project đã chốt chuyển sang GitHub ngày 2026-11-15: repo private `Spa-SaaS-MicroServices/Spa-Microservices`, mapping owner tại `.github/CODEOWNERS`; task triển khai được quản lý bằng GitHub Issues/Project.
 - Nguồn chỉ đọc: `D:/DUT/3. PBL6/Spa-SaaS`. Không copy code nghiệp vụ; chỉ truy vết hành vi và viết lại.
 - Không có tài khoản nghiệp vụ ở bộ khung hiện tại. Fixture/tài khoản đích được quy định trong tài liệu local; task triển khai sẽ tạo chúng.
 
+## GitHub và phân công
+
+- [Repository private](https://github.com/Spa-SaaS-MicroServices/Spa-Microservices) — nhánh mặc định `develop`, `main` cho mốc ổn định.
+- [Project triển khai P0](https://github.com/orgs/Spa-SaaS-MicroServices/projects/1) và [Issues](https://github.com/Spa-SaaS-MicroServices/Spa-Microservices/issues): 40 issue triển khai: 35 packet tuần 1 và 5 task review/báo cáo tuần 2; ba điểm nghiệp vụ đã chốt tại baseline mục10 / ADR14. Ngày tương đối, chưa chốt ngày bắt đầu.
+- Member-1 `@thanhbinh1801`: identity/platform/auth; Member-2 `@1Huy2409`: catalog; Member-3 `@DangHung1110`: workforce; Member-4 `@stillthethrone`: booking; Member-5 `@icetruong`: payment/notification/checkout.
+- `icetruong` đang chờ nhận lời mời organization khi thiết lập. Issue/Project vẫn ghi đúng owner; sau khi nhận lời mời, cấp quyền write, gán các issue có label `member:icetruong`, bỏ label `pending:org-invitation`, cập nhật năm dòng reviewer tạm ở CODEOWNERS và chuyển task ngày 1 từ Blocked sang Ready.
+- Mỗi owner chọn packet ngày 1 của mình để bắt đầu. Definition of Done và quy tắc PR ở `CONTRIBUTING.md`; không đóng issue nghiệp vụ chỉ bằng health/mock.
+- Hai milestone: **Sprint 1 — Triển khai nghiệp vụ P0 (ngày 1–7)** gồm xây dựng ngày 1–5 và tích hợp/nghiệm thu ngày 6–7; **Sprint 2 — Hoàn thiện, báo cáo và demo (ngày 8–14)**. Chưa ấn định ngày bắt đầu theo lịch.
+- Trong Project, mở tab **Việc · GitHub username** để thấy việc của mình; tab **Tổng quan theo sprint** nhóm theo milestone, tab **Tiến độ công việc** theo dõi trạng thái. Mỗi tiêu đề là `[Mảng công việc] Việc cần làm`; mở issue để đọc phần **Đọc nhanh**, checklist nghiệm thu và việc phụ thuộc.
+- Mã `T-M1-D2` chỉ dùng truy vết trong nội dung: `T` = task, `M1` = Member-1, `D2` = ngày kế hoạch thứ 2. `W2-M1` là phần tuần 2 của Member-1. Khi trao đổi dùng tiêu đề hoặc số issue `#`; ngày là thứ tự tương đối, chưa phải deadline theo lịch.
+
+## Nghiệp vụ đã chốt — ADR14
+
+BM/RC được tra SĐT chính xác toàn identity chỉ mã hồ sơ/tên/SĐT (email=null), không đọc giao dịch nơi khác. Đăng ký email mới tạo profile mới, không tự nối lịch sử walk-in theo phone; workflow xác minh/nối hồ sơ P1. Guard tenant suspended seeded là P0; workflow billing/đình chỉ/mở khóa P1. Xem baseline mục10 và architecture ADR14; quyết định không phụ thuộc issue làm rõ riêng.
+
 ## Kiểm chứng
+
+CI tại [`.github/workflows/ci.yml`](.github/workflows/ci.yml), chạy khi có PR vào `develop`/`main` hoặc push hai nhánh này. Workflow dùng Node 22, pnpm theo `packageManager`, install frozen, format, contract/boundary checks, typecheck, scaffold tests, build và Compose config. Actions đã được bật nhưng chủ project yêu cầu chưa chạy CI; đợt chốt tài liệu này dùng commit `[skip ci]`. Các bổ sung chạy tay/concurrency đang chuẩn bị local, chưa nằm trong commit tài liệu. Hiện chưa có migration/test nghiệp vụ PostgreSQL/Redis; owner bổ sung test và CI theo task, không coi scaffold PASS là IT01–12 PASS.
 
 Kết quả kiểm tra thực tế và giới hạn được cập nhật ở cuối `docs/04-development-and-testing.md`. Healthcheck liveness không chứng minh kết nối DB/Redis hay luồng nghiệp vụ đã hoạt động.

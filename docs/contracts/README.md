@@ -1,4 +1,4 @@
-# Contract baseline 1.0.0 — đã đóng băng
+# Contract baseline 1.0.1 — đã đóng băng
 
 **Contract là thiết kế đích P0, không phải mô tả API nghiệp vụ đang chạy.** OpenAPI 3.0.3, một file/service; hiện runtime chỉ health. `/api/{domain}` ở gateway được bỏ prefix trước khi forward. Các service nhận path không có `/api/{domain}`.
 
@@ -27,7 +27,7 @@ Các mã lỗi thêm ngoài response chung: `PLANNING_DAY_NOT_PUBLISHED`, `PLANN
 
 `pnpm check:contracts` validate OpenAPI bằng Swagger Parser + kiểm tra local refs/examples. `pnpm --filter @spa/contracts generate` sinh d.ts; client chỉ import type từ generated. Không shared entity/domain/use case. Kiểu hiện tại chưa phải client HTTP runtime; mỗi feature dùng typed adapter với fetch được bọc ở lib/http.ts.
 
-**Baseline 1.0.0 đã đóng băng ngày2026-11-15.** Mỗi owner bắt đầu code/fake adapter/UI bằng contract/mock ngay; ngày1 kiểm tra hiểu đúng và chạy tool, không mở lại các lựa chọn đã chốt, không chờ API thật hoặc Member-1 duyệt lại. Thay contract phải đi qua PR có owner producer và consumer bị ảnh hưởng review; cập nhật baseline, OpenAPI/event, ví dụ, generated types, test và task trong cùng thay đổi. Bump version hợp đồng và ghi changelog tại kiến trúc; không sửa âm thầm bản đang dùng. P1/P2 không tự trở thành scope khi P0 xong.
+**Baseline 1.0.1 đã đóng băng ngày2026-11-15.** Mỗi owner bắt đầu code/fake adapter/UI bằng contract/mock ngay; ngày1 kiểm tra hiểu đúng và chạy tool, không mở lại các lựa chọn đã chốt, không chờ API thật hoặc Member-1 duyệt lại. Thay contract phải đi qua PR có owner producer và consumer bị ảnh hưởng review; cập nhật baseline, OpenAPI/event, ví dụ, generated types, test và task trong cùng thay đổi. Bump version hợp đồng và ghi changelog tại kiến trúc; không sửa âm thầm bản đang dùng. P1/P2 không tự trở thành scope khi P0 xong.
 
 Mock mặc định có một bản ghi cho list/snapshot để làm happy-path UI; `X-Mock-Empty: true` trả page rỗng, `X-Mock-Role: CUSTOMER` (hoặc vai trò khác trong enum) chọn session giả cho từng feature. Hold mock có expiresAt=now+10 phút để không hết hạn vì ngày ví dụ cố định. Đây chỉ là lựa chọn fixture, không xác thực, không lọc quyền và không mô phỏng persistence; test nghiệp vụ phải dùng fake port/stateful fixture hoặc service thật. Ngày2026-11-16 trong ví dụ là ngày minh họa; seed runtime dùng ngày tương đối theo hướng dẫn local.
 
@@ -35,8 +35,12 @@ Mock mặc định có một bản ghi cho list/snapshot để làm happy-path U
 
 Quy tắc nghiệp vụ tại `../01-business-baseline.md`. Path/schema/status ở OpenAPI là [đã chốt] mới cho microservices, không khẳng định khớp path monolithic. Tên gốc đối chiếu các `apps/api/src/modules/*/presentation/*controller.ts` dưới SOURCE_ROOT. Không sinh server stub nghiệp vụ trong giai đoạn chuẩn bị.
 
+## Làm rõ nghiệp vụ 1.0.1 — ADR14
+
+Được chủ project chốt ngày2026-11-15: exact-phone lookup toàn hệ thống cho BM/RC chỉ id/fullName/phone (email=null), không cấp quyền xem giao dịch bên khác; register tạo profile mới, không claim walk-in theo phone (nối hồ sơ P1); guard suspended seeded là P0, billing/lifecycle API P1. Sáu OpenAPI đồng bộ bundle1.0.1; không đổi endpoint/shape hoặc event.v1. Baseline1.0.0 là mốc gốc, 1.0.1 là bản làm rõ có version; test/AC mới ở testing mục4.1, task triển khai hiện có được bổ sung.
+
 ## Trạng thái hợp đồng và thứ tự áp dụng
 
-Version1.0.0 — FROZEN từ2026-11-15. OpenAPI khai `x-baseline-status: frozen`, version và ngày khóa giống nhau ở cả6 file. Đây là nguồn để triển khai ngay, không phải yêu cầu xác nhận lại. “Đã chốt” khác với “đã cài đặt”: runtime hiện chỉ bootstrap/health, nghiệp vụ và IT01–12 được triển khai ở tuần1.
+Version1.0.1 — FROZEN từ2026-11-15. OpenAPI khai `x-baseline-status: frozen`, version và ngày khóa giống nhau ở cả6 file. Đây là nguồn để triển khai ngay, không phải yêu cầu xác nhận lại. “Đã chốt” khác với “đã cài đặt”: runtime hiện chỉ bootstrap/health, nghiệp vụ và IT01–12 được triển khai ở tuần1.
 
 Phạm vi/BR/RBAC: business-baseline; field/path/status/security cụ thể: OpenAPI; event envelope/payload/retry: events.md; dữ liệu/transaction: architecture; routes/UI: web-apps. Không tự chọn một phía khi có mâu thuẫn: owner tạo PR sửa đồng bộ hợp đồng trước thay đổi implementation. Nội dung monolithic chỉ là bằng chứng nguồn, không ghi đè quyết định đích đã nêu rõ khác biệt.

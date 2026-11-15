@@ -201,7 +201,7 @@ export interface paths {
         };
         /**
          * Tra cứu khách cho lễ tân
-         * @description Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+         * @description ADR14: BM/RC chỉ branch được cấp quyền. Tên tra appointment snapshot local của branch. SĐT chính xác: dùng local match; nếu không có thì gọi identity lookup tối thiểu toàn hệ thống, gồm khách chưa giao dịch tại branch. Response chỉ id/fullName/phone, email=null; không healthNotes/giao dịch nơi khác. Nhiều profile không tự chọn/gộp; quyền lookup không cho đọc appointment/invoice branch hoặc tenant khác.
          */
         get: operations["branchCustomers"];
         put?: never;
@@ -223,7 +223,7 @@ export interface paths {
         put?: never;
         /**
          * Tạo khách vãng lai
-         * @description Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+         * @description Tạo profile walk-in qua identity dưới JWT actor và service token; không tự gộp theo phone. Chỉ trả id/fullName/phone, email=null. Đăng ký tài khoản sau đó không tự nối profile/lịch sử; không đổi customerId của lịch và hóa đơn cũ. ADR14.
          */
         post: operations["walkInCustomer"];
         delete?: never;
@@ -2466,7 +2466,7 @@ export interface operations {
                      *           "id": "30000000-0000-4000-8000-000000000001",
                      *           "fullName": "Nguyễn An",
                      *           "phone": "0901234567",
-                     *           "email": "khach@example.com"
+                     *           "email": null
                      *         }
                      *       ],
                      *       "page": 1,
@@ -2615,7 +2615,7 @@ export interface operations {
                      *       "id": "30000000-0000-4000-8000-000000000001",
                      *       "fullName": "Nguyễn An",
                      *       "phone": "0901234567",
-                     *       "email": "khach@example.com"
+                     *       "email": null
                      *     }
                      */
                     "application/json": components["schemas"]["Customer"];
