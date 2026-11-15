@@ -44,6 +44,8 @@ Node >=22; pnpm 11.20.0. Dev: `pnpm dev` chạy web/gateway và compiler watch; 
 - Member-1 `@thanhbinh1801`: identity/platform/auth; Member-2 `@1Huy2409`: catalog; Member-3 `@DangHung1110`: workforce; Member-4 `@stillthethrone`: booking; Member-5 `@icetruong`: payment/notification/checkout.
 - `icetruong` đang chờ nhận lời mời organization khi thiết lập. Issue/Project vẫn ghi đúng owner; sau khi nhận lời mời, cấp quyền write, gán các issue có label `member:icetruong`, bỏ label `pending:org-invitation`, cập nhật năm dòng reviewer tạm ở CODEOWNERS và chuyển task ngày 1 từ Blocked sang Ready.
 - Mỗi owner chọn packet ngày 1 của mình để bắt đầu. Definition of Done và quy tắc PR ở `CONTRIBUTING.md`; không đóng issue nghiệp vụ chỉ bằng health/mock.
+- Trong Project, mở tab **Việc · GitHub username** để thấy việc của mình; tab **Tổng quan theo giai đoạn** nhóm theo milestone, tab **Tiến độ công việc** theo dõi trạng thái. Mỗi tiêu đề là `[Mảng công việc] Việc cần làm`; mở issue để đọc phần **Đọc nhanh**, checklist nghiệm thu và việc phụ thuộc.
+- Mã `T-M1-D2` chỉ dùng truy vết trong nội dung: `T` = task, `M1` = Member-1, `D2` = ngày kế hoạch thứ 2. `G01–G03` là các điểm làm rõ nghiệp vụ; `W2-M1` là phần tuần 2 của Member-1. Khi trao đổi dùng tiêu đề hoặc số issue `#`; ngày là thứ tự tương đối, chưa phải deadline theo lịch.
 
 ## Kiểm chứng
 
