@@ -1,7 +1,7 @@
 openapi: '3.0.3'
 info:
-  title: booking-service — baseline 1.0.0 [đã chốt]
-  version: '1.0.0'
+  title: booking-service — baseline 1.0.1 [đã chốt]
+  version: '1.0.1'
   description:
     'Contract đích, chưa phải API nghiệp vụ đã chạy. Quy tắc chung: README.md. P1/P2 ngoài baseline không
     được suy diễn endpoint.'
@@ -1256,7 +1256,8 @@ paths:
     get:
       operationId: branchCustomers
       summary: Tra cứu khách cho lễ tân
-      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      description: >-
+        ADR14: BM/RC chỉ branch được cấp quyền. Tên tra appointment snapshot local của branch. SĐT chính xác: dùng local match; nếu không có thì gọi identity lookup tối thiểu toàn hệ thống, gồm khách chưa giao dịch tại branch. Response chỉ id/fullName/phone, email=null; không healthNotes/giao dịch nơi khác. Nhiều profile không tự chọn/gộp; quyền lookup không cho đọc appointment/invoice branch hoặc tenant khác.
       x-roles: &id003
         - BRANCH_MANAGER
         - RECEPTIONIST
@@ -1294,7 +1295,7 @@ paths:
                   - id: '30000000-0000-4000-8000-000000000001'
                     fullName: Nguyễn An
                     phone: '0901234567'
-                    email: khach@example.com
+                    email: null
                 page: 1
                 pageSize: 20
                 total: 1
@@ -1378,7 +1379,8 @@ paths:
     post:
       operationId: walkInCustomer
       summary: Tạo khách vãng lai
-      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      description: >-
+        Tạo profile walk-in qua identity dưới JWT actor và service token; không tự gộp theo phone. Chỉ trả id/fullName/phone, email=null. Đăng ký tài khoản sau đó không tự nối profile/lịch sử; không đổi customerId của lịch và hóa đơn cũ. ADR14.
       x-roles: *id003
       x-priority: P0
       responses:
@@ -1392,7 +1394,7 @@ paths:
                 id: '30000000-0000-4000-8000-000000000001'
                 fullName: Nguyễn An
                 phone: '0901234567'
-                email: khach@example.com
+                email: null
         '400':
           description: VALIDATION_ERROR
           content:
@@ -3755,5 +3757,5 @@ components:
             - CANCELLED
             - NO_SHOW
 x-baseline-status: frozen
-x-baseline-version: '1.0.0'
+x-baseline-version: '1.0.1'
 x-baseline-frozen-at: '2026-11-15'

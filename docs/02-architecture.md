@@ -1,6 +1,6 @@
 # Kiến trúc, dữ liệu và quyết định [đã chốt]
 
-**[đã chốt] Baseline 1.0.0 có hiệu lực từ2026-11-15 theo yêu cầu chủ project.** Đây là quyết định thiết kế để5 người triển khai song song, không còn trạng thái chờ duyệt ngày1. Giữ nguồn/lý do của mọi thay đổi so với monolithic; không coi thiết kế đích là hành vi nguồn hoặc chức năng đã implement. Contract HTTP/event là định nghĩa transport duy nhất.
+**[đã chốt] Baseline 1.0.1 có hiệu lực từ2026-11-15 theo yêu cầu chủ project.** Đây là quyết định thiết kế để5 người triển khai song song, không còn trạng thái chờ duyệt ngày1. Giữ nguồn/lý do của mọi thay đổi so với monolithic; không coi thiết kế đích là hành vi nguồn hoặc chức năng đã implement. Contract HTTP/event là định nghĩa transport duy nhất.
 
 ## 1. Ranh giới và ownership
 
@@ -78,7 +78,7 @@ P0 producer chỉ booking. Service khác chỉ cần outbox khi task thêm side 
 | customer_profile | user_id uuid nullable, full_name varchar120, phone varchar11, health_notes text nullable                                                                       | UNIQUE(user_id) khi nonnull; phone indexed **không unique toàn hệ thống**; global identity, không tenant RLS, self-policy hoặc explicit auth query |
 | refresh_token    | user_id uuid, token_hash char64, family_id uuid, expires_at timestamptz, revoked_at timestamptz nullable                                                       | UNIQUE(token_hash); FK users; replay revoked token revoke family; khóa refresh row khi rotate                                                      |
 
-Credential staff/tenant seeded P0; profile staff không chứa password. Refresh lưu hash, không token plaintext. Walk-in phone trùng trả kết quả trong scope được phép, không tự gộp hồ sơ theo phone. Search exact phone hỗ trợ quầy nhưng trả tối thiểu id/name/phone, không healthNotes/email bên khác. **P0 đã chốt booking local projection, không tạo customer_branch_link trong identity và không thêm customer.visited.v1:** booking giữ tên/SĐT snapshot khách đã đặt ở branch; gọi identity exact-phone chỉ khi không có local match. Internal search identity contract chỉ exact phone, reject q không phải số bằng400. Không quét global theo tên.
+Credential staff/tenant seeded P0; profile staff không chứa password. Refresh lưu hash, không token plaintext. Walk-in phone trùng trả kết quả trong scope được phép, không tự gộp hồ sơ theo phone. Search exact phone hỗ trợ quầy trên identity toàn hệ thống, kể cả khách chưa đến branch; trả id/fullName/phone và email=null, không healthNotes/lịch sử bên khác. Đăng ký luôn tạo customer_profile mới; không claim/relink theo phone dù trùng một hay nhiều profile. Profile cũ và customer_id trên giao dịch giữ nguyên; xác minh/nối hồ sơ là P1 theo ADR14. **P0 đã chốt booking local projection, không tạo customer_branch_link trong identity và không thêm customer.visited.v1:** booking giữ tên/SĐT snapshot khách đã đặt ở branch; gọi identity exact-phone chỉ khi không có local match. Internal search identity contract chỉ exact phone, reject q không phải số bằng400. Không quét global theo tên.
 
 ### catalog-service
 
@@ -177,7 +177,7 @@ Refresh token là opaque random256-bit, DB chỉ lưu SHA256 hash và familyId; 
 | ADR07 | RBAC chọn BA D1/D2, login reset chọn source code                 | Giải quyết mâu thuẫn cụ thể, đã nêu A06/A07                                             |
 | ADR08 | Một writer mỗi root/contract/UI feature                          | Tránh conflict; phối hợp bằng PR thay đổi contract                                      |
 
-Tất cả ADR01–ADR13 là **ACCEPTED**, có hiệu lực2026-11-15; người chốt là Tech Lead theo yêu cầu chủ project trong chat. Không ghi rằng cả5 thành viên hay giảng viên đã review. Mỗi thay đổi sau đóng băng phải có PR với ngày/owner/lý do và FR/data/test/task ảnh hưởng. Thay API/event/ý nghĩa nghiệp vụ cần version/review producer-consumer tương ứng; DB nội bộ giữ nguyên hành vi theo ADR13 không buộc đổi contract version. Không mở lại thiết kế bằng lựa chọn riêng của một agent.
+Tất cả ADR01–ADR14 là **ACCEPTED**, có hiệu lực2026-11-15; người chốt là Tech Lead theo yêu cầu chủ project trong chat. Không ghi rằng cả5 thành viên hay giảng viên đã review. Mỗi thay đổi sau đóng băng phải có PR với ngày/owner/lý do và FR/data/test/task ảnh hưởng. Thay API/event/ý nghĩa nghiệp vụ cần version/review producer-consumer tương ứng; DB nội bộ giữ nguyên hành vi theo ADR13 không buộc đổi contract version. Không mở lại thiết kế bằng lựa chọn riêng của một agent.
 
 ### Quyết định bổ sung đã chốt
 
@@ -189,7 +189,13 @@ Tất cả ADR01–ADR13 là **ACCEPTED**, có hiệu lực2026-11-15; người 
 | ADR12 | Freeze contract1.0.0 trước ngày1;35 daily packets;6h/người/ngày là định mức ước lượng; P1/P2 ngoài cam kết       | Không có cổng chờ contract ngày1; không biến estimate thành cam kết giờ thực tế của thành viên                                      |
 | ADR13 | DB thay đổi có kiểm soát: DB1/DB2/DB3, migration độc lập mỗi service, upgrade/backfill/recovery và compatibility | Giữ quy tắc migration nguồn, bổ sung vận hành cho DB tách service; nội bộ không mặc định đổi API; quy trình duy nhất ở CONTRIBUTING |
 
-ADR13 bổ sung quy trình triển khai, không đổi P0/API/event đã chốt nên contract bundle vẫn1.0.0. Mô hình DB ở mục3 là trạng thái hiện hành: khi migration thay schema nội bộ, cập nhật đúng mục service và ghi history trong PR, không giữ song song hai schema mâu thuẫn. Migration đã merge/applied là lịch sử bất biến, không sửa để khớp model mới. Quy tắc phân loại/review/naming/transaction/rollback nằm tại `CONTRIBUTING.md` mục “Thay đổi database khi triển khai”; local/test/backup ở `docs/04-development-and-testing.md` mục9.
+Khi chốt ADR13, contract bundle vẫn1.0.0 vì chỉ bổ sung quy trình DB. Bản 1.0.1 bổ sung quyết định ADR14 bên dưới; schema HTTP/event không đổi. Mô hình DB ở mục3 là trạng thái hiện hành: khi migration thay schema nội bộ, cập nhật đúng mục service và ghi history trong PR, không giữ song song hai schema mâu thuẫn. Migration đã merge/applied là lịch sử bất biến, không sửa để khớp model mới. Quy tắc phân loại/review/naming/transaction/rollback nằm tại `CONTRIBUTING.md` mục “Thay đổi database khi triển khai”; local/test/backup ở `docs/04-development-and-testing.md` mục9.
+
+### ADR14 — Khách hàng tối thiểu toàn hệ thống, không tự claim walk-in và scope suspended
+
+ACCEPTED ngày 2026-11-15 bởi chủ project trong chat. Giữ lookup SĐT chính xác toàn identity chỉ id/fullName/phone (email=null), tên chỉ trong snapshot branch; không cấp quyền giao dịch ngoài branch. Register email mới luôn tạo user/profile mới, không nối lịch sử theo phone; workflow xác minh/nối hồ sơ P1. FR-BILL-06 enforcement seeded là P0, workflow quản lý trạng thái/billing P1. Quy tắc đầy đủ tại baseline mục10, AC ở testing mục4.1.
+
+Ảnh hưởng: identity producer, booking consumer và auth/booking UI; task T-M1-D2/D3/D5, T-M4-D3/D4/D5; các service còn lại tiếp tục theo guard P0 hiện có. Bundle 1.0.1 đồng bộ sáu OpenAPI và generated descriptions; không đổi HTTP path/request/response shape, event.v1 hoặc data schema. Không migration/backfill, không thay dữ liệu, không cần replay event mới. Existing snapshots/queued events giữ nguyên; không join lịch sử theo phone. Review producer/consumer thực hiện trên PR, không tuyên bố các member đã review.
 
 ### Tra cứu nội bộ và ranh giới authorization
 
@@ -197,7 +203,7 @@ ADR13 bổ sung quy trình triển khai, không đổi P0/API/event đã chốt 
 - Workforce dùng `GET catalog-service:3102/internal/branches/{branchId}?tenantId=...` với service token và JWT TO/BM để kiểm branch cùng tenant còn active. BM có thể đọc metadata branch nhận điều động cùng tenant, không được ghi staff của branch gốc khác. Service IDs kiểm qua public catalog detail theo tenant/branch đã resolve. Không truy DB catalog.
 - `GET identity /internal/access-context/{userId}?purpose=AUTHORIZATION` là kiểm phiên: userId=JWT.sub. Identity kiểm caller bằng JWT + users DB của chính nó, không gọi đệ quy lại access-context.
 - `purpose=STAFF_LOOKUP` chỉ TO/BM, service token + JWT; target user phải cùng tenant, role BM/RC/STAFF, BM chỉ target home branch mình. Response userId là target staff, **không** so target với JWT.sub như chế độ AUTHORIZATION. Workforce kiểm userId/tenant/branch/isActive trước tạo profile. Không dùng endpoint này để cấp quyền caller.
-- Identity customer lookup: CUSTOMER chỉ profile mình. RC/BM phải gửi tenantId/branchId khớp JWT và exact phone đúng profile; identity trả id/name/phone, email=null. Booking tìm theo tên trên appointment snapshot local; với lịch cũ có thể lấy email snapshot local, không có thì SKIPPED mail. Không tạo customer_branch_link/event mới để giải quyết tìm khách trong P0.
+- Identity customer lookup: CUSTOMER chỉ profile mình. RC/BM phải gửi tenantId/branchId khớp JWT và exact phone đúng profile; identity trả id/fullName/phone, email=null kể cả profile đã giao dịch tại branch; không trả lịch sử từ lookup. Booking tìm theo tên trên appointment snapshot local; với lịch cũ có thể lấy email snapshot local, không có thì SKIPPED mail. Không tạo customer_branch_link/event mới để giải quyết tìm khách trong P0.
 
 ### Changelog baseline
 
@@ -205,6 +211,7 @@ ADR13 bổ sung quy trình triển khai, không đổi P0/API/event đã chốt 
 | ------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1.0.0                     | 2026-11-15 | Đóng băng toàn bộ P0, ADR01–12, API/event/security/UI/ownership; loại bỏ cổng duyệt ngày1; chốt internal lookups và giữ35 task đồng bộ          |
 | 1.0.0 — bổ sung quy trình | 2026-11-15 | Chốt ADR13: phân loại DB1/DB2/DB3, migration/backfill/upgrade/recovery và event compatibility; không thay API/event/P0 nên giữ contract version |
+| 1.0.1                     | 2026-11-15 | ADR14: chốt phạm vi lookup, không claim walk-in khi đăng ký, sửa FR-BILL-06 P0; đồng bộ AC/task, không đổi transport/event/data schema          |
 
 ### Dữ liệu công khai và snapshot nội bộ đã chốt
 

@@ -89,7 +89,22 @@ Mỗi service chọn Jest theo nguồn khi thêm business tests; web Vitest. Own
 | IT11 / Member-4           | Đổi lịch sang slot bận hoặc ngày chưa publish                                 | 409, lịch/chỗ cũ còn nguyên; boundary còn đúng2h cho phép,1h59 chặn                       |
 | IT12 / Member-5           | zero-total invoice; hai completed payload khác cùng appointment               | Zero→PAID không tx0; payload mâu thuẫn quarantine, không sửa hóa đơn cũ                   |
 
-Contract1.0.0 đã chốt trước ngày1; ngày1 onboarding và kiểm tra contract/mock; ngày2–5 dev độc lập + contract tests (không đợi API thật). Ngày6 Member-1 điều phối integration, Member-4 phụ trách flow booking; từng owner chịu lỗi service mình. Ngày7 chạy regression/failure/demo. Không dồn lần thử contract đầu tiên tới ngày6. Gate P0: tất cả IT01–12 xanh, hai web không mock khi demo; không có event DLQ chưa xử lý; DB grants/RLS đã test.
+Contract1.0.1 đã chốt trước ngày1; ngày1 onboarding và kiểm tra contract/mock; ngày2–5 dev độc lập + contract tests (không đợi API thật). Ngày6 Member-1 điều phối integration, Member-4 phụ trách flow booking; từng owner chịu lỗi service mình. Ngày7 chạy regression/failure/demo. Không dồn lần thử contract đầu tiên tới ngày6. Gate P0: tất cả IT01–12 xanh, hai web không mock khi demo; không có event DLQ chưa xử lý; DB grants/RLS đã test.
+
+### 4.1. Case nghiệm thu ADR14 — phải bổ sung vào IT01/IT10 và test owner
+
+Các dòng sau là AC/test vectors cho triển khai, chưa phải test runtime đã chạy.
+
+| Nhóm / owner       | Tình huống                                                                             | Kết quả bắt buộc                                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lookup / M1+M4     | Phone chính xác của khách branch mình, branch khác, tenant khác hoặc chưa có giao dịch | RC/BM đúng scope tra được profile tối thiểu; chỉ id/fullName/phone, email=null; không healthNotes/lịch sử nơi khác                               |
+| Lookup / M1+M4     | Tên hoặc một phần phone của khách ngoài branch                                         | Không quét identity global; phone không đúng định dạng bị reject; tên chỉ local branch                                                           |
+| Lookup / M1+M4     | Nhiều profile cùng phone                                                               | Danh sách phân trang theo contract, không tự chọn/gộp; customerId vẫn là ID được chọn                                                            |
+| Isolation / M4+M5  | Lấy ID từ lookup rồi đọc appointment/invoice tenant hoặc branch khác                   | 404 theo ownership; lookup không mở rộng quyền giao dịch                                                                                         |
+| Register / M1      | Email mới, phone khớp 0/1/n profile walk-in hoặc registered                            | User/profile mới; các profile cũ giữ user_id/customer_id và lịch sử nguyên vẹn                                                                   |
+| Register / M1      | Email đã tồn tại; gửi claimProfileId/oldCustomerId                                     | Email trùng409; unknown input400; không claim/relink ngầm                                                                                        |
+| History / M1+M4+M5 | Đăng nhập tài khoản vừa tạo rồi xem lịch/invoice                                       | Chỉ customerId mới, không query/merge lịch sử theo phone; quầy vẫn thấy giao dịch cũ theo scope                                                  |
+| Suspended / M1+all | TO login, staff login/refresh/token cũ, CUSTOMER đọc lịch cũ/đặt/đổi mới               | Theo guard P0: TO login không ghi master/booking; staff bị chặn; khách đọc own history nhưng không đặt/đổi mới. Không tự thêm API billing/unlock |
 
 ## 5. Tuần2: review và báo cáo
 
@@ -117,7 +132,7 @@ Kịch bản demo8–10phút: bật stack health→2 tenant→TO/BM cấu hình/
 | Tải công việc?            | Planning35 task,5 người×7 ngày×6h=210h; 42h/người là giả định để cân bằng vì chưa có cam kết giờ thực tế; không nói đủ năng lực trước khi nhóm review |
 | Thiếu/mâu thuẫn contract? | Các endpoint P0/schema/roles/events được validate; model/event/rule cùng tên. P1 không có contract triển khai, không được tự thêm                     |
 | Chạy/test độc lập?        | Mỗi service có health/build độc lập và mock examples; kế hoạch fake ports/DB test/consumer injection đã nêu. Business tests chưa được viết/chạy       |
-| Nguồn/đề xuất?            | FR có nguồn; thay đổi so với nguồn được ghi lý do và nhãn [đã chốt] cho baseline1.0.0; không còn quyết định chờ duyệt và không hứa đã implement       |
+| Nguồn/đề xuất?            | FR có nguồn; thay đổi so với nguồn được ghi lý do và nhãn [đã chốt] cho baseline1.0.1; không còn quyết định chờ duyệt và không hứa đã implement       |
 
 ## 8. Kết quả kiểm chứng thực tế
 

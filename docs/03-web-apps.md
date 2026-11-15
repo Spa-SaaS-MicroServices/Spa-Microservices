@@ -46,6 +46,10 @@ ST đổi trạng thái item ở feature workforce nhưng transport contract boo
 
 Không route workforce công khai. Subdomain storefront thật, Google login, ví/giftcard/review P1/P2 không có nút giả. Link invoice từ booking dùng appointmentId filter trong danh sách invoice của mình (client filter dữ liệu được server scope), không cho truy cập invoice branch endpoint của RC.
 
+### Tra cứu và đăng ký khách theo ADR14
+
+Quầy chỉ tìm tên trong dữ liệu branch mình; SĐT chính xác có thể trả profile toàn hệ thống chưa giao dịch tại branch. Hiện mã hồ sơ/tên/SĐT; không hiển thị email, sức khỏe hoặc lịch sử nơi khác từ lookup; không tự chọn kết quả đầu khi trùng phone. Quyền xem lịch/hoá đơn vẫn theo scope từng API. Form đăng ký không có chức năng nhận/nối lịch sử walk-in: email mới tạo hồ sơ mới; thông báo rõ lịch cũ không tự xuất hiện và không hứa đã đồng bộ lịch sử. Không tạo nút claim hoặc trường claimProfileId P0.
+
 ## 4. Hành vi chung và mock
 
 Mọi màn có loading/empty/error/forbidden; lỗi409 giữ form và tải lại slot/trạng thái; lỗi503 giữ lựa chọn và cho thử lại. Hold countdown lấy expiresAt server, bù clock skew bằng Date response hoặc serverNow P1; server là authority. Quay lại bước trước release hold; tab đóng không dựa unload để đảm bảo nhả, TTL server xử lý. Double-click reuse cùng Idempotency-Key; sửa form sinh key mới.

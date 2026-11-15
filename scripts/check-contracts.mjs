@@ -86,6 +86,45 @@ for (const name of services) {
   if (name === 'catalog' && 'commissionRate' in raw.components.schemas.PublicService.properties)
     throw new Error(`${file}: PublicService must not expose commissionRate`);
   await SwaggerParser.validate(file);
+  // Cashier lookup fixtures must preserve ADR14 field-level privacy.
+  const cashierLookups =
+    name === 'identity'
+      ? [
+          ['/internal/customers', 'get'],
+          ['/internal/walk-in-customers', 'post'],
+        ]
+      : name === 'booking'
+        ? [
+            ['/branches/{branchId}/customers', 'get'],
+            ['/branches/{branchId}/walk-in-customers', 'post'],
+          ]
+        : [];
+  for (const [path, method] of cashierLookups) {
+    const operation = raw.paths[path][method];
+    for (const [status, response] of Object.entries(operation.responses)) {
+      if (!status.startsWith('2')) continue;
+      const example = response.content?.['application/json']?.example;
+      const customers = example?.items ?? [example];
+      for (const customer of customers) {
+        if (
+          !customer ||
+          customer.email !== null ||
+          Object.keys(customer).some(
+            (field) => !['id', 'fullName', 'phone', 'email'].includes(field),
+          )
+        )
+          throw new Error(`${file} ${path}: cashier example exposes fields outside ADR14`);
+      }
+    }
+  }
+  if (name === 'identity') {
+    const register = raw.components.schemas.Register;
+    if (
+      register.additionalProperties !== false ||
+      ['claimProfileId', 'oldCustomerId'].some((field) => field in register.properties)
+    )
+      throw new Error(`${file}: register must not accept implicit profile claims in P0`);
+  }
   for (const [path, methods] of Object.entries(raw.paths)) {
     for (const [method, operation] of Object.entries(methods)) {
       if (!['get', 'post', 'put', 'patch', 'delete'].includes(method)) continue;
