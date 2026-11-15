@@ -1,0 +1,1858 @@
+openapi: '3.0.3'
+info:
+  title: identity-service — baseline 1.0.0 [đã chốt]
+  version: '1.0.0'
+  description:
+    'Contract đích, chưa phải API nghiệp vụ đã chạy. Quy tắc chung: README.md. P1/P2 ngoài baseline không
+    được suy diễn endpoint.'
+servers:
+  - url: http://localhost:3000/api/identity
+    description: Qua gateway; /internal bị chặn tại gateway
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: identityHealth
+      summary: Liveness bộ khung
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles:
+        - PUBLIC
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+                service: example-value
+                mode: scaffold
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security: []
+  /auth/login:
+    post:
+      operationId: login
+      summary: Đăng nhập theo cổng
+      description:
+        'Sai cổng như sai mật khẩu. C1: 5 lần/15 phút, khóa 15 phút; [đã chốt] login đúng reset đếm theo
+        code nguồn. Access 15 phút, refresh 7 ngày.'
+      x-roles:
+        - PUBLIC
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tokens'
+              example:
+                accessToken: mock-access-token
+                refreshToken: mock-refresh-token
+                expiresIn: 900
+                user:
+                  id: '90000000-0000-4000-8000-000000000002'
+                  email: owner@annhien.vn
+                  role: TENANT_OWNER
+                  tenantId: '10000000-0000-4000-8000-000000000001'
+                  branchId: null
+                  customerId: null
+                  tokenVersion: 1
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_CREDENTIALS
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '429':
+          description: ACCOUNT_LOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: ACCOUNT_LOCKED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+            example:
+              email: owner@annhien.vn
+              password: Matkhau123
+              portal: ADMIN
+  /auth/register:
+    post:
+      operationId: registerCustomer
+      summary: Đăng ký khách hàng
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles:
+        - PUBLIC
+      x-priority: P0
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tokens'
+              example:
+                accessToken: mock-access-token
+                refreshToken: mock-refresh-token
+                expiresIn: 900
+                user:
+                  id: '90000000-0000-4000-8000-000000000006'
+                  email: khach@example.com
+                  role: CUSTOMER
+                  tenantId: null
+                  branchId: null
+                  customerId: '30000000-0000-4000-8000-000000000001'
+                  tokenVersion: 1
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: EMAIL_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: EMAIL_EXISTS
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+            example:
+              email: khach@example.com
+              password: Matkhau123
+              fullName: Nguyễn An
+              phone: '0901234567'
+  /auth/refresh:
+    post:
+      operationId: refreshSession
+      summary: Đổi refresh token
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles:
+        - PUBLIC
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tokens'
+              example:
+                accessToken: mock-access-token
+                refreshToken: mock-refresh-token
+                expiresIn: 900
+                user:
+                  id: '90000000-0000-4000-8000-000000000002'
+                  email: owner@annhien.vn
+                  role: TENANT_OWNER
+                  tenantId: '10000000-0000-4000-8000-000000000001'
+                  branchId: null
+                  customerId: null
+                  tokenVersion: 1
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: REFRESH_TOKEN_INVALID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: REFRESH_TOKEN_INVALID
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+            example:
+              refreshToken: example-value
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Thu hồi refresh token
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles: &id001
+        - SUPER_ADMIN
+        - TENANT_OWNER
+        - BRANCH_MANAGER
+        - RECEPTIONIST
+        - STAFF
+        - CUSTOMER
+      x-priority: P0
+      responses:
+        '204':
+          description: Thành công
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+          description:
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
+            24h.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+            example:
+              refreshToken: example-value
+  /auth/me:
+    get:
+      operationId: getMe
+      summary: Danh tính phiên hiện tại
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles: *id001
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: '90000000-0000-4000-8000-000000000002'
+                email: owner@annhien.vn
+                role: TENANT_OWNER
+                tenantId: '10000000-0000-4000-8000-000000000001'
+                branchId: null
+                customerId: null
+                tokenVersion: 1
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+  /me/profile:
+    get:
+      operationId: getProfile
+      summary: Hồ sơ khách
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles:
+        - CUSTOMER
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+              example:
+                id: '10000000-0000-4000-8000-000000000001'
+                fullName: example-value
+                phone: '0901234567'
+                healthNotes: example-value
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+    put:
+      operationId: updateProfile
+      summary: Cập nhật hồ sơ khách
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles:
+        - CUSTOMER
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+              example:
+                id: '10000000-0000-4000-8000-000000000001'
+                fullName: example-value
+                phone: '0901234567'
+                healthNotes: example-value
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+          description:
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
+            24h.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+            example:
+              fullName: example-value
+              phone: '0901234567'
+  /public/tenants:
+    get:
+      operationId: listPublicTenants
+      summary: Marketplace tenant
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles:
+        - PUBLIC
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tenant'
+                  page:
+                    type: integer
+                    minimum: 1
+                  pageSize:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  total:
+                    type: integer
+                    minimum: 0
+              example:
+                items:
+                  - id: '10000000-0000-4000-8000-000000000001'
+                    name: An Nhiên
+                    subdomain: an-nhien
+                    status: ACTIVE
+                    taxRate: 0.08
+                    cancelWindowHours: 2
+                page: 1
+                pageSize: 20
+                total: 1
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security: []
+      parameters:
+        - &id002
+          name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - &id003
+          name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+  /public/tenants/{subdomain}:
+    get:
+      operationId: getPublicTenant
+      summary: Thông tin storefront
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles:
+        - PUBLIC
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+              example:
+                id: '10000000-0000-4000-8000-000000000001'
+                name: An Nhiên
+                subdomain: an-nhien
+                status: ACTIVE
+                taxRate: 0.08
+                cancelWindowHours: 2
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security: []
+      parameters:
+        - name: subdomain
+          in: path
+          required: true
+          schema:
+            type: string
+  /internal/access-context/{userId}:
+    get:
+      operationId: getAccessContext
+      summary: Kiểm tra tài khoản và tenant mới nhất
+      description:
+        'AUTHORIZATION (default): userId=JWT.sub, kiểm caller JWT và users DB local, không gọi đệ quy
+        access-context. STAFF_LOOKUP: chỉ TO/BM + service token + JWT; target BM/RC/STAFF cùng tenant, BM chỉ home
+        branch mình; response user là target, không dùng làm quyền caller.'
+      x-roles:
+        - INTERNAL
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessContext'
+              example:
+                user:
+                  id: '90000000-0000-4000-8000-000000000002'
+                  email: owner@annhien.vn
+                  role: TENANT_OWNER
+                  tenantId: '10000000-0000-4000-8000-000000000001'
+                  branchId: null
+                  customerId: null
+                  tokenVersion: 1
+                tenant:
+                  id: '10000000-0000-4000-8000-000000000001'
+                  name: An Nhiên
+                  subdomain: an-nhien
+                  status: ACTIVE
+                  taxRate: 0.08
+                  cancelWindowHours: 2
+                isActive: true
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security:
+        - internalAuth: []
+          bearerAuth: []
+      x-internal: true
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - name: purpose
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - AUTHORIZATION
+              - STAFF_LOOKUP
+            default: AUTHORIZATION
+      x-actor-policy:
+        AUTHORIZATION: SELF
+        STAFF_LOOKUP:
+          - TENANT_OWNER
+          - BRANCH_MANAGER
+  /internal/customers/{customerId}:
+    get:
+      operationId: getCustomer
+      summary: Snapshot khách cho booking
+      description:
+        Service token + JWT bắt buộc. CUSTOMER chỉ customerId của mình. RC/BM gửi tenantId/branchId khớp
+        JWT và exact phone đúng profile; không đúng404, trả email=null, không healthNotes. Booking dùng snapshot
+        local cho tên/phone/email giao dịch đã có; không giả global customer ownership.
+      x-roles:
+        - INTERNAL
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+              example:
+                id: '30000000-0000-4000-8000-000000000001'
+                fullName: Nguyễn An
+                phone: '0901234567'
+                email: khach@example.com
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security:
+        - internalAuth: []
+          bearerAuth: []
+      x-internal: true
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - name: tenantId
+          in: query
+          required: false
+          description: Bắt buộc cho RC/BM; CUSTOMER không được dùng để mở scope.
+          schema:
+            type: string
+            format: uuid
+        - name: branchId
+          in: query
+          required: false
+          description: Bắt buộc cho RC/BM; CUSTOMER không được dùng để mở scope.
+          schema:
+            type: string
+            format: uuid
+        - name: phone
+          in: query
+          required: false
+          description: Bắt buộc cho RC/BM; CUSTOMER không được dùng để mở scope.
+          schema:
+            type: string
+            pattern: ^0\d{9,10}$
+  /internal/customers:
+    get:
+      operationId: searchCustomers
+      summary: Tìm identity bằng SĐT chính xác cho quầy
+      description:
+        Chỉ exact phone cho RC/BM được ủy quyền, trả id/name/phone, email=null nếu chưa có giao dịch
+        trong branch. Không tìm tên trên global identity; booking tìm tên trên snapshot giao dịch local. Actor JWT
+        bắt buộc cùng internal token và kiểm branch/tenant, audit truy vấn; không CUSTOMER.
+      x-roles:
+        - INTERNAL
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Customer'
+                  page:
+                    type: integer
+                    minimum: 1
+                  pageSize:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  total:
+                    type: integer
+                    minimum: 0
+              example:
+                items:
+                  - id: '30000000-0000-4000-8000-000000000001'
+                    fullName: Nguyễn An
+                    phone: '0901234567'
+                    email: null
+                page: 1
+                pageSize: 20
+                total: 1
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security:
+        - internalAuth: []
+          bearerAuth: []
+      x-internal: true
+      parameters:
+        - name: tenantId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - name: branchId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^0\d{9,10}$
+        - *id002
+        - *id003
+  /internal/walk-in-customers:
+    post:
+      operationId: createWalkIn
+      summary: Tạo identity khách vãng lai
+      description:
+        RC/BM được ủy quyền, ghi actor/tenant/branch audit; identity toàn hệ thống, không tiết lộ hồ
+        sơ tenant khác.
+      x-roles:
+        - INTERNAL
+      x-priority: P0
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+              example:
+                id: '30000000-0000-4000-8000-000000000001'
+                fullName: Nguyễn An
+                phone: '0901234567'
+                email: null
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security:
+        - internalAuth: []
+          bearerAuth: []
+      x-internal: true
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+          description:
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
+            24h.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WalkIn'
+            example:
+              fullName: example-value
+              phone: '0901234567'
+  /internal/tenants/{tenantId}:
+    get:
+      operationId: getInternalTenant
+      summary: Resolve tenant cho public read/booking/internal validation
+      description:
+        X-Internal-Token bắt buộc. Authenticated request forward JWT. Không actor chỉ trả public directory
+        tenant TRIAL/ACTIVE/PAST_DUE/SUSPENDED; PENDING/REJECTED trả404. Các service kiểm status live trước ghi,
+        không dùng cache để bỏ qua SUSPENDED.
+      x-roles:
+        - INTERNAL
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+              example:
+                id: '10000000-0000-4000-8000-000000000001'
+                name: An Nhiên
+                subdomain: an-nhien
+                status: ACTIVE
+                taxRate: 0.08
+                cancelWindowHours: 2
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security:
+        - internalAuth: []
+      x-internal: true
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    internalAuth:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+        - requestId
+      properties:
+        code:
+          type: string
+          example: SLOT_TAKEN
+        message:
+          type: string
+          example: Khung giờ không còn trống
+        requestId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        details:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    Health:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - service
+        - mode
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+        service:
+          type: string
+        mode:
+          type: string
+          enum:
+            - scaffold
+            - business
+    User:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - email
+        - role
+        - tenantId
+        - branchId
+        - customerId
+        - tokenVersion
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        email:
+          type: string
+          format: email
+          example: khach@example.com
+        role:
+          type: string
+          enum:
+            - SUPER_ADMIN
+            - TENANT_OWNER
+            - BRANCH_MANAGER
+            - RECEPTIONIST
+            - STAFF
+            - CUSTOMER
+        tenantId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+          nullable: true
+        branchId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+          nullable: true
+        customerId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+          nullable: true
+        tokenVersion:
+          type: integer
+          minimum: 1
+    Tokens:
+      type: object
+      additionalProperties: false
+      required:
+        - accessToken
+        - refreshToken
+        - expiresIn
+        - user
+      properties:
+        accessToken:
+          type: string
+          example: mock-access-token
+        refreshToken:
+          type: string
+          example: mock-refresh-token
+        expiresIn:
+          type: integer
+          example: 900
+          minimum: 1
+        user:
+          $ref: '#/components/schemas/User'
+    Login:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+        - portal
+      properties:
+        email:
+          type: string
+          format: email
+          example: khach@example.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          example: Matkhau123
+        portal:
+          type: string
+          enum:
+            - ADMIN
+            - CUSTOMER
+    Register:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+        - fullName
+        - phone
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          pattern: ^0\d{9,10}$
+    Refresh:
+      type: object
+      additionalProperties: false
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+    Profile:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - fullName
+        - phone
+        - healthNotes
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          pattern: ^0\d{9,10}$
+        healthNotes:
+          type: string
+          maxLength: 2000
+          nullable: true
+    ProfileInput:
+      type: object
+      additionalProperties: false
+      required:
+        - fullName
+        - phone
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          pattern: ^0\d{9,10}$
+        healthNotes:
+          type: string
+          maxLength: 2000
+          nullable: true
+    Tenant:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - subdomain
+        - status
+        - taxRate
+        - cancelWindowHours
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        name:
+          type: string
+        subdomain:
+          type: string
+        status:
+          type: string
+          enum:
+            - PENDING
+            - REJECTED
+            - TRIAL
+            - ACTIVE
+            - PAST_DUE
+            - SUSPENDED
+        taxRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          multipleOf: 0.0001
+          example: 0.08
+        cancelWindowHours:
+          type: integer
+          minimum: 0
+          default: 2
+    AccessContext:
+      type: object
+      additionalProperties: false
+      required:
+        - user
+        - tenant
+        - isActive
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        tenant:
+          $ref: '#/components/schemas/Tenant'
+          nullable: true
+        isActive:
+          type: boolean
+    Customer:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - fullName
+        - phone
+        - email
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        fullName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+    WalkIn:
+      type: object
+      additionalProperties: false
+      required:
+        - fullName
+        - phone
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          pattern: ^0\d{9,10}$
+x-baseline-status: frozen
+x-baseline-version: '1.0.0'
+x-baseline-frozen-at: '2026-11-15'

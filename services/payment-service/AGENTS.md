@@ -1,0 +1,3 @@
+# Payment-specific rules
+
+Read root AGENTS, BR16–BR17, F22 source and payment/event contracts. P0 is invoice + full CASH/CARD settlement only; no VNPay/deposit/refund/SaaS billing shortcut. Invoice is derived from immutable completed event, unique(tenant_id,appointment_id). Lock invoice and insert settlement+outbox+idempotency atomically; client never controls amount. Compute VAT before deposit deduction; P0 depositApplied=0. Duplicate event/message/key cannot create extra money rows. No update/delete payment history. Test same/different keys concurrently and zero-total. Do not call another DB with TypeORM or reuse monolithic gateway handler transaction design.

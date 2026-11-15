@@ -1,0 +1,38 @@
+{
+  "name": "spa-microservice",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "pnpm --filter @spa/contracts generate && turbo run typecheck",
+    "test": "node --test scripts/scaffold.test.mjs",
+    "check:contracts": "node scripts/check-contracts.mjs",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "mock": "node scripts/mock-server.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:up": "docker compose up -d postgres redis",
+    "stack:up": "docker compose up -d --build",
+    "stack:down": "docker compose down",
+    "stack:logs": "docker compose logs -f",
+    "db:migrate": "node scripts/not-implemented.mjs migrate",
+    "db:seed": "node scripts/not-implemented.mjs seed"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "12.1.0",
+    "@types/node": "22.20.2",
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.9.6",
+    "turbo": "2.10.12",
+    "typescript": "5.9.3",
+    "yaml": "2.8.1"
+  }
+}

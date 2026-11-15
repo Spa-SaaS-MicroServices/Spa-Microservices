@@ -1,0 +1,31 @@
+name: Verify
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+permissions:
+  contents: read
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm check:contracts
+      - run: pnpm check:boundaries
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Compose config
+        run: docker compose config --quiet
+        env:
+          JWT_SECRET: ci-placeholder-at-least-32-characters
+          INTERNAL_TOKEN: ci-internal-at-least-32-characters
+  # Add real DB/Redis business tests when migrations arrive; scaffold tests do not prove business readiness.

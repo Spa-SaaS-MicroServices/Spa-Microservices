@@ -1,0 +1,37 @@
+# Approved member mapping; owners require repository write access.
+# icetruong's organization invitation is pending; verify ownership after acceptance.
+* @thanhbinh1801
+
+# Member-1: identity, platform, auth, shared UI and documentation.
+/services/identity-service/ @thanhbinh1801
+/apps/api-gateway/ @thanhbinh1801
+/docker/ @thanhbinh1801
+/scripts/ @thanhbinh1801
+/.github/ @thanhbinh1801
+/packages/contracts/ @thanhbinh1801
+/docs/ @thanhbinh1801
+/apps/*/src/features/auth/ @thanhbinh1801
+/apps/*/src/lib/ @thanhbinh1801
+/apps/*/src/components/ @thanhbinh1801
+
+# Member-2: catalog.
+/services/catalog-service/ @1Huy2409
+/apps/*/src/features/catalog/ @1Huy2409
+/docs/contracts/catalog-service.openapi.yaml @1Huy2409
+
+# Member-3: workforce.
+/services/workforce-service/ @DangHung1110
+/apps/*/src/features/workforce/ @DangHung1110
+/docs/contracts/workforce-service.openapi.yaml @DangHung1110
+
+# Member-4: booking.
+/services/booking-service/ @stillthethrone
+/apps/*/src/features/booking/ @stillthethrone
+/docs/contracts/booking-service.openapi.yaml @stillthethrone
+
+# Member-5: payment and notification.
+/services/payment-service/ @icetruong
+/services/notification-service/ @icetruong
+/apps/*/src/features/checkout/ @icetruong
+/docs/contracts/payment-service.openapi.yaml @icetruong
+/docs/contracts/notification-service.openapi.yaml @icetruong

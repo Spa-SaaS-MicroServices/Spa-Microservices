@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.turbo/
+_planning/
+playwright-report/
+test-results/
+.pnpm-store/
+.backups/

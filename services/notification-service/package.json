@@ -1,0 +1,30 @@
+{
+  "name": "@spa/notification-service",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsc --watch",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.3",
+    "@nestjs/core": "11.2.3",
+    "@nestjs/platform-express": "11.2.3",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "pg": "8.23.0",
+    "ioredis": "5.11.1",
+    "typeorm": "0.3.31",
+    "@nestjs/config": "4.0.4",
+    "@nestjs/typeorm": "11.0.3",
+    "@nestjs/swagger": "11.4.7",
+    "class-validator": "0.14.4",
+    "class-transformer": "0.5.1",
+    "nodemailer": "10.1.0",
+    "bullmq": "5.81.5",
+    "@nestjs/bullmq": "11.0.5",
+    "@spa/contracts": "workspace:*"
+  }
+}

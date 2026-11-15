@@ -1,0 +1,353 @@
+openapi: '3.0.3'
+info:
+  title: notification-service — baseline 1.0.0 [đã chốt]
+  version: '1.0.0'
+  description:
+    'Contract đích, chưa phải API nghiệp vụ đã chạy. Quy tắc chung: README.md. P1/P2 ngoài baseline không
+    được suy diễn endpoint.'
+servers:
+  - url: http://localhost:3000/api/notification
+    description: Qua gateway; /internal bị chặn tại gateway
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: notificationHealth
+      summary: Liveness bộ khung
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles:
+        - PUBLIC
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+                service: example-value
+                mode: scaffold
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security: []
+  /logs:
+    get:
+      operationId: notificationLogs
+      summary: Tra cứu email logs
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles:
+        - SUPER_ADMIN
+        - TENANT_OWNER
+        - BRANCH_MANAGER
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
+                  page:
+                    type: integer
+                    minimum: 1
+                  pageSize:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  total:
+                    type: integer
+                    minimum: 0
+              example:
+                items:
+                  - id: '10000000-0000-4000-8000-000000000001'
+                    tenantId: '10000000-0000-4000-8000-000000000001'
+                    appointmentId: '10000000-0000-4000-8000-000000000001'
+                    recipient: demo@example.com
+                    template: appointment-confirmation
+                    status: QUEUED
+                    attempts: 0
+                    lastError: example-value
+                    createdAt: '2026-11-16T02:00:00Z'
+                page: 1
+                pageSize: 20
+                total: 1
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      parameters:
+        - name: branchId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - name: appointmentId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    internalAuth:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+        - requestId
+      properties:
+        code:
+          type: string
+          example: SLOT_TAKEN
+        message:
+          type: string
+          example: Khung giờ không còn trống
+        requestId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        details:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    Health:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - service
+        - mode
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+        service:
+          type: string
+        mode:
+          type: string
+          enum:
+            - scaffold
+            - business
+    Notification:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - tenantId
+        - appointmentId
+        - recipient
+        - template
+        - status
+        - attempts
+        - lastError
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        tenantId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        appointmentId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+          nullable: true
+        recipient:
+          type: string
+          format: email
+        template:
+          type: string
+          enum:
+            - appointment-confirmation
+            - appointment-cancelled
+            - appointment-reminder-24h
+            - appointment-reminder-1h
+        status:
+          type: string
+          enum:
+            - QUEUED
+            - SENT
+            - FAILED
+            - SKIPPED
+        attempts:
+          type: integer
+          minimum: 0
+        lastError:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-11-16T02:00:00Z'
+x-baseline-status: frozen
+x-baseline-version: '1.0.0'
+x-baseline-frozen-at: '2026-11-15'

@@ -1,0 +1,56 @@
+{
+  "name": "@spa/contracts",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "node ../../scripts/check-contracts.mjs && node ../../scripts/generate-types.mjs",
+    "typecheck": "node ../../scripts/check-contracts.mjs",
+    "generate": "node ../../scripts/generate-types.mjs"
+  },
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts"
+    },
+    "./identity": {
+      "types": "./generated/identity.d.ts"
+    },
+    "./catalog": {
+      "types": "./generated/catalog.d.ts"
+    },
+    "./workforce": {
+      "types": "./generated/workforce.d.ts"
+    },
+    "./booking": {
+      "types": "./generated/booking.d.ts"
+    },
+    "./payment": {
+      "types": "./generated/payment.d.ts"
+    },
+    "./notification": {
+      "types": "./generated/notification.d.ts"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "identity": [
+        "generated/identity.d.ts"
+      ],
+      "catalog": [
+        "generated/catalog.d.ts"
+      ],
+      "workforce": [
+        "generated/workforce.d.ts"
+      ],
+      "booking": [
+        "generated/booking.d.ts"
+      ],
+      "payment": [
+        "generated/payment.d.ts"
+      ],
+      "notification": [
+        "generated/notification.d.ts"
+      ]
+    }
+  }
+}

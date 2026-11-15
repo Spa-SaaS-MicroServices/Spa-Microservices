@@ -1,0 +1,12 @@
+{
+  "name": "@spa/api-gateway",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.mjs",
+    "start": "node src/main.mjs",
+    "build": "node --check src/main.mjs",
+    "typecheck": "node --check src/main.mjs"
+  }
+}

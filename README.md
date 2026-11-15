@@ -1,0 +1,42 @@
+# Spa Microservice
+
+Bộ khung và baseline triển khai lại SpaSaaS cho nhóm 5 người. Ngôn ngữ giao diện/tài liệu: tiếng Việt.
+**Hiện chỉ có bootstrap, healthcheck, gateway và trang trạng thái hai web; chưa có nghiệp vụ, migration hay seed nghiệp vụ.**
+
+## Bắt đầu
+
+1. Đọc [nghiệp vụ và nguồn](docs/01-business-baseline.md), [kiến trúc](docs/02-architecture.md).
+2. Đọc [contract](docs/contracts/README.md) và file OpenAPI của service mình.
+3. Đọc [hai web](docs/03-web-apps.md), [local/test/tích hợp](docs/04-development-and-testing.md).
+4. Làm theo [CONTRIBUTING](CONTRIBUTING.md), agent đọc [AGENTS](AGENTS.md).
+
+```powershell
+Copy-Item .env.example .env
+# Thay JWT_SECRET và INTERNAL_TOKEN bằng hai chuỗi ngẫu nhiên khác nhau.
+docker compose up -d --build
+```
+
+| Thành phần                 | URL                                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------------------- |
+| Web admin                  | http://localhost:5173                                                                               |
+| Web khách                  | http://localhost:5174                                                                               |
+| Gateway health             | http://localhost:3000/health                                                                        |
+| Service health qua gateway | http://localhost:3000/api/identity/health (tương tự catalog/workforce/booking/payment/notification) |
+
+`pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm check:contracts`, `pnpm check:boundaries`, `pnpm test`, `pnpm build`.
+Node >=22; pnpm 11.20.0. Dev: `pnpm dev` chạy web/gateway và compiler watch; sau build, chạy `pnpm --filter @spa/booking-service start` ở terminal riêng để thực thi backend. Xem hướng dẫn local cho chế độ mock.
+
+## Cấu trúc và nguồn sự thật
+
+`services/*-service` là process/database độc lập; `apps/api-gateway`, `apps/web-admin`, `apps/web-client`; `packages/contracts` chỉ chứa kiểu sinh từ OpenAPI; `docker/`, `scripts/`, `docs/`.
+
+- Phạm vi/tiêu chí nghiệm thu: `docs/01-business-baseline.md`.
+- Quy tắc nghiệp vụ nằm trong baseline; API ở OpenAPI, event ở `events.md`; không tự suy diễn khi mâu thuẫn.
+- **Baseline 1.0.0 đã đóng băng ngày 2026-11-15 theo yêu cầu chủ project.** Cả5 người bắt đầu từ contract/mock hiện có; ngày1 chỉ đọc/kiểm tra và triển khai, không chờ duyệt lại. Nhãn **[đã chốt]** chỉ thiết kế đích, không phải bằng chứng chức năng đã chạy hoặc được giảng viên duyệt.
+- Task cá nhân và CSV nằm ở `_planning/`, được ignore và **không commit**. Chủ project đã chốt chuyển sang GitHub ngày 2026-11-15: repo private `Spa-SaaS-MicroServices/Spa-Microservices`, mapping owner tại `.github/CODEOWNERS`; task triển khai được quản lý bằng GitHub Issues/Project.
+- Nguồn chỉ đọc: `D:/DUT/3. PBL6/Spa-SaaS`. Không copy code nghiệp vụ; chỉ truy vết hành vi và viết lại.
+- Không có tài khoản nghiệp vụ ở bộ khung hiện tại. Fixture/tài khoản đích được quy định trong tài liệu local; task triển khai sẽ tạo chúng.
+
+## Kiểm chứng
+
+Kết quả kiểm tra thực tế và giới hạn được cập nhật ở cuối `docs/04-development-and-testing.md`. Healthcheck liveness không chứng minh kết nối DB/Redis hay luồng nghiệp vụ đã hoạt động.

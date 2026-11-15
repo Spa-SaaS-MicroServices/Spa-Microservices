@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+node_modules
+dist
+**/dist
+_planning
+.pnpm-store
+packages/contracts/generated
+.backups

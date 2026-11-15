@@ -1,0 +1,44 @@
+{
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "@spa/api-gateway#build": {
+      "outputs": []
+    },
+    "@spa/contracts#build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!generated/**",
+        "$TURBO_ROOT$/docs/**",
+        "$TURBO_ROOT$/scripts/check-contracts.mjs",
+        "$TURBO_ROOT$/scripts/generate-types.mjs",
+        "$TURBO_ROOT$/README.md",
+        "$TURBO_ROOT$/AGENTS.md",
+        "$TURBO_ROOT$/CONTRIBUTING.md"
+      ],
+      "outputs": ["generated/**"]
+    },
+    "@spa/contracts#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!generated/**",
+        "$TURBO_ROOT$/docs/**",
+        "$TURBO_ROOT$/scripts/check-contracts.mjs",
+        "$TURBO_ROOT$/README.md",
+        "$TURBO_ROOT$/AGENTS.md",
+        "$TURBO_ROOT$/CONTRIBUTING.md"
+      ],
+      "outputs": []
+    }
+  }
+}

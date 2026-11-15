@@ -1,0 +1,978 @@
+openapi: '3.0.3'
+info:
+  title: payment-service — baseline 1.0.0 [đã chốt]
+  version: '1.0.0'
+  description:
+    'Contract đích, chưa phải API nghiệp vụ đã chạy. Quy tắc chung: README.md. P1/P2 ngoài baseline không
+    được suy diễn endpoint.'
+servers:
+  - url: http://localhost:3000/api/payment
+    description: Qua gateway; /internal bị chặn tại gateway
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: paymentHealth
+      summary: Liveness bộ khung
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles:
+        - PUBLIC
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+                service: example-value
+                mode: scaffold
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      security: []
+  /branches/{branchId}/invoices:
+    get:
+      operationId: branchInvoices
+      summary: Hóa đơn theo lịch
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles: &id001
+        - BRANCH_MANAGER
+        - RECEPTIONIST
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Invoice'
+                  page:
+                    type: integer
+                    minimum: 1
+                  pageSize:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  total:
+                    type: integer
+                    minimum: 0
+              example:
+                items:
+                  - id: '70000000-0000-4000-8000-000000000004'
+                    tenantId: '10000000-0000-4000-8000-000000000001'
+                    branchId: '20000000-0000-4000-8000-000000000001'
+                    appointmentId: '70000000-0000-4000-8000-000000000001'
+                    customerId: '30000000-0000-4000-8000-000000000001'
+                    status: UNPAID
+                    items:
+                      - appointmentItemId: '70000000-0000-4000-8000-000000000002'
+                        serviceName: Massage thư giãn
+                        quantity: 1
+                        unitPrice: 500000
+                        lineTotal: 500000
+                    subtotal: 500000
+                    taxRate: 0.08
+                    taxAmount: 40000
+                    total: 540000
+                    depositApplied: 0
+                    amountDue: 540000
+                    paidAt: null
+                page: 1
+                pageSize: 20
+                total: 1
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - name: appointmentId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - &id002
+          name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - &id003
+          name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+  /branches/{branchId}/invoices/{invoiceId}:
+    get:
+      operationId: invoiceDetail
+      summary: Chi tiết hóa đơn
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles: *id001
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+              example:
+                id: '70000000-0000-4000-8000-000000000004'
+                tenantId: '10000000-0000-4000-8000-000000000001'
+                branchId: '20000000-0000-4000-8000-000000000001'
+                appointmentId: '70000000-0000-4000-8000-000000000001'
+                customerId: '30000000-0000-4000-8000-000000000001'
+                status: UNPAID
+                items:
+                  - appointmentItemId: '70000000-0000-4000-8000-000000000002'
+                    serviceName: Massage thư giãn
+                    quantity: 1
+                    unitPrice: 500000
+                    lineTotal: 500000
+                subtotal: 500000
+                taxRate: 0.08
+                taxAmount: 40000
+                total: 540000
+                depositApplied: 0
+                amountDue: 540000
+                paidAt: null
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+  /branches/{branchId}/invoices/{invoiceId}/payments:
+    post:
+      operationId: settleInvoice
+      summary: Thu đủ tiền tại quầy
+      description:
+        CASH/CARD chỉ ghi nhận POS. Lock invoice, amount do server tính, 1 lần đủ; cùng key trả transaction
+        cũ. Không nhận amount từ client.
+      x-roles: *id001
+      x-priority: P0
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+              example:
+                id: '70000000-0000-4000-8000-000000000005'
+                invoiceId: '70000000-0000-4000-8000-000000000004'
+                tenantId: '10000000-0000-4000-8000-000000000001'
+                branchId: '20000000-0000-4000-8000-000000000001'
+                purpose: INVOICE_SETTLEMENT
+                method: CASH
+                amount: 540000
+                status: SUCCESS
+                createdAt: '2026-11-16T03:00:00Z'
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: INVOICE_ALREADY_PAID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVOICE_ALREADY_PAID
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+          description:
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
+            24h.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentInput'
+            example:
+              method: CASH
+  /me/invoices:
+    get:
+      operationId: myInvoices
+      summary: Khách xem hóa đơn của mình
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles:
+        - CUSTOMER
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Invoice'
+                  page:
+                    type: integer
+                    minimum: 1
+                  pageSize:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  total:
+                    type: integer
+                    minimum: 0
+              example:
+                items:
+                  - id: '70000000-0000-4000-8000-000000000004'
+                    tenantId: '10000000-0000-4000-8000-000000000001'
+                    branchId: '20000000-0000-4000-8000-000000000001'
+                    appointmentId: '70000000-0000-4000-8000-000000000001'
+                    customerId: '30000000-0000-4000-8000-000000000001'
+                    status: UNPAID
+                    items:
+                      - appointmentItemId: '70000000-0000-4000-8000-000000000002'
+                        serviceName: Massage thư giãn
+                        quantity: 1
+                        unitPrice: 500000
+                        lineTotal: 500000
+                    subtotal: 500000
+                    taxRate: 0.08
+                    taxAmount: 40000
+                    total: 540000
+                    depositApplied: 0
+                    amountDue: 540000
+                    paidAt: null
+                page: 1
+                pageSize: 20
+                total: 1
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      parameters:
+        - *id002
+        - *id003
+  /branches/{branchId}/transactions:
+    get:
+      operationId: transactions
+      summary: Lịch sử thu tiền
+      description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+      x-roles: *id001
+      x-priority: P0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Transaction'
+                  page:
+                    type: integer
+                    minimum: 1
+                  pageSize:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  total:
+                    type: integer
+                    minimum: 0
+              example:
+                items:
+                  - id: '70000000-0000-4000-8000-000000000005'
+                    invoiceId: '70000000-0000-4000-8000-000000000004'
+                    tenantId: '10000000-0000-4000-8000-000000000001'
+                    branchId: '20000000-0000-4000-8000-000000000001'
+                    purpose: INVOICE_SETTLEMENT
+                    method: CASH
+                    amount: 540000
+                    status: SUCCESS
+                    createdAt: '2026-11-16T03:00:00Z'
+                page: 1
+                pageSize: 20
+                total: 1
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: VALIDATION_ERROR
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNAUTHENTICATED
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FORBIDDEN
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '409':
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: '10000000-0000-4000-8000-000000000001'
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: '10000000-0000-4000-8000-000000000001'
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: '2026-11-16'
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: '2026-11-16'
+        - *id002
+        - *id003
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    internalAuth:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+        - requestId
+      properties:
+        code:
+          type: string
+          example: SLOT_TAKEN
+        message:
+          type: string
+          example: Khung giờ không còn trống
+        requestId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        details:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    Health:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - service
+        - mode
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+        service:
+          type: string
+        mode:
+          type: string
+          enum:
+            - scaffold
+            - business
+    InvoiceItem:
+      type: object
+      additionalProperties: false
+      required:
+        - appointmentItemId
+        - serviceName
+        - quantity
+        - unitPrice
+        - lineTotal
+      properties:
+        appointmentItemId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        serviceName:
+          type: string
+        quantity:
+          type: integer
+          enum:
+            - 1
+        unitPrice:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+          description: Số nguyên VNĐ
+          example: 500000
+        lineTotal:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+          description: Số nguyên VNĐ
+          example: 500000
+    Invoice:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - tenantId
+        - branchId
+        - appointmentId
+        - customerId
+        - status
+        - items
+        - subtotal
+        - taxRate
+        - taxAmount
+        - total
+        - depositApplied
+        - amountDue
+        - paidAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        tenantId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        branchId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        appointmentId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        customerId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        status:
+          type: string
+          enum:
+            - UNPAID
+            - PAID
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceItem'
+          minItems: 1
+        subtotal:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+          description: Số nguyên VNĐ
+          example: 500000
+        taxRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          multipleOf: 0.0001
+          example: 0.08
+        taxAmount:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+          description: Số nguyên VNĐ
+          example: 500000
+        total:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+          description: Số nguyên VNĐ
+          example: 500000
+        depositApplied:
+          type: integer
+          enum:
+            - 0
+        amountDue:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+          description: Số nguyên VNĐ
+          example: 500000
+        paidAt:
+          type: string
+          format: date-time
+          example: '2026-11-16T02:00:00Z'
+          nullable: true
+    PaymentInput:
+      type: object
+      additionalProperties: false
+      required:
+        - method
+      properties:
+        method:
+          type: string
+          enum:
+            - CASH
+            - CARD
+    Transaction:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - invoiceId
+        - tenantId
+        - branchId
+        - purpose
+        - method
+        - amount
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        invoiceId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        tenantId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        branchId:
+          type: string
+          format: uuid
+          example: '10000000-0000-4000-8000-000000000001'
+        purpose:
+          type: string
+          enum:
+            - INVOICE_SETTLEMENT
+        method:
+          type: string
+          enum:
+            - CASH
+            - CARD
+        amount:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+          description: Số nguyên VNĐ
+          example: 500000
+        status:
+          type: string
+          enum:
+            - SUCCESS
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-11-16T02:00:00Z'
+x-baseline-status: frozen
+x-baseline-version: '1.0.0'
+x-baseline-frozen-at: '2026-11-15'
