@@ -18,9 +18,10 @@
     "smoke": "node scripts/smoke.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "stack:up": "docker compose up -d --build",
-    "stack:down": "docker compose down",
-    "stack:logs": "docker compose logs -f"
+    "infra:up": "docker compose up -d",
+    "infra:build": "docker compose build",
+    "infra:down": "docker compose down",
+    "infra:logs": "docker compose logs -f"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "12.1.0",

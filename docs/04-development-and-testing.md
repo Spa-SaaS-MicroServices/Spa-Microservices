@@ -31,13 +31,13 @@ Từ host dev, set DB_HOST=localhost, DB_PORT=55432, DB_NAME=booking_db, DB_USER
 
 ## 2. Môi trường và migration/seed
 
-| Variable                                                     | Chủ sở hữu / hiệu lực                                                             |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| PORT, DB_HOST/PORT/NAME/USER/PASSWORD, REDIS_HOST/PORT       | Hạ tầng mọi service; scaffold health chưa kết nối DB/Redis                        |
-| JWT_SECRET, INTERNAL_TOKEN                                   | Member-1 auth/internal; trong skeleton chỉ truyền cấu hình, guard được làm tuần1  |
-| MAIL_MODE=log\|smtp, SMTP_HOST/PORT/USER/PASSWORD, MAIL_FROM | Member-5 notification; log dev không gửi SMTP; config thật điền .env sau          |
-| VNPAY_TMN_CODE/HASH_SECRET                                   | Có chỗ cấu hình nhưng **không dùng P0**; P1 thêm URL return/IPN theo contract mới |
-| CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET                     | Có chỗ cấu hình nhưng upload P1; P0 imageUrl đã có URL                            |
+| Variable                                                               | Chủ sở hữu / hiệu lực                                                            |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| PORT, DB_HOST/PORT/NAME/USER/PASSWORD, REDIS_HOST/PORT                 | Hạ tầng mọi service; scaffold health chưa kết nối DB/Redis                       |
+| JWT_SECRET, INTERNAL_TOKEN                                             | Member-1 auth/internal; trong skeleton chỉ truyền cấu hình, guard được làm tuần1 |
+| MAIL_MODE, SMTP_HOST/PORT/SECURE/USER/PASSWORD, MAIL_FROM_ADDRESS/NAME | Chỉ notification nhận cấu hình SMTP; mặc định log khi không cấu hình gửi thật    |
+| VNPAY_TMN_CODE/HASH_SECRET                                             | Chỉ giữ trong `.env` chuẩn bị P1; không truyền vào service/container ở P0        |
+| CLOUDINARY_CLOUD_NAME/API_KEY/SECRET                                   | Chỉ giữ trong `.env` chuẩn bị upload P1; không truyền vào service/container P0   |
 
 Init DB chỉ chạy khi volume trống. Thêm/sửa init không tác động volume cũ; dùng migration thay vì xóa DB. `docker compose down` giữ volume; `down -v` xóa dữ liệu, không chạy tự động. DB app grants chỉ phủ bảng do migration role spa_admin tạo; migrations phải tạo schema policy rõ ràng và grant khi cần. Init fixture credentials chỉ dùng loopback dev.
 
