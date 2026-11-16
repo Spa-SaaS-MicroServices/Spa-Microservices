@@ -11,7 +11,7 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "node scripts/test-workspace.mjs",
-    "test:identity:integration": "pnpm --filter @spa/identity-service test:integration",
+    "test:integration": "pnpm --recursive --workspace-concurrency=1 --if-present test:integration",
     "check:contracts": "node scripts/check-contracts.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "mock": "node scripts/mock-server.mjs",

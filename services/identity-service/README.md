@@ -31,7 +31,7 @@ Tên migration `<epochMs13>-Description.ts`, class kết thúc bằng timestamp 
 
 ## Kiểm chứng
 
-`pnpm --filter @spa/identity-service test` kiểm cấu hình. `pnpm test:identity:integration` tạo PostgreSQL16/Redis7 dùng bỏ được, chạy migration/seed/HTTP/RLS/concurrency/contract tests rồi dọn đúng container/network do lệnh tạo; cần Docker đang chạy. Không sử dụng volume demo.
+`pnpm --filter @spa/identity-service test` kiểm cấu hình. `pnpm test:integration` chạy tuần tự integration suites của mọi workspace package có khai báo script `test:integration`; hiện suite Identity tạo PostgreSQL16/Redis7 dùng bỏ được, chạy migration/seed/HTTP/RLS/concurrency/contract tests rồi dọn đúng container/network do lệnh tạo. Cần Docker đang chạy; không sử dụng volume demo.
 
 `node scripts/test-identity-integration.mjs --serve` từ root giữ môi trường kiểm chứng: admin localhost13173, client13174, gateway13000; Ctrl+C dừng và dọn tài nguyên. Đây là công cụ local/test, không có endpoint fake trong identity runtime. Node22 image có thể kiểm bằng `node scripts/test-identity-integration.mjs --image spa-identity-sprint1-verify:local` sau khi build target `build` của docker/service.Dockerfile.
 
