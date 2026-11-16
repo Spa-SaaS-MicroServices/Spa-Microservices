@@ -1,0 +1,168 @@
+:root {
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  color: #243d37;
+  background: #f5f7f2;
+  font-synthesis: none;
+  font-size: 15px;
+  line-height: 1.65;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: #276451;
+  text-underline-offset: 4px;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 22px max(24px, calc((100vw - 1120px) / 2));
+  background: #fff;
+  border-bottom: 1px solid #e0e6df;
+}
+.brand {
+  font-size: 24px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.brand span {
+  font-size: 11px;
+  letter-spacing: 3px;
+  display: inline-block;
+  margin-left: 8px;
+}
+nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+main {
+  max-width: 1120px;
+  margin: 0 auto;
+  min-height: calc(100vh - 180px);
+  padding: 56px 24px;
+}
+.auth-card {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 36px;
+  background: white;
+  border: 1px solid #e0e6df;
+  border-radius: 18px;
+  box-shadow: 0 10px 40px #243d3708;
+}
+h1 {
+  font-size: 30px;
+  line-height: 1.25;
+  margin: 10px 0 16px;
+  letter-spacing: -1px;
+}
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  color: #668072;
+}
+.muted {
+  color: #64756d;
+  font-size: 13px;
+}
+form {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+label {
+  display: grid;
+  gap: 7px;
+  font-weight: 500;
+  font-size: 13px;
+}
+input,
+textarea {
+  font: inherit;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #bdcfc3;
+  border-radius: 8px;
+  background: #fff;
+  color: #243d37;
+}
+textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+input:focus,
+textarea:focus {
+  outline: 2px solid #6b9c85;
+  outline-offset: 2px;
+}
+button,
+.button {
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 20px;
+  background: #295e4b;
+  color: white;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.secondary {
+  background: #edf3ed;
+  color: #295e4b;
+  padding: 9px 16px;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #9bb994;
+  outline-offset: 4px;
+}
+.error {
+  color: #9b3030;
+  background: #fff0eb;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+footer {
+  text-align: center;
+  padding: 24px;
+  color: #718174;
+  font-size: 12px;
+}
+@media (max-width: 540px) {
+  header {
+    padding: 18px 20px;
+    align-items: flex-start;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  nav {
+    gap: 12px;
+    font-size: 12px;
+  }
+  main {
+    padding: 30px 16px;
+  }
+  .auth-card {
+    padding: 26px 22px;
+  }
+  h1 {
+    font-size: 27px;
+  }
+}
