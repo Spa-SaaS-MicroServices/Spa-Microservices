@@ -35,4 +35,4 @@ Tên migration `<epochMs13>-Description.ts`, class kết thúc bằng timestamp 
 
 `node scripts/test-identity-integration.mjs --serve` từ root giữ môi trường kiểm chứng: admin localhost13173, client13174, gateway13000; Ctrl+C dừng và dọn tài nguyên. Đây là công cụ local/test, không có endpoint fake trong identity runtime. Node22 image có thể kiểm bằng `node scripts/test-identity-integration.mjs --image spa-identity-sprint1-verify:local` sau khi build target `build` của docker/service.Dockerfile.
 
-Các test dùng Node test runner có sẵn, không thêm dependency Jest/Vitest. Web có test transport/session tự động và kiểm chứng form qua trình duyệt; chưa có bộ component test Vitest riêng. Xem bằng chứng/giới hạn trong docs/sprint1-member1-progress.md. IT01/10 ở đây chỉ là phần identity; isolation giao dịch booking/payment và IT02–12 thuộc tích hợp owner tương ứng.
+Các test dùng Node test runner có sẵn, không thêm dependency Jest/Vitest. Web có test transport/session tự động và kiểm chứng form qua trình duyệt; chưa có bộ component test Vitest riêng. IT01/10 ở đây chỉ là phần identity; isolation giao dịch booking/payment và IT02–12 thuộc tích hợp owner tương ứng.

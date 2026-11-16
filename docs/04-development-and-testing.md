@@ -2,7 +2,7 @@
 
 ## 1. Bộ khung hiện có và điều kiện chạy
 
-Đã chuẩn bị Nest bootstrap/health cho6 service, gateway Node HTTP, React/Vite hai web, PostgreSQL16/Redis7, Docker Compose, contract/mock/check scripts. **Nhánh triển khai Member-1 có identity auth/profile/internal APIs, migration/seed, audit RLS và auth UI hai web; các service khác vẫn scaffold.** Chưa có luồng nghiệp vụ tích hợp/outbox/inbox của các owner khác. Xem `sprint1-member1-progress.md` và `../services/identity-service/README.md` để chạy/test identity.
+Đã chuẩn bị Nest bootstrap/health cho6 service, gateway Node HTTP, React/Vite hai web, PostgreSQL16/Redis7, Docker Compose, contract/mock/check scripts. **Nhánh triển khai Member-1 có identity auth/profile/internal APIs, migration/seed, audit RLS và auth UI hai web; các service khác vẫn scaffold.** Chưa có luồng nghiệp vụ tích hợp/outbox/inbox của các owner khác. Xem `../services/identity-service/README.md` để chạy/test identity.
 
 Node>=22; pnpm11.20.0; Docker Desktop Linux containers + Compose v2. Dự trù local8GB RAM trở lên [mục tiêu môi trường — cần đo]; 6 service startup có overhead. Máy host kiểm chứng có Node24.13 và pnpm10.33; lockfile tạo bằng pnpm10 format9 và đã cài frozen thành công bằng pnpm11.20.0 trong Docker Node22.
 
