@@ -1,7 +1,7 @@
 # Spa Microservice
 
 Bộ khung và baseline triển khai lại SpaSaaS cho nhóm 5 người. Ngôn ngữ giao diện/tài liệu: tiếng Việt.
-**Hiện chỉ có bootstrap, healthcheck, gateway và trang trạng thái hai web; chưa có nghiệp vụ, migration hay seed nghiệp vụ.**
+**Identity đã có auth/profile/internal APIs, migration/seed và giao diện auth hai web ở nhánh triển khai Sprint 1. Các service nghiệp vụ khác vẫn là scaffold; chưa nghiệm thu tích hợp toàn hệ thống.**
 
 ## Bắt đầu
 
@@ -9,6 +9,8 @@ Bộ khung và baseline triển khai lại SpaSaaS cho nhóm 5 người. Ngôn n
 2. Đọc [contract](docs/contracts/README.md) và file OpenAPI của service mình.
 3. Đọc [hai web](docs/03-web-apps.md), [local/test/tích hợp](docs/04-development-and-testing.md).
 4. Làm theo [CONTRIBUTING](CONTRIBUTING.md), agent đọc [AGENTS](AGENTS.md).
+
+Identity hiện cần PostgreSQL/Redis và schema đã migrate trước khi startup. Với database local mới, bật infra trước rồi làm migration/seed theo [README identity](services/identity-service/README.md), sau đó chạy stack. Các service khác chưa có schema nghiệp vụ; không coi stack health là hoàn tất Sprint 1.
 
 ```powershell
 Copy-Item .env.example .env
@@ -35,7 +37,7 @@ Node >=22; pnpm 11.20.0. Dev: `pnpm dev` chạy web/gateway và compiler watch; 
 - **Baseline 1.0.1 đã đóng băng ngày 2026-11-15 theo yêu cầu chủ project.** Cả5 người bắt đầu từ contract/mock hiện có; ngày1 chỉ đọc/kiểm tra và triển khai, không chờ duyệt lại. Nhãn **[đã chốt]** chỉ thiết kế đích, không phải bằng chứng chức năng đã chạy hoặc được giảng viên duyệt.
 - Task cá nhân và CSV nằm ở `_planning/`, được ignore và **không commit**. Chủ project đã chốt chuyển sang GitHub ngày 2026-11-15: repo private `Spa-SaaS-MicroServices/Spa-Microservices`, mapping owner tại `.github/CODEOWNERS`; task triển khai được quản lý bằng GitHub Issues/Project.
 - Nguồn chỉ đọc: `D:/DUT/3. PBL6/Spa-SaaS`. Không copy code nghiệp vụ; chỉ truy vết hành vi và viết lại.
-- Không có tài khoản nghiệp vụ ở bộ khung hiện tại. Fixture/tài khoản đích được quy định trong tài liệu local; task triển khai sẽ tạo chúng.
+- Identity có seed fixture local theo tài liệu testing; chỉ có tài khoản sau khi chạy migration và seed riêng. Hướng dẫn tại [identity-service](services/identity-service/README.md).
 
 ## GitHub và phân công
 

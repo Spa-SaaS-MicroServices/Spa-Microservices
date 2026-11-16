@@ -1,20 +1,9 @@
-import 'reflect-metadata';
-import { Controller, Get, Module } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
-
-// Infrastructure scaffold only. Business endpoints are specified in docs/contracts.
-@Controller('health')
-class HealthController {
-  @Get()
-  health() {
-    return { status: 'ok', service: 'identity-service', mode: 'scaffold' };
-  }
-}
-@Module({ controllers: [HealthController] })
-class AppModule {}
+import { createIdentityApp } from './presentation/app';
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.enableShutdownHooks();
+  const app = await createIdentityApp();
   await app.listen(Number(process.env.PORT ?? 3101), '0.0.0.0');
 }
-void bootstrap();
+void bootstrap().catch(() => {
+  console.error('Không thể khởi động identity; kiểm tra cấu hình, migration, PostgreSQL và Redis');
+  process.exitCode = 1;
+});

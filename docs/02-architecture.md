@@ -71,6 +71,8 @@ P0 producer chỉ booking. Service khác chỉ cần outbox khi task thêm side 
 
 ### identity-service
 
+Triển khai Sprint 1 Member-1: TypeORM records/adapters theo mô hình dưới, migration `1794787200000-InitialIdentity` (DB2 khởi tạo schema), không đổi API/event baseline1.0.1. Identity global dùng truy vấn có scope rõ tại application; audit bật FORCE RLS và append-only với runtime role. Audit `after_data` chỉ thêm `branchId` của actor, không lưu token/hash hoặc payload sức khỏe. Recovery initial schema: chỉ down trước khi có dữ liệu; khi đã có dữ liệu phải forward-fix/restore theo ADR13.
+
 | Table            | Cột riêng                                                                                                                                                      | Ràng buộc/ownership                                                                                                                                |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | tenant           | name varchar120, subdomain varchar63, status varchar20, tax_rate numeric(5,4) default.08, cancel_window_hours int default2                                     | UNIQUE(subdomain); status enum source; tax_rate0..1; nền tảng không tenant-RLS, filter rõ public/SA                                                |

@@ -1,14 +1,20 @@
-name: Verify
+name: CI
 on:
+  workflow_dispatch:
   pull_request:
     branches: [develop, main]
   push:
     branches: [develop, main]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   scaffold:
+    name: Scaffold · Contracts · Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -16,16 +22,24 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
-      - run: pnpm check:contracts
-      - run: pnpm check:boundaries
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check formatting
+        run: pnpm format:check
+      - name: Validate HTTP and event contracts
+        run: pnpm check:contracts
+      - name: Check service boundaries
+        run: pnpm check:boundaries
+      - name: Typecheck workspace
+        run: pnpm typecheck
+      - name: Test scaffold, web sessions and package suites
+        run: pnpm test
+      - name: Run service integration suites
+        run: pnpm test:integration
+      - name: Build workspace
+        run: pnpm build
       - name: Compose config
         run: docker compose config --quiet
         env:
           JWT_SECRET: ci-placeholder-at-least-32-characters
           INTERNAL_TOKEN: ci-internal-at-least-32-characters
-  # Add real DB/Redis business tests when migrations arrive; scaffold tests do not prove business readiness.
