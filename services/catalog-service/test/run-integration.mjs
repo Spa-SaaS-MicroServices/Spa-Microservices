@@ -7,6 +7,7 @@ const suffix = randomBytes(5).toString('hex');
 const container = `spa-catalog-pg-${suffix}`;
 const adminPassword = randomBytes(24).toString('hex');
 const appPassword = randomBytes(24).toString('hex');
+const migratorPassword = randomBytes(24).toString('hex');
 const database = 'catalog_integration_test';
 function docker(args, input) {
   const result = spawnSync('docker', args, {
@@ -55,6 +56,12 @@ try {
     CREATE EXTENSION IF NOT EXISTS btree_gist;
     GRANT USAGE ON SCHEMA public TO catalog_app;
     ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO catalog_app;
+    -- Least-privilege migration owner (ADR13): FORCE RLS applies to it, unlike a superuser.
+    CREATE ROLE catalog_migrator LOGIN PASSWORD '${migratorPassword}' NOSUPERUSER NOBYPASSRLS;
+    GRANT CONNECT ON DATABASE ${database} TO catalog_migrator;
+    GRANT USAGE, CREATE ON SCHEMA public TO catalog_migrator;
+    ALTER DEFAULT PRIVILEGES FOR ROLE catalog_migrator IN SCHEMA public
       GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO catalog_app;`;
   for (let i = 0; i < 20; i++) {
     const r = spawnSync(
@@ -74,8 +81,11 @@ try {
     DB_NAME: database,
     DB_USER: 'catalog_app',
     DB_PASSWORD: appPassword,
-    DB_MIGRATION_USER: 'postgres',
-    DB_MIGRATION_PASSWORD: adminPassword,
+    DB_MIGRATION_USER: 'catalog_migrator',
+    DB_MIGRATION_PASSWORD: migratorPassword,
+    // Superuser only for cross-tenant assertions in tests; never used to migrate/seed.
+    DB_INSPECT_USER: 'postgres',
+    DB_INSPECT_PASSWORD: adminPassword,
   };
   const result = spawnSync(process.execPath, ['--test', 'test/integration.test.cjs'], {
     stdio: 'inherit',

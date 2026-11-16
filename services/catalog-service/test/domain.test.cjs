@@ -136,6 +136,32 @@ test('requirements are unique per resource type with quantity 1..20 (FR-RES-02)'
     );
 });
 
+test('malformed requirement payloads are 400 VALIDATION_ERROR, never TypeError', () => {
+  for (const items of [
+    null,
+    {},
+    [null],
+    [42],
+    [{ quantity: 1 }, { quantity: 1, resourceTypeId: 'x' }],
+    [{ resourceTypeId: 123, quantity: 1 }],
+    [{ resourceTypeId: 'not-a-uuid', quantity: 1 }],
+  ]) {
+    const error = codeOf(() => domain.normalizeRequirements(items));
+    assert.deepEqual(
+      [error?.status, error?.code],
+      [400, 'VALIDATION_ERROR'],
+      JSON.stringify(items),
+    );
+  }
+});
+
+test('malformed opening hours entries are field errors, never TypeError', () => {
+  for (const entry of [null, 1, 'x', []]) {
+    const error = codeOf(() => domain.normalizeBranch({ ...branchInput, openingHours: [entry] }));
+    assert.deepEqual([error?.status, error?.fields?.includes('openingHours[0]')], [400, true]);
+  }
+});
+
 const planningInput = (date) => ({
   branch: { id: B, tenantId: T, isActive: true, ...domain.normalizeBranch(branchInput) },
   date,

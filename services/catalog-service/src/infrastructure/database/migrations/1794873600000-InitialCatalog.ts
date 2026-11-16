@@ -77,7 +77,6 @@ export class InitialCatalog1794873600000 implements MigrationInterface {
           tenant_id WITH =, service_id WITH =, tstzrange(effective_from,effective_to,'[)') WITH &&
         )
       );
-      CREATE UNIQUE INDEX service_price_open ON service_price(tenant_id,service_id) WHERE effective_to IS NULL;
 
       CREATE TABLE resource_type (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(), created_at timestamptz NOT NULL DEFAULT now(),
@@ -159,12 +158,17 @@ export class InitialCatalog1794873600000 implements MigrationInterface {
     await queryRunner.query(`
       ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
       ALTER TABLE audit_log FORCE ROW LEVEL SECURITY;
-      CREATE POLICY audit_scope ON audit_log USING (tenant_id = app_current_tenant()) WITH CHECK (
-        tenant_id = app_current_tenant()
+      -- tenant_id NULL = platform audit (docs/02-architecture.md): only visible/insertable
+      -- when no tenant context is set; tenant rows stay isolated per tenant.
+      CREATE POLICY audit_scope ON audit_log
+        USING (tenant_id IS NOT DISTINCT FROM app_current_tenant()) WITH CHECK (
+        tenant_id IS NOT DISTINCT FROM app_current_tenant()
         AND actor_id = nullif(current_setting('app.user_id', true), '')::uuid
       );
       REVOKE ALL ON ${allTables.join(',')} FROM PUBLIC, catalog_app;
-      GRANT SELECT,INSERT,UPDATE ON branch,service_category,service,resource_type,resource,idempotency_record TO catalog_app;
+      GRANT SELECT,INSERT,UPDATE ON branch,service_category,service,resource_type,resource TO catalog_app;
+      -- DELETE: purge expired keys / release stuck PENDING rows (actor-scoped, no tenant data).
+      GRANT SELECT,INSERT,UPDATE,DELETE ON idempotency_record TO catalog_app;
       GRANT SELECT,INSERT,UPDATE,DELETE ON service_resource_requirement TO catalog_app;
       GRANT SELECT,INSERT ON service_price,catalog_planning_day,audit_log TO catalog_app;
       GRANT UPDATE(effective_to) ON service_price TO catalog_app;
@@ -177,6 +181,13 @@ export class InitialCatalog1794873600000 implements MigrationInterface {
 
   async down(queryRunner: QueryRunner): Promise<void> {
     // Lossy schema rollback: only allowed while every catalog table is still empty.
+    // FORCE RLS would hide every row from a non-superuser owner without tenant context, making
+    // the emptiness check pass on populated tables. Inside this migration transaction the owner
+    // drops FORCE (rolled back if we throw) so it sees all rows; row_security=off makes any
+    // remaining policy raise an error instead of silently filtering (fail closed).
+    for (const table of [...tenantTables, 'audit_log'])
+      await queryRunner.query(`ALTER TABLE ${table} NO FORCE ROW LEVEL SECURITY`);
+    await queryRunner.query('SET LOCAL row_security = off');
     for (const table of allTables) {
       const [row] = await queryRunner.query(`SELECT EXISTS(SELECT 1 FROM ${table}) AS populated`);
       if (row.populated)

@@ -4,6 +4,7 @@ import {
   BranchRecord,
   RequirementRecord,
   ResourceRecord,
+  ResourceTypeRecord,
   ServicePriceRecord,
   ServiceRecord,
 } from './entities/records';
@@ -23,10 +24,25 @@ export async function buildSnapshotFromDatabase(
     id: input.branchId,
   });
   if (!branch) return null;
-  const services = await manager.find(ServiceRecord, {
-    where: { tenantId: input.tenantId, isActive: true },
-    order: { id: 'ASC' },
-  });
+  // Inactive category hides its services; inactive resource type hides its resources and
+  // makes any service requiring it unsellable that day.
+  const services = await manager
+    .getRepository(ServiceRecord)
+    .createQueryBuilder('s')
+    .leftJoin('service_category', 'c', 'c.tenant_id = s.tenant_id AND c.id = s.category_id')
+    .where('s.tenant_id = :tenantId', { tenantId: input.tenantId })
+    .andWhere('s.is_active = true')
+    .andWhere('(s.category_id IS NULL OR c.is_active = true)')
+    .orderBy('s.id', 'ASC')
+    .getMany();
+  const inactiveTypes = new Set(
+    (
+      await manager.find(ResourceTypeRecord, {
+        where: { tenantId: input.tenantId, isActive: false },
+        select: { id: true },
+      })
+    ).map((row) => row.id),
+  );
   const prices = await manager
     .getRepository(ServicePriceRecord)
     .createQueryBuilder('p')
@@ -41,6 +57,15 @@ export async function buildSnapshotFromDatabase(
     where: { tenantId: input.tenantId, branchId: input.branchId, isActive: true },
   });
   const priceOf = new Map(prices.map((row) => [row.serviceId, Number(row.amount)]));
+  const requirementsOf = new Map<string, { resourceTypeId: string; quantity: number }[]>();
+  for (const row of requirements) {
+    const list = requirementsOf.get(row.serviceId) ?? [];
+    list.push({ resourceTypeId: row.resourceTypeId, quantity: row.quantity });
+    requirementsOf.set(row.serviceId, list);
+  }
+  const sellable = (serviceId: string) =>
+    priceOf.has(serviceId) &&
+    (requirementsOf.get(serviceId) ?? []).every((req) => !inactiveTypes.has(req.resourceTypeId));
   return buildCatalogPlanning({
     branch: {
       id: branch.id,
@@ -55,9 +80,10 @@ export async function buildSnapshotFromDatabase(
     },
     date: input.date,
     revision: input.revision,
-    // A service without an effective base price cannot be sold that day.
+    // A service without an effective base price, or requiring an inactive resource type,
+    // cannot be sold that day.
     services: services
-      .filter((service) => priceOf.has(service.id))
+      .filter((service) => sellable(service.id))
       .map((service) => ({
         id: service.id,
         name: service.name,
@@ -65,18 +91,18 @@ export async function buildSnapshotFromDatabase(
         unitPrice: priceOf.get(service.id) as number,
         commissionRate: nullableNumber(service.commissionRate),
         isActive: service.isActive,
-        requirements: requirements
-          .filter((row) => row.serviceId === service.id)
-          .map((row) => ({ resourceTypeId: row.resourceTypeId, quantity: row.quantity })),
+        requirements: requirementsOf.get(service.id) ?? [],
       })),
-    resources: resources.map((row) => ({
-      id: row.id,
-      tenantId: row.tenantId,
-      branchId: row.branchId,
-      typeId: row.typeId,
-      name: row.name,
-      status: row.status,
-      isActive: row.isActive,
-    })),
+    resources: resources
+      .filter((row) => !inactiveTypes.has(row.typeId))
+      .map((row) => ({
+        id: row.id,
+        tenantId: row.tenantId,
+        branchId: row.branchId,
+        typeId: row.typeId,
+        name: row.name,
+        status: row.status,
+        isActive: row.isActive,
+      })),
   });
 }

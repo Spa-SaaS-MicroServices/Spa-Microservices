@@ -8,6 +8,7 @@ const { Client } = require('pg');
 const { DataSource } = require('typeorm');
 const { databaseOptions } = require('../dist/infrastructure/database/config');
 const { seedCatalog, id } = require('../dist/infrastructure/database/seed');
+const { buildSnapshotFromDatabase } = require('../dist/infrastructure/database/planning-source');
 
 if (!/^catalog_[a-z0-9_]+_test$/.test(process.env.DB_NAME ?? ''))
   throw new Error('Integration test chỉ chạy trên catalog_*_test');
@@ -42,6 +43,16 @@ function cli(command) {
 }
 async function adminSource() {
   const source = new DataSource(databaseOptions('migration'));
+  await source.initialize();
+  return source;
+}
+/** Superuser connection for cross-tenant assertions only (bypasses RLS). */
+async function inspector() {
+  const source = new DataSource({
+    ...databaseOptions('migration'),
+    username: process.env.DB_INSPECT_USER,
+    password: process.env.DB_INSPECT_PASSWORD,
+  });
   await source.initialize();
   return source;
 }
@@ -88,14 +99,19 @@ test('fresh schema: migrate, lossless down while empty, migrate again', () => {
 
 test('seed is idempotent and publishes D, D+1 for every fixture branch', async () => {
   const source = await adminSource();
+  const inspect = await inspector();
   try {
+    const [{ rolsuper, rolbypassrls }] = await source.query(
+      `SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user`,
+    );
+    assert.deepEqual([rolsuper, rolbypassrls], [false, false], 'migrator must be least-privilege');
     const fixture = await seedCatalog(source, now);
     const count = async () =>
       Object.fromEntries(
         await Promise.all(
           tables.map(async (table) => [
             table,
-            Number((await source.query(`SELECT count(*)::int AS n FROM ${table}`))[0].n),
+            Number((await inspect.query(`SELECT count(*)::int AS n FROM ${table}`))[0].n),
           ]),
         ),
       );
@@ -112,7 +128,7 @@ test('seed is idempotent and publishes D, D+1 for every fixture branch', async (
       service_resource_requirement: 4,
       catalog_planning_day: 6,
     });
-    const [day] = await source.query(
+    const [day] = await inspect.query(
       `SELECT snapshot FROM catalog_planning_day WHERE branch_id = $1 AND local_date = $2`,
       [id('20', 1), fixture.publishDates[0]],
     );
@@ -131,6 +147,44 @@ test('seed is idempotent and publishes D, D+1 for every fixture branch', async (
       [id('60', 1), id('60', 2)],
     );
   } finally {
+    await source.destroy();
+    await inspect.destroy();
+  }
+});
+
+test('snapshot excludes inactive resource types and categories', async () => {
+  const source = await adminSource();
+  const runner = source.createQueryRunner();
+  await runner.startTransaction();
+  try {
+    await runner.query(`SELECT set_config('app.tenant_id', $1, true)`, [A]);
+    const snapshot = () =>
+      buildSnapshotFromDatabase(runner.manager, {
+        tenantId: A,
+        branchId: id('20', 1),
+        date: '2030-01-07',
+        revision: 1,
+        priceAt: new Date(),
+      });
+    await runner.query('UPDATE resource_type SET is_active = false WHERE id = $1', [id('61', 2)]);
+    let s = await snapshot();
+    assert.deepEqual(
+      s.services.map((x) => x.id),
+      [id('40', 1)],
+      'service requiring an inactive type is not sellable',
+    );
+    assert.deepEqual(
+      s.resources.map((r) => r.id),
+      [id('60', 1)],
+    );
+    await runner.query('UPDATE service_category SET is_active = false WHERE id = $1', [
+      id('41', 1),
+    ]);
+    s = await snapshot();
+    assert.deepEqual(s.services, []);
+  } finally {
+    await runner.rollbackTransaction();
+    await runner.release();
     await source.destroy();
   }
 });
@@ -323,6 +377,32 @@ test('runtime grants keep snapshots, price history and audit append-only', async
         ),
         '42501',
       );
+    });
+    await asTenant(client, A, async () => {
+      // Tenant context cannot write platform (NULL tenant) audit rows.
+      assert.equal(
+        await sqlState(
+          client.query(
+            `INSERT INTO audit_log(tenant_id,actor_id,action,entity_type,entity_id,request_id)
+             VALUES (NULL,$1,'TEST','branch',$2,gen_random_uuid())`,
+            [OWNER_A, id('20', 1)],
+          ),
+        ),
+        '42501',
+      );
+    });
+    await asTenant(client, null, async () => {
+      // Platform audit (tenant_id NULL, docs/02-architecture.md) is writable/readable only
+      // without tenant context, and tenant rows stay hidden there.
+      await client.query(
+        `INSERT INTO audit_log(tenant_id,actor_id,action,entity_type,entity_id,request_id)
+         VALUES (NULL,$1,'TEST','branch',$2,gen_random_uuid())`,
+        [OWNER_A, id('20', 1)],
+      );
+      const rows = (await client.query('SELECT tenant_id FROM audit_log')).rows;
+      assert.ok(rows.length >= 1 && rows.every((row) => row.tenant_id === null));
+      // Expired idempotency keys can be purged by the runtime role.
+      await client.query('DELETE FROM idempotency_record WHERE expires_at < now()');
     });
   } finally {
     await client.end();

@@ -89,6 +89,9 @@ const VN_OFFSET_MINUTES = 7 * 60;
 const MAX_PRICE = 999_999_999;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export function isLocalDate(value: string): boolean {
   const match = DATE.exec(value);
@@ -163,18 +166,28 @@ export function normalizeBranch(input: BranchConfig): BranchConfig {
   const lng = coordinate('lng', 180);
   const seenDays = new Set<number>();
   const openingHours = (Array.isArray(input.openingHours) ? input.openingHours : []).map(
-    (window, i) => {
+    (window: unknown, i) => {
       const field = `openingHours[${i}]`;
-      if (!Number.isInteger(window.dayOfWeek) || window.dayOfWeek < 0 || window.dayOfWeek > 6)
+      if (!isObject(window)) {
+        errors.push({ field, message: 'Khung giờ không hợp lệ' });
+        return null;
+      }
+      const day = window.dayOfWeek as number;
+      if (!Number.isInteger(day) || day < 0 || day > 6)
         errors.push({ field: `${field}.dayOfWeek`, message: 'Thứ phải từ 0 đến 6' });
-      else if (seenDays.has(window.dayOfWeek))
+      else if (seenDays.has(day))
         errors.push({ field: `${field}.dayOfWeek`, message: 'Mỗi thứ chỉ có một khung giờ' });
-      seenDays.add(window.dayOfWeek);
-      if (!TIME.test(window.open) || !TIME.test(window.close))
+      seenDays.add(day);
+      if (
+        typeof window.open !== 'string' ||
+        typeof window.close !== 'string' ||
+        !TIME.test(window.open) ||
+        !TIME.test(window.close)
+      )
         errors.push({ field, message: 'Giờ phải theo định dạng HH:mm' });
       else if (minutes(window.open) >= minutes(window.close))
         errors.push({ field, message: 'Giờ mở cửa phải trước giờ đóng cửa' });
-      return { dayOfWeek: window.dayOfWeek, open: window.open, close: window.close };
+      return { dayOfWeek: day, open: window.open as string, close: window.close as string };
     },
   );
   if (!Array.isArray(input.openingHours) || input.openingHours.length > 7)
@@ -195,7 +208,7 @@ export function normalizeBranch(input: BranchConfig): BranchConfig {
     address: address as string,
     lat,
     lng,
-    openingHours: openingHours.sort((a, b) => a.dayOfWeek - b.dayOfWeek),
+    openingHours: (openingHours as OpeningWindow[]).sort((a, b) => a.dayOfWeek - b.dayOfWeek),
     holidays: [...seenHolidays].sort(),
   };
 }
@@ -252,18 +265,35 @@ function isHttpUrl(value: string): boolean {
 
 /** FR-RES-02: mỗi loại tài nguyên một dòng, số lượng 1..20. */
 export function normalizeRequirements(items: Requirement[]): Requirement[] {
+  if (!Array.isArray(items))
+    fail(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', [
+      { field: 'items', message: 'Phải là danh sách' },
+    ]);
   const errors: FieldError[] = [];
   const seen = new Set<string>();
-  for (const [i, item] of items.entries()) {
-    if (seen.has(item.resourceTypeId))
+  for (const [i, item] of (items as unknown[]).entries()) {
+    if (!isObject(item)) {
+      errors.push({ field: `items[${i}]`, message: 'Phần tử không hợp lệ' });
+      continue;
+    }
+    const { resourceTypeId, quantity } = item;
+    if (typeof resourceTypeId !== 'string' || !UUID.test(resourceTypeId))
+      errors.push({
+        field: `items[${i}].resourceTypeId`,
+        message: 'Mã loại tài nguyên không hợp lệ',
+      });
+    else if (seen.has(resourceTypeId.toLowerCase()))
       errors.push({ field: `items[${i}].resourceTypeId`, message: 'Loại tài nguyên bị trùng' });
-    seen.add(item.resourceTypeId);
-    if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20)
+    else seen.add(resourceTypeId.toLowerCase());
+    if (!Number.isInteger(quantity) || (quantity as number) < 1 || (quantity as number) > 20)
       errors.push({ field: `items[${i}].quantity`, message: 'Số lượng phải từ 1 đến 20' });
   }
   invalid(errors);
   return items
-    .map(({ resourceTypeId, quantity }) => ({ resourceTypeId, quantity }))
+    .map(({ resourceTypeId, quantity }) => ({
+      resourceTypeId: resourceTypeId.toLowerCase(),
+      quantity,
+    }))
     .sort((a, b) => a.resourceTypeId.localeCompare(b.resourceTypeId));
 }
 
