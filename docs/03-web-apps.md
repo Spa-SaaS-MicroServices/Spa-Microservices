@@ -4,6 +4,8 @@ Nguồn UI: SOURCE_ROOT `apps/web-admin/src`, `apps/web-client/src`, `docs/ba/06
 
 ## 1. Shell và ranh giới sửa file
 
+Nhánh triển khai Member-1 đã có auth shell, `/login` hai cổng, `/register` và `/profile` web khách. Registry nhận module theo quy ước `05-feature-module-guide.md`; các màn catalog/workforce/booking/checkout do owner tương ứng bổ sung.
+
 Member-1 sở hữu `src/App.tsx`, `src/main.tsx`, `src/lib/**`, `src/components/**`, router/auth provider và package config của cả hai web. Member-2..5 chỉ sửa `src/features/{catalog,workforce,booking,checkout}/**` tương ứng; Member-1 giữ `features/auth/**`. Mỗi feature export `routes` từ `routes.tsx`; shell import route modules cố định từ ngày1; không cùng sửa navigation.tsx. Feature có thể dùng component chung sẵn, muốn thêm chung mở PR riêng qua Member-1.
 
 Runtime API base `http://localhost:3000/api`; đóng gói config runtime trong `src/lib/config.ts`, không hardcode URL service trong feature. Contract mock base `http://localhost:4010/api`. Mỗi feature dùng adapter typed theo generated OpenAPI, không gửi fetch tùy tiện trong component. Đã chốt dùng fetch qua typed adapter trong lib/http.ts; không thêm Axios. Source dùng typed client, đích giữ nguyên nguyên tắc transport có kiểu. Token giữ memory, refresh theo cơ chế explicit ở lib/session; local demo dùng sessionStorage refresh [đã chốt — chỉ dùng demo local], không log token. 401 thử refresh đúng1 lần qua shared promise rồi login; 403 không refresh loop.

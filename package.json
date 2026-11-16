@@ -9,20 +9,18 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "typecheck": "pnpm --filter @spa/contracts generate && turbo run typecheck",
-    "test": "node --test scripts/scaffold.test.mjs",
+    "typecheck": "turbo run typecheck",
+    "test": "node scripts/test-workspace.mjs",
+    "test:identity:integration": "pnpm --filter @spa/identity-service test:integration",
     "check:contracts": "node scripts/check-contracts.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "mock": "node scripts/mock-server.mjs",
     "smoke": "node scripts/smoke.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "infra:up": "docker compose up -d postgres redis",
     "stack:up": "docker compose up -d --build",
     "stack:down": "docker compose down",
-    "stack:logs": "docker compose logs -f",
-    "db:migrate": "node scripts/not-implemented.mjs migrate",
-    "db:seed": "node scripts/not-implemented.mjs seed"
+    "stack:logs": "docker compose logs -f"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "12.1.0",

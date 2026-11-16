@@ -2,7 +2,7 @@
 
 ## 1. Bộ khung hiện có và điều kiện chạy
 
-Đã chuẩn bị Nest bootstrap/health cho6 service, gateway Node HTTP, React/Vite hai web, PostgreSQL16/Redis7, Docker Compose, contract/mock/check scripts. **Chưa có business controller/use case, DB tables/migrations/seeds, guard/RLS runtime, outbox/inbox hay nghiệp vụ UI.** Các phần đó là task tuần1. Code gateway là hạ tầng định tuyến, không business code.
+Đã chuẩn bị Nest bootstrap/health cho6 service, gateway Node HTTP, React/Vite hai web, PostgreSQL16/Redis7, Docker Compose, contract/mock/check scripts. **Nhánh triển khai Member-1 có identity auth/profile/internal APIs, migration/seed, audit RLS và auth UI hai web; các service khác vẫn scaffold.** Chưa có luồng nghiệp vụ tích hợp/outbox/inbox của các owner khác. Xem `sprint1-member1-progress.md` và `../services/identity-service/README.md` để chạy/test identity.
 
 Node>=22; pnpm11.20.0; Docker Desktop Linux containers + Compose v2. Dự trù local8GB RAM trở lên [mục tiêu môi trường — cần đo]; 6 service startup có overhead. Máy host kiểm chứng có Node24.13 và pnpm10.33; lockfile tạo bằng pnpm10 format9 và đã cài frozen thành công bằng pnpm11.20.0 trong Docker Node22.
 
@@ -27,7 +27,7 @@ pnpm smoke
 
 Từ host dev, set DB_HOST=localhost, DB_PORT=55432, DB_NAME=booking_db, DB_USER=booking_app, DB_PASSWORD=booking_local; REDIS_HOST=localhost,REDIS_PORT=56379. DB_MIGRATION_USER=spa_admin/DB_MIGRATION_PASSWORD từ .env chỉ cho migration CLI, không runtime. Set SERVICE URL host theo port310x khi chạy service trên host; gateway mặc định các URL localhost.
 
-`pnpm infra:up`; `pnpm build`; terminal1 `pnpm dev` (Vite/gateway live, backend compiler watch); terminal2..7 chạy `pnpm --filter @spa/<name>-service start`. Compiler watch không tự restart node backend, restart terminal sau build. Có thể chạy chỉ service mình và `pnpm mock`; set downstream adapter base=http://localhost:4010/api/<domain> (internal paths cùng mock, production Docker internal URL không prefix). Backend owner sẽ tạo config adapter trong thư mục mình theo tên `IDENTITY_URL`, `CATALOG_URL`, `WORKFORCE_URL`, `MOCK_DEPENDENCIES=false` mặc định. Không triển khai mock route trong business runtime.
+`docker compose up -d postgres redis`; `pnpm build`; terminal1 `pnpm dev` (Vite/gateway live, backend compiler watch); terminal2..7 chạy `pnpm --filter @spa/<name>-service start`. Compiler watch không tự restart node backend, restart terminal sau build. Có thể chạy chỉ service mình và `pnpm mock`; set downstream adapter base=http://localhost:4010/api/<domain> (internal paths cùng mock, production Docker internal URL không prefix). Backend owner sẽ tạo config adapter trong thư mục mình theo tên `IDENTITY_URL`, `CATALOG_URL`, `WORKFORCE_URL`, `MOCK_DEPENDENCIES=false` mặc định. Không triển khai mock route trong business runtime.
 
 ## 2. Môi trường và migration/seed
 
@@ -41,7 +41,7 @@ Từ host dev, set DB_HOST=localhost, DB_PORT=55432, DB_NAME=booking_db, DB_USER
 
 Init DB chỉ chạy khi volume trống. Thêm/sửa init không tác động volume cũ; dùng migration thay vì xóa DB. `docker compose down` giữ volume; `down -v` xóa dữ liệu, không chạy tự động. DB app grants chỉ phủ bảng do migration role spa_admin tạo; migrations phải tạo schema policy rõ ràng và grant khi cần. Init fixture credentials chỉ dùng loopback dev.
 
-Hiện `pnpm db:migrate`/`db:seed` cố ý fail với thông báo chưa có, không no-op báo thành công. Khi triển khai, mỗi owner thêm script migration/seed riêng và Member-1 cập nhật root orchestrator theo thứ tự identity→catalog→workforce→booking→payment/notification. Không migration tự chạy từ mọi instance API; migration job một lần. Seed idempotent deterministic, chỉ INSERT/UPSERT có scope local, không dùng seed nguồn trực tiếp.
+Từ root, gọi trực tiếp `pnpm --filter @spa/identity-service db:migrate`/`pnpm --filter @spa/identity-service db:seed` với credential đã cấu hình trong terminal. Các service khác do owner bổ sung script trong package riêng. Khi setup cả stack, chạy riêng từng service theo thứ tự identity→catalog→workforce→booking→payment/notification với DB/credential đúng owner; xem README identity cho SQL review, seed local và recovery. Không migration tự chạy từ mọi instance API; migration job một lần. Seed idempotent deterministic, chỉ INSERT/UPSERT có scope local, không dùng seed nguồn trực tiếp.
 
 ### Fixture đích bắt buộc (chưa tồn tại runtime)
 
@@ -70,7 +70,7 @@ Seed lấy D=today(VN)+1, D+1; mở09:00–18:00, ca09:00–18:00, ngày nghỉ 
 | notification  | templates/time/reminder/version | inbox, scheduler persistence, mocked SMTP lỗi/timeout                           | Replay created/rescheduled/cancelled out-of-order, không cần SMTP thật |
 | hai web       | typed adapters/form/time/error  | E2E với gateway sau ngày6                                                       | Mock examples cho happy/401/403/409/503                                |
 
-Mỗi service chọn Jest theo nguồn khi thêm business tests; web Vitest. Owner thêm tests vào own package, Member-1 mở rộng root pnpm test/CI để chạy tất cả. Dùng Postgres*_test DB và runtime role non-superuser; không test RLS bằng spa_admin. Không dùng cùng test UUID prefix giữa suite. CI initial scaffold tests khác test nghiệp vụ; không tuyên bố coverage nghiệp vụ khi chỉ health pass.
+Identity và shared session hiện dùng Node test runner có sẵn cùng browser verification, không thêm dependency framework; các service khác có thể chọn Jest theo nguồn, component web có thể thêm Vitest khi cần. Owner thêm tests vào own package; root pnpm test đã gọi test từng package có script test, CI thêm acceptance identity trên PostgreSQL/Redis. Dùng Postgres*_test DB và runtime role non-superuser; không test RLS bằng spa_admin. Không dùng cùng test UUID prefix giữa suite. Scaffold tests khác test nghiệp vụ; không tuyên bố coverage nghiệp vụ khi chỉ health pass.
 
 ## 4. Kịch bản tích hợp và điều kiện đạt
 
@@ -161,12 +161,12 @@ Quy trình phân loại/quyền sửa/điều kiện merge và recovery ở `CON
 
 Mỗi owner phải tạo DataSource tại `services/<name>-service/src/infrastructure/database/data-source.ts`, migration/seed trong thư mục cùng service; entity/record/migration glob chỉ trỏ service mình. Không trỏ workspace root hoặc đồng thời nạp cả src.ts và dist.js gây lặp migration. Domain entity thuần TypeScript không mặc nhiên là ORM entity. Migrate/revert dùng credential DB_MIGRATION_*; API dùng DB_USER/PASSWORD runtime. Theo cấu hình `synchronize:false`, `migrationsRun:false`, mode `each` đã chốt tại CONTRIBUTING.
 
-| Script package bắt buộc | Hành vi phải có                                                                                 | Trạng thái hiện tại                                                                     |
-| ----------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `db:show`               | Hiện đúng database/service/commit và applied/pending migration; không sửa DB                    | Owner thêm khi có DataSource, chưa có script này trong scaffold                         |
-| `db:migrate`            | Build/load đúng migration của service; chạy pending một lần, mode each; fail có exit code khác0 | Root hiện fail rõ vì chưa có migration nghiệp vụ; không coi là đã migrate               |
-| `db:revert`             | Chỉ undo migration cuối của DB mình nếu kế hoạch down cho phép; không tự revert toàn stack      | Owner thêm khi có migration; không dùng nếu dữ liệu không reversible                    |
-| `db:seed`               | Fixture demo có chế độ môi trường và idempotent; không thay backfill/repair                     | Root hiện fail rõ, owner thêm; không tự reset account/role/snapshot thực tế lúc upgrade |
+| Script package bắt buộc | Hành vi phải có                                                                                 | Trạng thái hiện tại                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `db:show`               | Hiện đúng database/service/commit và applied/pending migration; không sửa DB                    | Identity đã có; các service khác do owner bổ sung                        |
+| `db:migrate`            | Build/load đúng migration của service; chạy pending một lần, mode each; fail có exit code khác0 | Identity đã có; gọi trực tiếp script package qua pnpm --filter           |
+| `db:revert`             | Chỉ undo migration cuối của DB mình nếu kế hoạch down cho phép; không tự revert toàn stack      | Identity đã có guard chặn down khi đã có dữ liệu                         |
+| `db:seed`               | Fixture demo có chế độ môi trường và idempotent; không thay backfill/repair                     | Identity đã có seed local idempotent; không tự reset dữ liệu khi upgrade |
 
 Sau khi owner đã thêm các script trên, ví dụ gọi từ root: `pnpm --filter @spa/booking-service db:show`, rồi `db:migrate`, rồi `db:show`. Không dùng lệnh root để migrate toàn bộ6 DB khi chỉ sửa booking. Member-1 chỉ điều phối lần setup toàn stack hoặc thay đổi DB3; không giữ bộ đếm schema chung.
 

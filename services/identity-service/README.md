@@ -23,7 +23,7 @@ Migration đầu tiên là `1794787200000-InitialIdentity` (DB2 khởi tạo sch
 
 Seed local: đặt `ALLOW_DEMO_SEED=true` rồi chạy `pnpm --filter @spa/identity-service db:seed`. Seed tạo hai tenant ACTIVE, tenant SUSPENDED, tám user thuộc sáu role và hai customer profile theo fixture trong docs/04; chạy lại không ghi đè tài khoản/profile cũ. Mật khẩu demo theo fixture, không dùng seed cho production. JWT_SECRET và INTERNAL_TOKEN khác nhau, mỗi chuỗi ít nhất32 ký tự; REDIS_HOST/PORT theo môi trường.
 
-Sau migration/seed, chạy `pnpm --filter @spa/identity-service start`; nếu chạy host dùng port3101, Redis localhost56379. Trong Docker runtime đã có env riêng; migration/seed chạy từ terminal/job riêng trước khi start identity. Root hỗ trợ `pnpm db:migrate --service identity` và `pnpm db:seed --service identity`; không tự migrate sáu DB bằng cùng credential.
+Sau migration/seed, chạy `pnpm --filter @spa/identity-service start`; nếu chạy host dùng port3101, Redis localhost56379. Trong Docker runtime đã có env riêng; migration/seed chạy từ terminal/job riêng trước khi start identity. Từ root, gọi trực tiếp `pnpm --filter @spa/identity-service db:migrate` và `pnpm --filter @spa/identity-service db:seed` với credential đúng service.
 
 `db:revert` chỉ chạy theo recovery plan đã review. Down initial schema chỉ được thực hiện khi tất cả bảng nghiệp vụ còn rỗng; nếu đã có dữ liệu sẽ fail rõ để tránh xóa profile/token/audit. Khi đã có dữ liệu, dùng forward-fix hoặc backup/restore theo ADR13. Không có backfill tiền hoặc lịch sử trong migration này.
 
