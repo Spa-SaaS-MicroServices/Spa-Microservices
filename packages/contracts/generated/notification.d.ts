@@ -86,8 +86,11 @@ export interface components {
              * @example 10000000-0000-4000-8000-000000000001
              */
             appointmentId: string | null;
-            /** Format: email */
-            recipient: string;
+            /**
+             * Format: email
+             * @description null khi khách (thường là vãng lai) không có email; request luôn ở trạng thái SKIPPED theo BR18 và vẫn được ghi nhật ký.
+             */
+            recipient: string | null;
             /** @enum {string} */
             template: "appointment-confirmation" | "appointment-cancelled" | "appointment-reminder-24h" | "appointment-reminder-1h";
             /** @enum {string} */
