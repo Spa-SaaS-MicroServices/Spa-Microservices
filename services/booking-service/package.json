@@ -6,7 +6,8 @@
     "dev": "tsc --watch",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm build && node --test test/domain.test.cjs test/mock-dependencies.test.cjs"
   },
   "dependencies": {
     "@nestjs/common": "11.2.3",
