@@ -72,7 +72,8 @@ describe('cashier settlement screen', () => {
     resolve(transaction);
     expect(await screen.findByText('Đã quyết toán')).toBeTruthy();
     expect(screen.getByText('Tiền mặt')).toBeTruthy();
-    expect(document.activeElement?.textContent).toBe('Thanh toán thành công');
+    // Focus moves in an effect after the panel commits; wait for it instead of racing it.
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Thanh toán thành công'));
     expect(screen.queryByRole('button', { name: /Xác nhận đã thu/ })).toBeNull();
   });
 
