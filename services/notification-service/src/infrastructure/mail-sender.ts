@@ -15,7 +15,9 @@ const nodemailer = require('nodemailer') as NodemailerModule;
 
 const DEFAULT_CONNECTION_TIMEOUT_MS = 10_000;
 const DEFAULT_SOCKET_TIMEOUT_MS = 20_000;
-const NOT_DELIVERED_CODES = ['ECONNECTION', 'ECONNREFUSED', 'EDNS', 'EAUTH', 'ETLS'];
+// ECONNECTION is NOT here: nodemailer also raises it when the socket closes after DATA
+// while the final reply is pending, so delivery is ambiguous (UNKNOWN, no auto resend).
+const NOT_DELIVERED_CODES = ['ECONNREFUSED', 'EDNS', 'EAUTH', 'ETLS'];
 
 /** MAIL_MODE=log: nothing leaves the process; the log row is marked LOG_MODE (not a real email). */
 export class LogMailSender implements MailSender {

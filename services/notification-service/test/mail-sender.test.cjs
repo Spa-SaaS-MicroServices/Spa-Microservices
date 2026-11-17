@@ -109,8 +109,9 @@ test('classifier rules', () => {
     kind: 'UNKNOWN',
     errorCode: 'ETIMEDOUT',
   });
+  // Socket closed after DATA surfaces as ECONNECTION: delivery is ambiguous.
   assert.deepEqual(classifySmtpError({ code: 'ECONNECTION' }), {
-    kind: 'REJECTED',
+    kind: 'UNKNOWN',
     errorCode: 'ECONNECTION',
   });
   assert.deepEqual(classifySmtpError({ code: 'ETIMEDOUT' }), {
