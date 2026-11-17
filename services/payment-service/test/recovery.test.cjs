@@ -186,6 +186,14 @@ test('payment recovery and isolation (T-M5-D5)', { timeout: 300000 }, async (t) 
     );
   });
 
+  await t.test('migration down refuses once data exists; data stays intact', async () => {
+    const before = await count('SELECT count(*)::int AS n FROM invoice');
+    assert.ok(before > 0);
+    await assert.rejects(admin.undoLastMigration({ transaction: 'each' }), /Không thể down/);
+    assert.equal(await tableExists('invoice'), 1);
+    assert.equal(await count('SELECT count(*)::int AS n FROM invoice'), before);
+  });
+
   await new Promise((resolve) => identity.listen(0, '127.0.0.1', resolve));
   process.env.IDENTITY_URL = `http://127.0.0.1:${identity.address().port}`;
   app = await createPaymentApp();
@@ -263,6 +271,7 @@ test('payment recovery and isolation (T-M5-D5)', { timeout: 300000 }, async (t) 
     },
   );
 
+  // Deliberately continues from IT06: the conflicting event must arrive *after* payment.
   await t.test(
     'IT12: zero-total is PAID without a 0 transaction; conflicting completed after payment is quarantined',
     async () => {
@@ -380,8 +389,9 @@ test('payment recovery and isolation (T-M5-D5)', { timeout: 300000 }, async (t) 
   await t.test(
     'crash inside the settlement transaction leaves nothing; same key then succeeds',
     async () => {
-      // Reuses the UNPAID invoice recovered by the consumer-crash scenario above.
-      const appointmentId = variantEvent(2).aggregateId;
+      const event = variantEvent(6);
+      assert.equal(await consumer.handle(event), 'APPLIED');
+      const appointmentId = event.aggregateId;
       const invoice = await invoiceOf(appointmentId);
       await admin.query(
         `CREATE TRIGGER test_injected_failure BEFORE INSERT ON audit_log
@@ -411,22 +421,25 @@ test('payment recovery and isolation (T-M5-D5)', { timeout: 300000 }, async (t) 
   );
 
   await t.test(
-    'Redis outage: HTTP keeps working, worker resumes and inbox blocks replays',
+    'Redis outage: event intake stalls, cashier keeps working, worker resumes, inbox blocks replays',
     async () => {
       const offline = variantEvent(4);
       assert.equal(await consumer.handle(offline), 'APPLIED');
       const unpaid = await invoiceOf(offline.aggregateId);
+      // A delayed job becomes due while Redis is down: the app's worker cannot fetch it.
+      const after = variantEvent(5);
+      await enqueue(after, { ...PRODUCER_RETRY, delay: 1000 });
       redisContainer('pause');
       try {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        assert.equal(await invoiceOf(after.aggregateId), undefined, 'no intake without Redis');
         const health = await call('GET', '/health');
         assert.deepEqual([health.status, health.body.mode], [200, 'business']);
         const paid = await settle(unpaid.id, 'redis-down-0001');
-        assert.equal(paid.status, 201, 'settlement does not depend on Redis');
+        assert.equal(paid.status, 201, 'settlement runs on PostgreSQL only');
       } finally {
         redisContainer('unpause');
       }
-      const after = variantEvent(5);
-      await enqueue(after);
       assert.ok((await waitForInvoice(after.aggregateId)) !== null, 'worker did not resume');
       const replay = await finished(await enqueue(after));
       assert.equal(replay.returnvalue, 'DUPLICATE');
