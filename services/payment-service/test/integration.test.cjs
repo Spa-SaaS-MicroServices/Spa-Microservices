@@ -1,11 +1,6 @@
 // Payment acceptance on real PostgreSQL/Redis with a stub identity (T-M5-D2 / IT06 / IT12).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const http = require('node:http');
-const path = require('node:path');
-const { readFileSync } = require('node:fs');
-const { createHmac } = require('node:crypto');
-const { createRequire } = require('node:module');
 const { DataSource } = require('typeorm');
 const { Queue } = require('bullmq');
 const { databaseOptions } = require('../dist/infrastructure/database/config');
@@ -13,86 +8,28 @@ const { PgPaymentStore } = require('../dist/infrastructure/database/payment-stor
 const { InvoiceConsumer } = require('../dist/application/invoice-consumer');
 const { PAYMENT_EVENTS_QUEUE } = require('../dist/infrastructure/event-worker');
 const { createPaymentApp } = require('../dist/presentation/app');
+const {
+  A1,
+  A2,
+  B1,
+  BUSINESS_TABLES,
+  CUSTOMER_2,
+  TENANT_B,
+  USERS,
+  accessContext,
+  assertContract,
+  fixture,
+  httpClient,
+  identityStub,
+  provisionRuntimeRole,
+  responseValidator,
+  sign,
+  spec,
+} = require('./support.cjs');
 
-const ROOT = path.resolve(__dirname, '..', '..', '..');
-const rootRequire = createRequire(path.join(ROOT, 'package.json'));
-const YAML = rootRequire('yaml');
-const Ajv = rootRequire('ajv');
-const ajv = new Ajv({ strict: false, allErrors: true });
-rootRequire('ajv-formats')(ajv);
-const spec = (name) =>
-  YAML.parse(readFileSync(path.join(ROOT, 'docs', 'contracts', `${name}.openapi.yaml`), 'utf8'));
 const paymentSpec = spec('payment-service');
 const identitySpec = spec('identity-service');
-// Same OpenAPI -> JSON Schema bridge as identity's integration test: `$ref` + `nullable`.
-function jsonSchema(value) {
-  if (Array.isArray(value)) return value.map(jsonSchema);
-  if (!value || typeof value !== 'object') return value;
-  if (value.$ref && value.nullable) {
-    const { $ref, nullable, ...rest } = value;
-    return { ...rest, anyOf: [{ $ref }, { type: 'null' }] };
-  }
-  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, jsonSchema(child)]));
-}
-function responseValidator(specDoc, route, method, status) {
-  const schema = specDoc.paths[route][method].responses[status].content['application/json'].schema;
-  return ajv.compile(jsonSchema({ ...schema, components: specDoc.components }));
-}
-function assertContract(validate, body, label) {
-  assert.ok(validate(body), `${label}: ${ajv.errorsText(validate.errors)}`);
-}
-const FIXTURES = path.join(__dirname, 'fixtures', 'events');
-const fixture = (name) => JSON.parse(readFileSync(path.join(FIXTURES, name), 'utf8'));
 const cases = fixture('cases.json');
-
-const TENANT_A = '10000000-0000-4000-8000-000000000001';
-const TENANT_B = '10000000-0000-4000-8000-000000000002';
-const A1 = '20000000-0000-4000-8000-000000000001';
-const A2 = '20000000-0000-4000-8000-000000000002';
-const B1 = '20000000-0000-4000-8000-000000000003';
-const CUSTOMER = '30000000-0000-4000-8000-000000000001';
-const CUSTOMER_2 = '30000000-0000-4000-8000-000000000009';
-const user = (n, role, tenantId, branchId, customerId = null) => ({
-  id: `90000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
-  email: `user${n}@example.com`,
-  role,
-  tenantId,
-  branchId,
-  customerId,
-  tokenVersion: 1,
-});
-const USERS = {
-  rcA1: user(4, 'RECEPTIONIST', TENANT_A, A1),
-  bmA2: user(10, 'BRANCH_MANAGER', TENANT_A, A2),
-  rcB1: user(11, 'RECEPTIONIST', TENANT_B, B1),
-  toA: user(2, 'TENANT_OWNER', TENANT_A, null),
-  cu: user(6, 'CUSTOMER', null, null, CUSTOMER),
-  cu2: user(12, 'CUSTOMER', null, null, CUSTOMER_2),
-  drifted: user(13, 'RECEPTIONIST', TENANT_A, A1),
-};
-const tenant = (id, subdomain) => ({
-  id,
-  name: subdomain,
-  subdomain,
-  status: 'ACTIVE',
-  taxRate: 0.08,
-  cancelWindowHours: 2,
-});
-const TENANTS = { [TENANT_A]: tenant(TENANT_A, 'annhien'), [TENANT_B]: tenant(TENANT_B, 'lotus') };
-const BUSINESS_TABLES =
-  'invoice_item, payment_transaction, invoice, inbox_event, dead_letter, idempotency_record, audit_log';
-
-const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
-function sign(u) {
-  const now = Math.floor(Date.now() / 1000);
-  const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ ...u, sub: u.id, iat: now, exp: now + 900 })}`;
-  return `${body}.${createHmac('sha256', process.env.JWT_SECRET).update(body).digest('base64url')}`;
-}
-function accessContext(u) {
-  // "drifted" models a token whose claims no longer match identity (branch moved).
-  const live = u === USERS.drifted ? { ...u, branchId: A2 } : u;
-  return { user: live, tenant: TENANTS[u.tenantId] ?? null, isActive: true };
-}
 
 function tenantBEvent() {
   const event = JSON.parse(JSON.stringify(fixture('completed-500k.json')));
@@ -113,22 +50,8 @@ test('payment PostgreSQL/Redis/HTTP acceptance', { timeout: 180000 }, async (t) 
   let runtime;
   let app;
   let queue;
-  let identityDown = false;
-  const identity = http.createServer((req, res) => {
-    const reply = (status, body) => {
-      res.writeHead(status, { 'content-type': 'application/json' });
-      res.end(JSON.stringify(body));
-    };
-    if (identityDown) return reply(500, {});
-    const match = /^\/internal\/access-context\/([0-9a-f-]+)$/.exec(req.url);
-    const caller = match && Object.values(USERS).find((u) => u.id === match[1]);
-    const authorized =
-      req.headers['x-internal-token'] === process.env.INTERNAL_TOKEN &&
-      req.headers.authorization?.startsWith('Bearer ');
-    if (!authorized || !caller)
-      return reply(401, { code: 'UNAUTHENTICATED', message: 'x', requestId: USERS.cu.id });
-    return reply(200, accessContext(caller));
-  });
+  const identityState = { down: false };
+  const identity = identityStub(identityState);
   t.after(async () => {
     if (queue) await queue.close();
     if (app) await app.close();
@@ -139,19 +62,7 @@ test('payment PostgreSQL/Redis/HTTP acceptance', { timeout: 180000 }, async (t) 
   });
 
   await admin.initialize();
-  const [{ sql }] = await admin.query(
-    `SELECT format('CREATE ROLE payment_app LOGIN PASSWORD %L NOSUPERUSER NOBYPASSRLS', $1::text) AS sql`,
-    [process.env.DB_PASSWORD],
-  );
-  await admin.query(sql);
-  await admin.query('REVOKE CONNECT ON DATABASE payment_integration_test FROM PUBLIC');
-  await admin.query('GRANT CONNECT ON DATABASE payment_integration_test TO payment_app');
-  await admin.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC');
-  await admin.query('GRANT USAGE ON SCHEMA public TO payment_app');
-  // Same broad default privileges as docker/postgres-init.sh: the migration must narrow them.
-  await admin.query(
-    'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO payment_app',
-  );
+  await provisionRuntimeRole(admin);
   await admin.runMigrations({ transaction: 'each' });
   runtime = new DataSource(databaseOptions('runtime'));
   await runtime.initialize();
@@ -228,20 +139,7 @@ test('payment PostgreSQL/Redis/HTTP acceptance', { timeout: 180000 }, async (t) 
   process.env.IDENTITY_URL = `http://127.0.0.1:${identity.address().port}`;
   app = await createPaymentApp();
   await app.listen(0, '127.0.0.1');
-  const base = `http://127.0.0.1:${app.getHttpServer().address().port}`;
-  const call = async (method, route, { as, body, key, headers = {} } = {}) => {
-    const response = await fetch(`${base}${route}`, {
-      method,
-      headers: {
-        ...(as ? { authorization: `Bearer ${sign(as)}` } : {}),
-        ...(key ? { 'idempotency-key': key } : {}),
-        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-        ...headers,
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    return { status: response.status, body: await response.json() };
-  };
+  const call = httpClient(`http://127.0.0.1:${app.getHttpServer().address().port}`);
 
   await t.test(
     'BullMQ worker: invoice within 5s, invalid schema quarantined, no eventId fails',
@@ -383,9 +281,9 @@ test('payment PostgreSQL/Redis/HTTP acceptance', { timeout: 180000 }, async (t) 
       (await call('GET', `/branches/${A1}/invoices`, { as: USERS.drifted })).status,
       401,
     );
-    identityDown = true;
+    identityState.down = true;
     const down = await call('GET', '/me/invoices', { as: USERS.cu });
-    identityDown = false;
+    identityState.down = false;
     assert.deepEqual([down.status, down.body.code], [503, 'DEPENDENCY_UNAVAILABLE']);
     const health = await call('GET', '/health');
     assert.deepEqual(health.body, { status: 'ok', service: 'payment-service', mode: 'business' });
