@@ -208,6 +208,16 @@ export class PgNotificationStore implements NotificationStore {
         await this.skip(manager, tenantId, row, attempts + 1, 'SUPERSEDED');
         return null;
       }
+      // After an outage a reminder may become due only after the appointment started (BR18).
+      if (REMINDER_TEMPLATES.includes(template) && time(projection.start_at) <= now) {
+        await this.skip(manager, tenantId, row, attempts + 1, 'EXPIRED');
+        return null;
+      }
+      // Defensive: QUEUED implies a recipient (DB CHECK), never send to "null".
+      if (row.recipient === null) {
+        await this.skip(manager, tenantId, row, attempts + 1, 'NO_RECIPIENT');
+        return null;
+      }
       await manager.query(
         `UPDATE email_request SET state = 'SENDING', attempts = attempts + 1, lease_until = $2,
                 updated_at = now(), version = version + 1 WHERE id = $1`,
@@ -231,7 +241,9 @@ export class PgNotificationStore implements NotificationStore {
   complete(email: ClaimedEmail, result: MailSendResult, now: Date): Promise<void> {
     return this.source.transaction(async (manager) => {
       await setContext(manager, worker(email.tenantId));
-      const retry = result.kind === 'REJECTED' && email.attempt < MAX_SEND_ATTEMPTS;
+      // SMTP 5xx is a permanent refusal (e.g. 550 no mailbox): fail at once, do not retry.
+      const permanent = result.kind === 'REJECTED' && /^SMTP_5\d\d$/.test(result.errorCode);
+      const retry = result.kind === 'REJECTED' && !permanent && email.attempt < MAX_SEND_ATTEMPTS;
       const state = result.kind === 'ACCEPTED' ? 'SENT' : retry ? 'QUEUED' : 'FAILED';
       const lease = retry
         ? new Date(now.getTime() + RETRY_BASE_MS * 2 ** (email.attempt - 1))

@@ -28,7 +28,8 @@ const DEFAULT_IDENTITY_URL = 'http://identity-service:3101';
 const DEFAULT_REDIS_PORT = 6379;
 const DEFAULT_DISPATCH_INTERVAL_MS = 5000;
 const DISPATCH_BATCH_SIZE = 20;
-const SEND_LEASE_MS = 60_000;
+// Longer than worst-case SMTP time (10s connect + 10s greeting + 20s idle per command).
+const SEND_LEASE_MS = 300_000;
 const REQUEST_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 
 @Catch()

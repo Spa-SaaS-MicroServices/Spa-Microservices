@@ -27,7 +27,8 @@ async function withSmtp(behaviour, run) {
         if (inData) {
           if (line === '.') {
             inData = false;
-            if (behaviour !== 'hang-after-data') socket.write('250 queued\r\n');
+            if (behaviour === 'close-after-data') socket.destroy();
+            else if (behaviour !== 'hang-after-data') socket.write('250 queued\r\n');
           }
           continue;
         }
@@ -87,6 +88,13 @@ test('timeout after DATA is ambiguous -> UNKNOWN (no automatic resend)', async (
   await withSmtp('hang-after-data', async (port) => {
     const result = await sender(port).send(message);
     assert.equal(result.kind, 'UNKNOWN');
+  });
+});
+
+test('socket closed after DATA before the reply is ambiguous -> UNKNOWN', async () => {
+  await withSmtp('close-after-data', async (port) => {
+    const result = await sender(port).send(message);
+    assert.equal(result.kind, 'UNKNOWN', JSON.stringify(result));
   });
 });
 

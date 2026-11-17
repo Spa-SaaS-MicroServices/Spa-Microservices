@@ -271,6 +271,40 @@ test('notification PostgreSQL/Redis/HTTP acceptance', { timeout: 180000 }, async
   });
 
   await t.test(
+    'reminder that becomes due only after the appointment started is EXPIRED',
+    async () => {
+      await reset();
+      await deliver('created-d-v1.json'); // starts 2026-11-20T09:00Z
+      const mail = memoryMail();
+      await dispatcher(mail, '2026-11-20T09:30:00Z').runOnce(); // outage: everything overdue
+      assert.deepEqual(
+        mail.sent.map((m) => m.subject.split(' APT')[0]),
+        ['Xác nhận lịch hẹn'],
+      );
+      for (const template of ['appointment-reminder-24h', 'appointment-reminder-1h'])
+        assert.deepEqual(await stateOf(template), {
+          state: 'SKIPPED',
+          attempts: 0,
+          last_error: 'EXPIRED',
+        });
+    },
+  );
+
+  await t.test('permanent SMTP 5xx fails at once without retries', async () => {
+    await reset();
+    await deliver('created-c-v1.json');
+    const mail = memoryMail({ kind: 'REJECTED', errorCode: 'SMTP_550' });
+    await dispatcher(mail, '2026-11-16T03:01:00Z').runOnce();
+    await dispatcher(mail, '2026-11-16T04:01:00Z').runOnce();
+    assert.equal(mail.sent.length, 1);
+    assert.deepEqual(await stateOf('appointment-confirmation'), {
+      state: 'FAILED',
+      attempts: 1,
+      last_error: 'SMTP_550',
+    });
+  });
+
+  await t.test(
     'crash after claim (lease expired) resolves to UNKNOWN without resending',
     async () => {
       await reset();

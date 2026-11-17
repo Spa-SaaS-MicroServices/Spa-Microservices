@@ -50,7 +50,10 @@ export class EmailDispatcher {
         } catch {
           result = { kind: 'UNKNOWN', errorCode: 'SEND_EXCEPTION' };
         }
-        await this.store.complete(claimed, result, this.clock.now());
+        // A DB blip right after sending must not turn a delivered email into LEASE_EXPIRED.
+        await this.store
+          .complete(claimed, result, this.clock.now())
+          .catch(() => this.store.complete(claimed, result, this.clock.now()));
         processed += 1;
       } catch {
         failures += 1;
