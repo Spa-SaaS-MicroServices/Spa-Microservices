@@ -1,0 +1,45 @@
+{
+  "eventId": "76000000-0000-4000-8000-000000000202",
+  "type": "appointment.rescheduled.v1",
+  "schemaVersion": 1,
+  "aggregateId": "76000000-0000-4000-8000-000000000001",
+  "aggregateVersion": 2,
+  "occurredAt": "2026-11-17T03:00:00Z",
+  "tenantId": "10000000-0000-4000-8000-000000000001",
+  "requestId": "76000000-0000-4000-8000-000000000302",
+  "payload": {
+    "appointment": {
+      "id": "76000000-0000-4000-8000-000000000001",
+      "code": "APT-NOTI-0001",
+      "tenantId": "10000000-0000-4000-8000-000000000001",
+      "branchId": "20000000-0000-4000-8000-000000000001",
+      "customerId": "30000000-0000-4000-8000-000000000001",
+      "customerName": "Khách Demo",
+      "customerEmail": "khach@example.com",
+      "startAt": "2026-11-21T03:00:00Z",
+      "endAt": "2026-11-21T04:00:00Z",
+      "status": "CONFIRMED",
+      "items": [
+        {
+          "id": "76000000-0000-4000-8000-000000000101",
+          "serviceId": "40000000-0000-4000-8000-000000000001",
+          "serviceName": "Massage thư giãn",
+          "staffId": "50000000-0000-4000-8000-000000000001",
+          "staffName": "KTV Lan",
+          "resourceIds": ["60000000-0000-4000-8000-000000000001"],
+          "unitPrice": 500000,
+          "startAt": "2026-11-21T03:00:00Z",
+          "endAt": "2026-11-21T04:00:00Z",
+          "status": "PENDING",
+          "serviceCommissionRate": null,
+          "staffCommissionRate": 0.1
+        }
+      ],
+      "depositMode": "NONE",
+      "depositAmount": 0,
+      "taxRate": 0.08,
+      "note": null,
+      "version": 2
+    }
+  }
+}

@@ -1,0 +1,267 @@
+[
+  {
+    "id": "NOTI-E01",
+    "title": "created: xác nhận ngay + nhắc 24h/1h theo giờ hẹn",
+    "covers": ["IT08", "BR18", "FR-BOOK-05"],
+    "deliveries": ["created-a-v1.json"],
+    "outcomes": ["APPLIED"],
+    "emails": [
+      {
+        "template": "appointment-confirmation",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-16T03:00:00Z",
+        "effect": "QUEUED"
+      },
+      {
+        "template": "appointment-reminder-24h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-19T03:00:00Z",
+        "effect": "QUEUED"
+      },
+      {
+        "template": "appointment-reminder-1h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-20T02:00:00Z",
+        "effect": "QUEUED"
+      }
+    ]
+  },
+  {
+    "id": "NOTI-E02",
+    "title": "Giao lại cùng eventId: inbox chặn, không nhân đôi email",
+    "covers": ["IT08", "IT09", "BR18"],
+    "deliveries": ["created-a-v1.json", "created-a-v1.json"],
+    "outcomes": ["APPLIED", "DUPLICATE"],
+    "emails": [
+      {
+        "template": "appointment-confirmation",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-16T03:00:00Z",
+        "effect": "QUEUED"
+      },
+      {
+        "template": "appointment-reminder-24h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-19T03:00:00Z",
+        "effect": "QUEUED"
+      },
+      {
+        "template": "appointment-reminder-1h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-20T02:00:00Z",
+        "effect": "QUEUED"
+      }
+    ]
+  },
+  {
+    "id": "NOTI-E03",
+    "title": "Đổi lịch: nhắc cũ bị thay, nhắc mới theo giờ mới, không gửi xác nhận lại",
+    "covers": ["IT08", "events.md §1"],
+    "deliveries": ["created-a-v1.json", "rescheduled-a-v2.json"],
+    "outcomes": ["APPLIED", "APPLIED"],
+    "emails": [
+      {
+        "template": "appointment-confirmation",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-16T03:00:00Z",
+        "effect": "QUEUED"
+      },
+      {
+        "template": "appointment-reminder-24h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-19T03:00:00Z",
+        "effect": "SUPERSEDED_IF_NOT_SENT"
+      },
+      {
+        "template": "appointment-reminder-1h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-20T02:00:00Z",
+        "effect": "SUPERSEDED_IF_NOT_SENT"
+      },
+      {
+        "template": "appointment-reminder-24h",
+        "scheduleVersion": 2,
+        "dueAt": "2026-11-20T03:00:00Z",
+        "effect": "QUEUED"
+      },
+      {
+        "template": "appointment-reminder-1h",
+        "scheduleVersion": 2,
+        "dueAt": "2026-11-21T02:00:00Z",
+        "effect": "QUEUED"
+      }
+    ]
+  },
+  {
+    "id": "NOTI-E04",
+    "title": "Hủy sau đổi lịch: hủy mọi nhắc còn chờ, gửi email hủy",
+    "covers": ["IT08", "FR-NOTI-01"],
+    "deliveries": ["created-a-v1.json", "rescheduled-a-v2.json", "cancelled-a-v3.json"],
+    "outcomes": ["APPLIED", "APPLIED", "APPLIED"],
+    "emails": [
+      {
+        "template": "appointment-confirmation",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-16T03:00:00Z",
+        "effect": "QUEUED"
+      },
+      {
+        "template": "appointment-reminder-24h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-19T03:00:00Z",
+        "effect": "SUPERSEDED_IF_NOT_SENT"
+      },
+      {
+        "template": "appointment-reminder-1h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-20T02:00:00Z",
+        "effect": "SUPERSEDED_IF_NOT_SENT"
+      },
+      {
+        "template": "appointment-reminder-24h",
+        "scheduleVersion": 2,
+        "dueAt": "2026-11-20T03:00:00Z",
+        "effect": "SUPERSEDED_IF_NOT_SENT"
+      },
+      {
+        "template": "appointment-reminder-1h",
+        "scheduleVersion": 2,
+        "dueAt": "2026-11-21T02:00:00Z",
+        "effect": "SUPERSEDED_IF_NOT_SENT"
+      },
+      {
+        "template": "appointment-cancelled",
+        "scheduleVersion": 3,
+        "dueAt": "2026-11-18T03:00:00Z",
+        "effect": "QUEUED"
+      }
+    ]
+  },
+  {
+    "id": "NOTI-E05",
+    "title": "Sai thứ tự: cancelled v3 đến trước, v2/v1 đến sau bị bỏ qua (latest wins)",
+    "covers": ["IT08", "events.md §2"],
+    "deliveries": ["cancelled-a-v3.json", "rescheduled-a-v2.json", "created-a-v1.json"],
+    "outcomes": ["APPLIED", "STALE", "STALE"],
+    "emails": [
+      {
+        "template": "appointment-cancelled",
+        "scheduleVersion": 3,
+        "dueAt": "2026-11-18T03:00:00Z",
+        "effect": "QUEUED"
+      }
+    ]
+  },
+  {
+    "id": "NOTI-E06",
+    "title": "Khách vãng lai không email: mọi request SKIPPED, vẫn có log",
+    "covers": ["BR18", "FR-NOTI-05"],
+    "deliveries": ["created-b-v1-no-email.json"],
+    "outcomes": ["APPLIED"],
+    "emails": [
+      {
+        "template": "appointment-confirmation",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-16T03:00:00Z",
+        "effect": "SKIPPED_NO_RECIPIENT"
+      },
+      {
+        "template": "appointment-reminder-24h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-19T05:00:00Z",
+        "effect": "SKIPPED_NO_RECIPIENT"
+      },
+      {
+        "template": "appointment-reminder-1h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-20T04:00:00Z",
+        "effect": "SKIPPED_NO_RECIPIENT"
+      }
+    ]
+  },
+  {
+    "id": "NOTI-E07",
+    "title": "NO_SHOW: chỉ bỏ nhắc còn chờ, không gửi email hủy",
+    "covers": ["events.md §1"],
+    "deliveries": ["created-c-v1.json", "no-show-c-v2.json"],
+    "outcomes": ["APPLIED", "APPLIED"],
+    "emails": [
+      {
+        "template": "appointment-confirmation",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-16T03:00:00Z",
+        "effect": "QUEUED"
+      },
+      {
+        "template": "appointment-reminder-24h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-19T07:00:00Z",
+        "effect": "SUPERSEDED_IF_NOT_SENT"
+      },
+      {
+        "template": "appointment-reminder-1h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-20T06:00:00Z",
+        "effect": "SUPERSEDED_IF_NOT_SENT"
+      }
+    ]
+  },
+  {
+    "id": "NOTI-E08",
+    "title": "COMPLETED: hủy nhắc còn lại, không gửi email khác",
+    "covers": ["events.md §1"],
+    "deliveries": ["created-d-v1.json", "completed-d-v3.json"],
+    "outcomes": ["APPLIED", "APPLIED"],
+    "emails": [
+      {
+        "template": "appointment-confirmation",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-16T03:00:00Z",
+        "effect": "QUEUED"
+      },
+      {
+        "template": "appointment-reminder-24h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-19T09:00:00Z",
+        "effect": "SUPERSEDED_IF_NOT_SENT"
+      },
+      {
+        "template": "appointment-reminder-1h",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-20T08:00:00Z",
+        "effect": "SUPERSEDED_IF_NOT_SENT"
+      }
+    ]
+  },
+  {
+    "id": "NOTI-E09",
+    "title": "Đặt sát giờ: mốc nhắc đã qua thì không enqueue",
+    "covers": ["BR18"],
+    "deliveries": ["created-f-v1-starts-in-30m.json"],
+    "outcomes": ["APPLIED"],
+    "emails": [
+      {
+        "template": "appointment-confirmation",
+        "scheduleVersion": 1,
+        "dueAt": "2026-11-20T02:30:00Z",
+        "effect": "QUEUED"
+      }
+    ]
+  },
+  {
+    "id": "NOTI-E10",
+    "title": "tenantId envelope khác payload: quarantine trước khi ghi DB",
+    "covers": ["IT10"],
+    "deliveries": ["created-e-v1-tenant-mismatch.json"],
+    "outcomes": ["QUARANTINED"],
+    "quarantineCode": "TENANT_MISMATCH"
+  },
+  {
+    "id": "NOTI-E11",
+    "title": "Payload sai schema (reason rỗng): quarantine, không retry vô hạn",
+    "covers": ["events.md §2"],
+    "deliveries": ["cancelled-g-v2-empty-reason.json"],
+    "outcomes": ["QUARANTINED"],
+    "quarantineCode": "UNSUPPORTED_SCHEMA"
+  }
+]
