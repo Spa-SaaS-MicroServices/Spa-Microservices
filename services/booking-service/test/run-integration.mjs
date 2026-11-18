@@ -87,12 +87,16 @@ try {
     DB_INSPECT_USER: 'postgres',
     DB_INSPECT_PASSWORD: adminPassword,
   };
-  const result = spawnSync(process.execPath, ['--test', 'test/integration.test.cjs'], {
-    stdio: 'inherit',
-    env,
-  });
-  if (result.error) throw result.error;
-  process.exitCode = result.status ?? 1;
+  // Tuần tự: integration.test.cjs (D1) chạy migrate → revert → migrate khi DB còn rỗng, rồi mới
+  // tới luồng nghiệp vụ D2 (booking-flow) ghi dữ liệu trên cùng DB dùng một lần.
+  for (const file of ['test/integration.test.cjs', 'test/booking-flow.test.cjs']) {
+    const result = spawnSync(process.execPath, ['--test', file], { stdio: 'inherit', env });
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      process.exitCode = result.status ?? 1;
+      break;
+    }
+  }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

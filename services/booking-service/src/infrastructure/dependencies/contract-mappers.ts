@@ -9,7 +9,7 @@ import type {
 } from '../../application/ports';
 import { fail } from '../../domain/errors';
 import type { CatalogPlanningSnapshot, StaffPlanningSnapshot } from '../../domain/planning';
-import { isLocalDate } from '../../domain/time';
+import { isLocalDate, toIsoUtc } from '../../domain/time';
 
 /**
  * Map transport DTO của catalog/workforce/identity (generated từ OpenAPI 1.0.1) sang kiểu
@@ -129,4 +129,59 @@ export function accessContextFromContract(dto: AccessContextDto): AccessContext 
 
 export function customerFromContract(dto: CustomerDto): CustomerSnapshot {
   return { id: dto.id, fullName: dto.fullName, phone: dto.phone, email: dto.email ?? null };
+}
+
+/**
+ * Chiều ngược lại để lưu `planning_snapshot` đúng shape contract đã nhận (chỉ dữ liệu bất biến
+ * từ publish API, architecture §3); CHECK của bảng đối chiếu tenant/branch/date/revision.
+ */
+export function catalogPlanningToContract(snapshot: CatalogPlanningSnapshot): CatalogPlanningDto {
+  return {
+    tenantId: snapshot.tenantId,
+    branchId: snapshot.branchId,
+    date: snapshot.date,
+    revision: snapshot.revision,
+    openAt: snapshot.openAt ? toIsoUtc(snapshot.openAt) : null,
+    closeAt: snapshot.closeAt ? toIsoUtc(snapshot.closeAt) : null,
+    services: snapshot.services.map((service) => ({
+      id: service.id,
+      name: service.name,
+      durationMinutes: service.durationMinutes,
+      unitPrice: service.unitPrice,
+      commissionRate: service.commissionRate,
+      requirements: service.requirements.map(({ resourceTypeId, quantity }) => ({
+        resourceTypeId,
+        quantity,
+      })),
+    })),
+    resources: snapshot.resources.map((resource) => ({
+      id: resource.id,
+      tenantId: resource.tenantId,
+      branchId: resource.branchId,
+      typeId: resource.typeId,
+      name: resource.name,
+      status: resource.status,
+      isActive: resource.isActive,
+    })),
+  };
+}
+
+export function staffPlanningToContract(snapshot: StaffPlanningSnapshot): StaffPlanningDto {
+  return {
+    tenantId: snapshot.tenantId,
+    branchId: snapshot.branchId,
+    date: snapshot.date,
+    revision: snapshot.revision,
+    staff: snapshot.staff.map((staff) => ({
+      id: staff.id,
+      userId: staff.userId,
+      fullName: staff.fullName,
+      serviceIds: [...staff.serviceIds],
+      commissionRate: staff.commissionRate,
+      shifts: staff.shifts.map((shift) => ({
+        startAt: toIsoUtc(shift.startAt),
+        endAt: toIsoUtc(shift.endAt),
+      })),
+    })),
+  };
 }
