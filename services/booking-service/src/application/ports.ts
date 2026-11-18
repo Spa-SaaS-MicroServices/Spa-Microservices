@@ -1,6 +1,9 @@
+import type { AppointmentStatus, ChangeKind } from '../domain/appointment';
+import type { AppointmentSnapshot, HoldSnapshot } from '../domain/model';
 import type { OccupancyDraft, OccupancyRow } from '../domain/occupancy';
 import type {
   CatalogPlanningSnapshot,
+  PlanningDay,
   PlanningScope,
   StaffPlanningSnapshot,
 } from '../domain/planning';
@@ -160,4 +163,111 @@ export interface OccupancyTransaction {
 
 export interface OccupancyStore {
   transaction<T>(context: DbContext, work: (tx: OccupancyTransaction) => Promise<T>): Promise<T>;
+}
+
+/**
+ * Người gọi đã xác thực: JWT HS256 kiểm tại booking + access-context live của identity mỗi
+ * request (architecture §4, không cache). `tenant` là trạng thái live (null với CUSTOMER).
+ */
+export interface Actor {
+  readonly id: string;
+  readonly role: Role;
+  readonly tenantId: string | null;
+  readonly branchId: string | null;
+  readonly customerId: string | null;
+  readonly tenant: TenantInfo | null;
+  /** JWT gốc, chỉ để forward khi gọi service khác thay mặt actor. */
+  readonly bearerToken: string;
+}
+
+export interface AccessPort {
+  /** 401 UNAUTHENTICATED khi thiếu/sai token hoặc lệch access-context; 503 khi identity lỗi. */
+  authenticate(authorization: string | undefined, requestId: string): Promise<Actor>;
+}
+
+/** Kết quả HTTP của một mutation; được lưu nguyên trong idempotency_record để replay. */
+export interface Outcome<T> {
+  readonly status: number;
+  readonly body: T;
+}
+
+/** unique(actor, operation, key) + SHA-256 nội dung yêu cầu (contracts README "Idempotency"). */
+export interface IdempotencyRequest {
+  readonly actorId: string;
+  readonly operation: string;
+  readonly key: string;
+  readonly hash: string;
+}
+
+export const OUTBOX_DESTINATIONS = ['notification', 'workforce', 'payment'] as const;
+export type OutboxDestination = (typeof OUTBOX_DESTINATIONS)[number];
+
+/** Dòng outbox_event: cột envelope + `payload` của event (dispatcher dựng lại envelope). */
+export interface OutboxEvent {
+  readonly eventId: string;
+  readonly type: 'appointment.created.v1';
+  readonly aggregateId: string;
+  readonly aggregateVersion: number;
+  readonly occurredAt: Date;
+  readonly tenantId: string;
+  readonly requestId: string;
+  readonly payload: Record<string, unknown>;
+  readonly destinations: readonly OutboxDestination[];
+}
+
+/** audit_log append-only; không ghi token/SĐT/email hay dữ liệu thừa. */
+export interface AuditEntry {
+  readonly actorId: string;
+  readonly action: string;
+  readonly entityType: string;
+  readonly entityId: string;
+  readonly before: Record<string, unknown> | null;
+  readonly after: Record<string, unknown> | null;
+  readonly reason: string | null;
+  readonly requestId: string;
+}
+
+export interface HistoryDraft {
+  readonly appointmentId: string;
+  readonly kind: ChangeKind;
+  readonly fromStatus: AppointmentStatus | null;
+  readonly toStatus: AppointmentStatus;
+  readonly actorId: string;
+  readonly reason: string | null;
+}
+
+/** Hold đọc dưới khóa: thêm `holdsOccupancy` sau khi prepareDays đã nhả chỗ hết hạn. */
+export interface LockedHold extends HoldSnapshot {
+  readonly holdsOccupancy: boolean;
+}
+
+/**
+ * Giao dịch nghiệp vụ booking trên cùng một transaction DB với occupancy: mutation, history,
+ * outbox, audit và idempotency_record commit hoặc rollback cùng nhau (BR10, events.md §2).
+ */
+export interface BookingTransaction extends OccupancyTransaction {
+  /** Khóa thử (actor, operation, key); replay DONE trả kết quả cũ, khác nội dung → 409. */
+  idempotent<T>(request: IdempotencyRequest, work: () => Promise<Outcome<T>>): Promise<Outcome<T>>;
+  /** Lưu snapshot ngày đã dùng (bất biến); revision khác bản đã lưu → 503. Gọi sau prepareDays. */
+  savePlanningSnapshot(day: PlanningDay): Promise<void>;
+  insertHold(hold: HoldSnapshot): Promise<void>;
+  /** SELECT … FOR UPDATE trong tenant của giao dịch; gọi sau prepareDays (thứ tự khóa cố định). */
+  lockHold(holdId: string): Promise<LockedHold | null>;
+  consumeHold(holdId: string): Promise<void>;
+  /** Số thứ tự mã lịch trong ngày VN của tenant; chỉ gọi khi đã khóa ngày đó. */
+  nextAppointmentSequence(date: LocalDate): Promise<number>;
+  /** Snapshot khách từ lịch gần nhất của chính khách tại branch (ADR14: chỉ trong scope branch). */
+  branchCustomer(branchId: string, customerId: string): Promise<CustomerSnapshot | null>;
+  insertAppointment(appointment: AppointmentSnapshot): Promise<void>;
+  appendHistory(entry: HistoryDraft): Promise<void>;
+  appendOutbox(event: OutboxEvent): Promise<void>;
+  appendAudit(entry: AuditEntry): Promise<void>;
+}
+
+export interface BookingStore {
+  transaction<T>(context: DbContext, work: (tx: BookingTransaction) => Promise<T>): Promise<T>;
+  /** Hold của chính khách (RLS theo app.customer_id, chưa cần tenant context); không khóa. */
+  customerHold(customerId: string, holdId: string): Promise<HoldSnapshot | null>;
+  /** Kiểm replay trước khi gọi phụ thuộc; khác nội dung → 409 IDEMPOTENCY_CONFLICT. */
+  storedOutcome(request: IdempotencyRequest): Promise<Outcome<unknown> | null>;
 }

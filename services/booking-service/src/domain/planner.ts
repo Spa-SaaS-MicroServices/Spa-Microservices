@@ -209,6 +209,56 @@ export function planVisit(input: {
   return place(input.day, resolveItems(input.day, input.items), input.startAt, input.busy);
 }
 
+/**
+ * BR10: xác nhận hold phải revalidate ĐÚNG phương án đã giữ (cùng KTV, tài nguyên, giờ và giá đã
+ * báo) trên snapshot ngày bất biến và chỗ bận hiện tại — `busy` đã loại chính hold đó nhưng vẫn
+ * giữ hold của khách khác. Không chọn lại KTV/phòng khác để khách không nhận lịch khác báo giá.
+ */
+export function isPlanStillValid(
+  day: PlanningDay,
+  plan: Interval & { readonly items: readonly PlannedItem[] },
+  busy: readonly Busy[],
+): boolean {
+  const { openAt, closeAt } = day.catalog;
+  if (!openAt || !closeAt || plan.items.length < MIN_VISIT_ITEMS) return false;
+  if (plan.items.length > MAX_VISIT_ITEMS || !isOnSlotGrid(plan.startAt)) return false;
+  if (!covers({ startAt: openAt, endAt: closeAt }, plan)) return false;
+  const seen = new Set<string>();
+  let cursor = plan.startAt;
+  for (const item of plan.items) {
+    const service = day.catalog.services.find((candidate) => candidate.id === item.serviceId);
+    if (!service || seen.has(service.id) || item.startAt.getTime() !== cursor.getTime())
+      return false;
+    seen.add(service.id);
+    const end = addMinutes(item.startAt, roundUpToSlot(service.durationMinutes));
+    if (item.endAt.getTime() !== end.getTime()) return false;
+    const staff = day.workforce.staff.find((candidate) => candidate.id === item.staffId);
+    if (
+      !staff ||
+      !staff.serviceIds.includes(service.id) ||
+      !staff.shifts.some((shift) => covers(shift, item)) ||
+      !free(busy, 'STAFF', staff.id, item)
+    )
+      return false;
+    if (new Set(item.resourceIds).size !== item.resourceIds.length) return false;
+    const resources = item.resourceIds.map((id) =>
+      day.catalog.resources.find((resource) => resource.id === id),
+    );
+    if (resources.some((resource) => !resource)) return false;
+    const required = service.requirements.reduce((sum, r) => sum + r.quantity, 0);
+    if (required !== resources.length) return false;
+    for (const requirement of service.requirements) {
+      const matching = resources.filter((resource) =>
+        usable(resource!, requirement.resourceTypeId, day.branchId),
+      );
+      if (matching.length !== requirement.quantity) return false;
+    }
+    if (item.resourceIds.some((id) => !free(busy, 'RESOURCE', id, item))) return false;
+    cursor = item.endAt;
+  }
+  return cursor.getTime() === plan.endAt.getTime();
+}
+
 /** Mọi giờ bắt đầu trên lưới 15 phút còn xếp được, từ max(mở cửa, now) tới hết giờ. */
 export function findSlots(input: {
   readonly day: PlanningDay;

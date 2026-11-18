@@ -65,11 +65,11 @@ function isOverlap(error: unknown): boolean {
  * câu lệnh sau khi lấy khóa ngày thấy dữ liệu đã commit mới nhất; REPEATABLE READ sẽ giữ
  * snapshot từ trước khóa. Không gọi HTTP bên trong giao dịch này.
  */
-class PgOccupancyTransaction implements OccupancyTransaction {
-  private prepared: ReadonlySet<LocalDate> | null = null;
+export class PgOccupancyTransaction implements OccupancyTransaction {
+  protected prepared: ReadonlySet<LocalDate> | null = null;
 
   constructor(
-    private readonly manager: EntityManager,
+    protected readonly manager: EntityManager,
     readonly tenantId: string,
   ) {}
 
@@ -119,7 +119,7 @@ class PgOccupancyTransaction implements OccupancyTransaction {
     return rows.map(toRow);
   }
 
-  private assertPrepared(dates: readonly LocalDate[]) {
+  protected assertPrepared(dates: readonly LocalDate[]) {
     if (!this.prepared || dates.some((date) => !this.prepared!.has(date)))
       throw new Error('Phải khóa ngày (prepareDays) trước khi ghi hoặc nhả occupancy');
   }
@@ -174,6 +174,15 @@ class PgOccupancyTransaction implements OccupancyTransaction {
   }
 }
 
+/** set_config(..., true) = SET LOCAL qua tham số: context không rò sang connection pool. */
+export async function setDbContext(manager: EntityManager, context: DbContext): Promise<void> {
+  await manager.query(
+    `SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true),
+            set_config('app.role', $3, true), set_config('app.customer_id', $4, true)`,
+    [context.tenantId, context.userId ?? '', context.role ?? '', context.customerId ?? ''],
+  );
+}
+
 export class TypeormOccupancyStore implements OccupancyStore {
   constructor(private readonly source: DataSource) {}
 
@@ -182,12 +191,7 @@ export class TypeormOccupancyStore implements OccupancyStore {
     work: (tx: OccupancyTransaction) => Promise<T>,
   ): Promise<T> {
     return this.source.transaction(async (manager) => {
-      // set_config(..., true) = SET LOCAL qua tham số: context không rò sang connection pool.
-      await manager.query(
-        `SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true),
-                set_config('app.role', $3, true), set_config('app.customer_id', $4, true)`,
-        [context.tenantId, context.userId ?? '', context.role ?? '', context.customerId ?? ''],
-      );
+      await setDbContext(manager, context);
       return work(new PgOccupancyTransaction(manager, context.tenantId));
     });
   }
