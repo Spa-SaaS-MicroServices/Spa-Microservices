@@ -7,11 +7,12 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm build && node --test test/database-config.test.cjs test/event-fixtures.test.cjs",
+    "test": "pnpm build && node --test test/database-config.test.cjs test/event-fixtures.test.cjs test/email-plan.test.cjs test/templates.test.cjs test/units.test.cjs test/mail-sender.test.cjs",
     "db:sql": "pnpm build && node dist/infrastructure/database/migration-sql.js",
     "db:show": "pnpm build && typeorm migration:show -d dist/infrastructure/database/data-source.js",
     "db:migrate": "pnpm build && typeorm migration:run -d dist/infrastructure/database/data-source.js --transaction each",
-    "db:revert": "pnpm build && typeorm migration:revert -d dist/infrastructure/database/data-source.js --transaction each"
+    "db:revert": "pnpm build && typeorm migration:revert -d dist/infrastructure/database/data-source.js --transaction each",
+    "test:integration": "pnpm build && node test/run-integration.mjs"
   },
   "dependencies": {
     "@nestjs/common": "11.2.3",

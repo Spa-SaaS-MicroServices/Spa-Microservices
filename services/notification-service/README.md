@@ -2,21 +2,46 @@
 
 Phạm vi P0: email xác nhận/hủy/nhắc 24h/1h và nhật ký gửi (BR18, FR-BOOK-05, FR-NOTI-01/05), nhận event từ booking qua outbox → BullMQ → inbox. Không push/in-app/SMS.
 
-## Trạng thái T-M5-D1 (issue #29)
+## Trạng thái
 
-Đã có: config/DataSource/CLI migration riêng, migration khởi tạo `1794896533968-InitialNotification` (DB2), port ở `src/application/ports.ts` (store, mail sender, scheduler, clock), fixture event + danh mục case ở `test/fixtures/events/`. **Chưa có** consumer, planner, worker SMTP hay endpoint `/logs`: đó là T-M5-D3 (#31). Health vẫn là scaffold.
+- **T-M5-D1 (#29):** config/DataSource/CLI migration, migration `1794896533968-InitialNotification` (DB2), port, fixture event + danh mục case.
+- **T-M5-D3 (#31):** consumer, dispatcher, adapter mail, `GET /logs`. Health trả `mode: business`. UI nhật ký là #32.
+
+## Luồng nghiệp vụ (T-M5-D3)
+
+**Nhận event** (queue `spa.notification.events.v1`, jobId `notification-<eventId>`): `parseAppointmentEvent` kiểm 4 loại `created/rescheduled/cancelled/completed.v1` theo `events.md` §3 (test parity với ajv). Tenant/aggregate/version/status lệch → `dead_letter` ngay. Hợp lệ → một transaction `EVENT_WORKER`: inbox chặn trùng; projection chỉ cập nhật khi `aggregateVersion` cao hơn (thấp hơn → STALE, chỉ ghi inbox); nhắc lịch còn QUEUED của version cũ → SKIPPED `SUPERSEDED`; thêm email theo `planEmails`:
+
+- created: xác nhận ngay + nhắc 24h/1h còn ở tương lai (so với thời điểm xử lý).
+- rescheduled: nhắc mới, không gửi lại xác nhận. cancelled: email hủy (NO_SHOW thì không). completed: không email.
+- Không có email → request SKIPPED `NO_RECIPIENT`, vẫn có log.
+
+**Gửi** (`EmailDispatcher`, mặc định mỗi 5s, `NOTIFICATION_DISPATCH_INTERVAL_MS`): DB là nguồn sự thật, mất Redis không mất nhắc lịch. `EMAIL_DISPATCHER` chỉ đọc request tới hạn; mỗi request được claim trong transaction tenant riêng (`FOR UPDATE SKIP LOCKED`, nhiều instance không gửi trùng), chuyển SENDING với lease 5 phút. Ngay trước khi gửi kiểm lại projection: nhắc của version cũ/lịch không còn CONFIRMED → `SUPERSEDED`; nhắc tới hạn khi lịch đã bắt đầu (sau sự cố) → `EXPIRED`. Kết quả:
+
+| Kết quả adapter                         | Trạng thái                                              | Log                                                                    |
+| --------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ACCEPTED                                | SENT                                                    | SENT + `sent_at` (MAIL_MODE=log ghi `LOG_MODE`, không phải email thật) |
+| REJECTED 4xx / không kết nối được       | QUEUED, thử lại sau 1, 2, 4, 8 phút; quá 5 lần → FAILED | FAILED                                                                 |
+| REJECTED 5xx (vĩnh viễn)                | FAILED ngay                                             | FAILED                                                                 |
+| UNKNOWN (timeout, socket đóng sau DATA) | FAILED, **không tự gửi lại**                            | UNKNOWN                                                                |
+| Crash giữa chừng (lease hết hạn)        | FAILED `LEASE_EXPIRED`, không gửi lại                   | UNKNOWN                                                                |
+
+At-least-once theo kiến trúc §3: `Message-ID` cố định theo request giúp nhà cung cấp lọc trùng nhưng không đảm bảo. nodemailer báo cả timeout sau DATA lẫn đóng socket sau DATA bằng `command: CONN`/`ECONNECTION`, nên chỉ mã SMTP ≥400 hoặc lỗi trước khi kết nối (`ECONNREFUSED`, DNS, xác thực, TLS) mới được coi là chắc chắn chưa gửi.
+
+**`GET /logs`** (contract đã cho `recipient` null, PR #49): SA xem toàn nền tảng, TO trong tenant, BM chỉ branch mình (yêu cầu branch khác → 403), vai trò khác → 403. Xác thực giống payment (JWT HS256 + live access-context).
+
+Biến môi trường: `MAIL_MODE` (`log` mặc định | `smtp`), `SMTP_HOST/PORT/SECURE/USER/PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `MAIL_MESSAGE_ID_DOMAIN`, `JWT_SECRET`, `INTERNAL_TOKEN`, `IDENTITY_URL`, `DB_*`, `REDIS_*`.
 
 ## Rà soát contract D1
 
 Đối chiếu `docs/contracts/notification-service.openapi.yaml` 1.0.1, `events.md` §1–3, BR18 và `docs/02-architecture.md` §3.
 
-| #   | Kết quả                                                                                                                                                                                                                                                        | Xử lý                                                                                                                                        |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| N1  | **Lệch contract:** schema `Notification.recipient` là bắt buộc, `format: email`, không nullable. Nhưng BR18 và `email_request.recipient` cho phép null với khách vãng lai không email (status SKIPPED). Dòng SKIPPED đó không serialize hợp lệ qua `GET /logs` | Cần quyết định trước #31. Đề xuất PR contract đổi `recipient` sang nullable (thay đổi contract, Member-1 + consumer web review). Chưa tự sửa |
-| N2  | `Notification.status` không có `SENDING` trong khi state DB có `SENDING` (lease worker)                                                                                                                                                                        | Đề xuất API trả `SENDING` như `QUEUED`; không đổi contract                                                                                   |
-| N3  | `appointment.cancelled.v1` bắt buộc `cause`/`reason` cả với NO_SHOW                                                                                                                                                                                            | Fixture NO_SHOW dùng `cause: CUSTOMER`, `reason` "Khách không đến"; consumer không gửi email hủy cho NO_SHOW                                 |
-| N4  | Không có endpoint ghi HTTP trong P0                                                                                                                                                                                                                            | Không tạo `idempotency_record`/`audit_log` (kiến trúc §2: chỉ service có write)                                                              |
-| N5  | `dead_letter` có ở `events.md` §2 nhưng không có trong bảng dữ liệu kiến trúc                                                                                                                                                                                  | Migration tạo theo `events.md`; nhờ Member-1 bổ sung model docs                                                                              |
+| #   | Kết quả                                                                                                                                                                                                                                                        | Xử lý                                                                                                        |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| N1  | **Lệch contract:** schema `Notification.recipient` là bắt buộc, `format: email`, không nullable. Nhưng BR18 và `email_request.recipient` cho phép null với khách vãng lai không email (status SKIPPED). Dòng SKIPPED đó không serialize hợp lệ qua `GET /logs` | Đã xử lý: PR contract #49 đổi `recipient` sang nullable (chờ Member-1 review); `/logs` cài theo contract mới |
+| N2  | `Notification.status` không có `SENDING` trong khi state DB có `SENDING` (lease worker)                                                                                                                                                                        | Đề xuất API trả `SENDING` như `QUEUED`; không đổi contract                                                   |
+| N3  | `appointment.cancelled.v1` bắt buộc `cause`/`reason` cả với NO_SHOW                                                                                                                                                                                            | Fixture NO_SHOW dùng `cause: CUSTOMER`, `reason` "Khách không đến"; consumer không gửi email hủy cho NO_SHOW |
+| N4  | Không có endpoint ghi HTTP trong P0                                                                                                                                                                                                                            | Không tạo `idempotency_record`/`audit_log` (kiến trúc §2: chỉ service có write)                              |
+| N5  | `dead_letter` có ở `events.md` §2 nhưng không có trong bảng dữ liệu kiến trúc                                                                                                                                                                                  | Migration tạo theo `events.md`; nhờ Member-1 bổ sung model docs                                              |
 
 ## Schema (migration DB2)
 
