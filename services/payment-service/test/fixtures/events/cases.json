@@ -1,0 +1,133 @@
+[
+  {
+    "id": "PAY-E01",
+    "title": "Completed hợp lệ 500.000 đ tạo đúng một hóa đơn 540.000 đ",
+    "covers": ["IT06", "BR16"],
+    "deliveries": ["completed-500k.json"],
+    "outcomes": ["APPLIED"],
+    "invoice": {
+      "subtotal": 500000,
+      "taxAmount": 40000,
+      "total": 540000,
+      "amountDue": 540000,
+      "status": "UNPAID"
+    }
+  },
+  {
+    "id": "PAY-E02",
+    "title": "BullMQ giao lại cùng eventId: inbox chặn, không ghi thêm",
+    "covers": ["IT06", "IT09"],
+    "deliveries": ["completed-500k.json", "completed-500k.json"],
+    "outcomes": ["APPLIED", "DUPLICATE"],
+    "invoice": {
+      "subtotal": 500000,
+      "taxAmount": 40000,
+      "total": 540000,
+      "amountDue": 540000,
+      "status": "UNPAID"
+    }
+  },
+  {
+    "id": "PAY-E03",
+    "title": "Outbox phát lại với eventId mới, snapshot y hệt: vẫn một hóa đơn",
+    "covers": ["IT06", "IT09"],
+    "deliveries": ["completed-500k.json", "completed-500k-new-event-same-snapshot.json"],
+    "outcomes": ["APPLIED", "DUPLICATE"],
+    "invoice": {
+      "subtotal": 500000,
+      "taxAmount": 40000,
+      "total": 540000,
+      "amountDue": 540000,
+      "status": "UNPAID"
+    }
+  },
+  {
+    "id": "PAY-E04",
+    "title": "Hai completed khác giá cùng appointment: quarantine, không sửa hóa đơn cũ",
+    "covers": ["IT12"],
+    "deliveries": ["completed-500k.json", "completed-500k-conflicting-price.json"],
+    "outcomes": ["APPLIED", "QUARANTINED"],
+    "quarantineCode": "INVOICE_CONFLICT",
+    "invoice": {
+      "subtotal": 500000,
+      "taxAmount": 40000,
+      "total": 540000,
+      "amountDue": 540000,
+      "status": "UNPAID"
+    }
+  },
+  {
+    "id": "PAY-E05",
+    "title": "Hóa đơn 0 đ tự PAID, không tạo transaction 0 đ",
+    "covers": ["IT12", "BR17"],
+    "deliveries": ["completed-zero-total.json"],
+    "outcomes": ["APPLIED"],
+    "invoice": {
+      "subtotal": 0,
+      "taxAmount": 0,
+      "total": 0,
+      "amountDue": 0,
+      "status": "PAID"
+    }
+  },
+  {
+    "id": "PAY-E06",
+    "title": "Chỉ item DONE vào hóa đơn; item CANCELLED bị loại",
+    "covers": ["BR16"],
+    "deliveries": ["completed-one-done-one-cancelled.json"],
+    "outcomes": ["APPLIED"],
+    "invoice": {
+      "subtotal": 500000,
+      "taxAmount": 40000,
+      "total": 540000,
+      "amountDue": 540000,
+      "status": "UNPAID"
+    }
+  },
+  {
+    "id": "PAY-E07",
+    "title": "Hai dịch vụ DONE: VAT tính trên tổng",
+    "covers": ["BR16"],
+    "deliveries": ["completed-two-done.json"],
+    "outcomes": ["APPLIED"],
+    "invoice": {
+      "subtotal": 800000,
+      "taxAmount": 64000,
+      "total": 864000,
+      "amountDue": 864000,
+      "status": "UNPAID"
+    }
+  },
+  {
+    "id": "PAY-E08",
+    "title": "tenantId envelope khác payload: quarantine trước khi ghi DB",
+    "covers": ["IT10"],
+    "deliveries": ["completed-tenant-mismatch.json"],
+    "outcomes": ["QUARANTINED"],
+    "quarantineCode": "TENANT_MISMATCH"
+  },
+  {
+    "id": "PAY-E09",
+    "title": "Payload completed nhưng status khác COMPLETED: quarantine",
+    "covers": ["events.md §3"],
+    "deliveries": ["completed-status-in-progress.json"],
+    "outcomes": ["QUARANTINED"],
+    "quarantineCode": "INVALID_APPOINTMENT_STATE"
+  },
+  {
+    "id": "PAY-E10",
+    "title": "Không có item DONE: quarantine, không tạo hóa đơn rỗng",
+    "covers": ["events.md §3", "BR16"],
+    "deliveries": ["completed-no-done-item.json"],
+    "outcomes": ["QUARANTINED"],
+    "quarantineCode": "INVOICE_NO_DONE_ITEM"
+  },
+  {
+    "id": "PAY-E11",
+    "title": "schemaVersion không hỗ trợ: quarantine, không retry vô hạn",
+    "covers": ["events.md §2"],
+    "deliveries": ["completed-schema-version-2.json"],
+    "outcomes": ["QUARANTINED"],
+    "quarantineCode": "UNSUPPORTED_SCHEMA"
+  }
+]
