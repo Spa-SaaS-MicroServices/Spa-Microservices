@@ -324,6 +324,10 @@ components:
         recipient:
           type: string
           format: email
+          nullable: true
+          description:
+            null khi khách (thường là vãng lai) không có email; request luôn ở trạng thái SKIPPED
+            theo BR18 và vẫn được ghi nhật ký.
         template:
           type: string
           enum:
