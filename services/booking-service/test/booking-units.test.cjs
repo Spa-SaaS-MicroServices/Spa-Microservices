@@ -1,5 +1,5 @@
 // Unit D2 (không DB): revalidate phương án đã giữ (BR10), event appointment.created.v1 theo
-// JSON Schema events.md.
+// JSON Schema events.md, và validate body request theo booking OpenAPI (additionalProperties=false).
 require('reflect-metadata');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,6 +7,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const Ajv = require('ajv');
 const addFormats = require('ajv-formats');
+const { ValidationPipe } = require('@nestjs/common');
 const { planningDay } = require('../dist/domain/planning');
 const planner = require('../dist/domain/planner');
 const { busyFrom } = require('../dist/domain/occupancy');
@@ -14,6 +15,8 @@ const { BookingError } = require('../dist/domain/errors');
 const { appointmentCreatedEvent, outboxEnvelope } = require('../dist/application/events');
 const { createMockDependencies } = require('../dist/infrastructure/mock/dependencies');
 const { MOCK, vnTime } = require('../dist/infrastructure/mock/fixtures');
+const requests = require('../dist/presentation/requests');
+const { assertContract } = require('./contract-schemas.cjs');
 
 const NOW = new Date('2026-11-16T01:00:00Z');
 const deps = createMockDependencies(NOW);
@@ -186,4 +189,88 @@ test('appointment.created.v1 envelope matches events.md, carries rate snapshots,
   assert.equal(envelope.payload.appointment.tenantId, envelope.tenantId);
   assert.equal(envelope.payload.appointment.items[0].staffCommissionRate, 0.1);
   assert.equal(JSON.stringify(envelope).includes('0901234567'), false, 'không đưa SĐT vào event');
+});
+
+const pipe = new ValidationPipe({
+  whitelist: true,
+  forbidNonWhitelisted: true,
+  transform: true,
+  exceptionFactory: requests.validationError,
+});
+const validate = (metatype, value) => pipe.transform(value, { type: 'body', metatype });
+async function rejected(metatype, value, field) {
+  await assert.rejects(validate(metatype, value), (error) => {
+    assert.ok(error instanceof BookingError, String(error));
+    assert.equal(error.status, 400);
+    assert.equal(error.code, 'VALIDATION_ERROR');
+    assert.ok(
+      error.details.some((detail) => detail.field === field),
+      `${field} ∉ ${JSON.stringify(error.details)}`,
+    );
+    return true;
+  });
+}
+
+test('request bodies follow the OpenAPI schemas strictly, with field-level details', async () => {
+  const hold = {
+    tenantId: MOCK.tenants.a,
+    branchId: MOCK.branches.a1,
+    date: d,
+    startAt: vnTime(d, '10:00'),
+    items: [{ serviceId: massage, staffId: null }],
+  };
+  assertContract('booking', 'HoldInput', hold);
+  assert.deepEqual({ ...(await validate(requests.HoldInputBody, hold)) }.items.length, 1);
+  await rejected(requests.HoldInputBody, { ...hold, extra: 1 }, 'extra');
+  await rejected(
+    requests.HoldInputBody,
+    { ...hold, items: [{ serviceId: massage, x: 1 }] },
+    'items[0].x',
+  );
+  await rejected(requests.HoldInputBody, { ...hold, items: [] }, 'items');
+  await rejected(
+    requests.HoldInputBody,
+    { ...hold, items: Array(6).fill({ serviceId: massage }) },
+    'items',
+  );
+  await rejected(
+    requests.HoldInputBody,
+    { ...hold, items: [{ serviceId: 'massage' }] },
+    'items[0].serviceId',
+  );
+  await rejected(
+    requests.HoldInputBody,
+    { ...hold, startAt: '2026-11-17T10:00:00+07:00' },
+    'startAt',
+  );
+  await rejected(requests.HoldInputBody, { ...hold, date: '17/11/2026' }, 'date');
+  await rejected(
+    requests.ConfirmHoldBody,
+    { holdId: hold.tenantId, note: 'x'.repeat(1001) },
+    'note',
+  );
+  await rejected(requests.ConfirmHoldBody, { holdId: hold.tenantId, note: null }, 'note');
+  const reservation = {
+    customerId: MOCK.customers.walkIn,
+    customerPhone: '0901234567',
+    date: d,
+    startAt: vnTime(d, '10:00'),
+    items: [{ serviceId: massage, staffId: lan }],
+  };
+  assertContract('booking', 'ReservationInput', reservation);
+  await validate(requests.ReservationInputBody, reservation);
+  const { customerPhone, ...withoutPhone } = reservation;
+  await validate(requests.ReservationInputBody, withoutPhone);
+  await rejected(
+    requests.ReservationInputBody,
+    { ...reservation, customerPhone: '+84901234567' },
+    'customerPhone',
+  );
+  await rejected(
+    requests.ReservationInputBody,
+    { ...reservation, tenantId: MOCK.tenants.a },
+    'tenantId',
+  );
+  // Body không phải object (mảng) vẫn bị từ chối 400, không lọt qua như danh sách item.
+  await rejected(requests.VisitRequestBody, [{ serviceId: massage }], 'items');
 });

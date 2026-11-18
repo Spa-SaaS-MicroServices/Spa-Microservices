@@ -1,5 +1,5 @@
 // Integration D2 (issue #23) trên PostgreSQL dùng một lần, runtime role booking_app (NOBYPASSRLS):
-// slots → hold → confirm, đặt hộ, idempotency, TTL, nguyên tử khi consume, race 100 cặp.
+// slots → hold → confirm, đặt hộ, idempotency, TTL, nguyên tử khi consume, race 100 cặp và HTTP.
 // Chạy sau integration.test.cjs qua `pnpm --filter @spa/booking-service test:integration`.
 require('reflect-metadata');
 const test = require('node:test');
@@ -17,6 +17,7 @@ const { BookingService } = require('../dist/application/booking-service');
 const { BookingError } = require('../dist/domain/errors');
 const { toIsoUtc } = require('../dist/domain/time');
 const { toAppointmentDto, toHoldDto } = require('../dist/presentation/dtos');
+const { createBookingApp } = require('../dist/presentation/app');
 const {
   InMemoryCatalogPlanning,
   InMemoryWorkforcePlanning,
@@ -824,5 +825,167 @@ test('NFR-11 race: 100 concurrent pairs (customer hold vs receptionist or anothe
       [raceBranch(i)],
     );
     assert.equal(rows.n, 2, `branch ${i}: một KTV + một phòng`);
+  }
+});
+
+const SECRET = 'booking-flow-http-secret-0123456789abcdef';
+function token(id) {
+  const claims = users.find((candidate) => candidate.id === id);
+  const head = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const body = Buffer.from(
+    JSON.stringify({ ...claims, sub: id, iat: now, exp: now + 900 }),
+  ).toString('base64url');
+  const signature = createHmac('sha256', SECRET).update(`${head}.${body}`).digest('base64url');
+  return `${head}.${body}.${signature}`;
+}
+
+test('HTTP: contract status codes and shapes, auth, Idempotency-Key, validation details, requestId', async () => {
+  const app = await createBookingApp({
+    dependencies: { catalog, workforce, identity },
+    env: { ...process.env, JWT_SECRET: SECRET },
+  });
+  await app.listen(0, '127.0.0.1');
+  const base = `http://127.0.0.1:${app.getHttpServer().address().port}`;
+  const call = async (method, path, { body, user: who, key, headers = {} } = {}) => {
+    const response = await fetch(`${base}${path}`, {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(who ? { authorization: `Bearer ${token(who)}` } : {}),
+        ...(key ? { 'idempotency-key': key } : {}),
+        ...headers,
+      },
+      body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+    });
+    const text = await response.text();
+    return {
+      status: response.status,
+      headers: response.headers,
+      body: text ? JSON.parse(text) : null,
+    };
+  };
+  const error = (result, status, code) => {
+    assert.equal(result.status, status, JSON.stringify(result.body));
+    assertContract('booking', 'Error', result.body);
+    assert.equal(result.body.code, code);
+  };
+  try {
+    assert.deepEqual((await call('GET', '/health')).body, {
+      status: 'ok',
+      service: 'booking-service',
+      mode: 'business',
+    });
+    const slotsPath = `/public/tenants/${T}/branches/${M}/available-slots?date=${D1}`;
+    const slots = await call('POST', slotsPath, { body: { items: visit(SERVICE.massage) } });
+    assert.equal(slots.status, 200);
+    slots.body.items.forEach((slot) => assertContract('booking', 'Slot', slot));
+    assert.ok(slots.body.items.some((slot) => slot.startAt === at(D1, '09:00')));
+    error(
+      await call('POST', `${slotsPath}&page=1`, { body: { items: visit(SERVICE.massage) } }),
+      400,
+      'VALIDATION_ERROR',
+    );
+
+    const requestId = randomUUID();
+    const holdBody = holdInput('09:00', visit(SERVICE.massage), D1);
+    const anonymous = await call('POST', '/me/slot-holds', {
+      body: holdBody,
+      headers: { 'x-request-id': requestId },
+    });
+    error(anonymous, 401, 'UNAUTHENTICATED');
+    assert.equal(anonymous.body.requestId, requestId);
+    assert.equal(anonymous.headers.get('x-request-id'), requestId);
+    error(
+      await call('POST', '/me/slot-holds', { body: holdBody, user: USER.u1 }),
+      400,
+      'VALIDATION_ERROR',
+    );
+    const unknown = await call('POST', '/me/slot-holds', {
+      body: { ...holdBody, price: 1 },
+      user: USER.u1,
+      key: 'http-key-0',
+    });
+    error(unknown, 400, 'VALIDATION_ERROR');
+    assert.ok(unknown.body.details.some((detail) => detail.field === 'price'));
+    error(
+      await call('POST', '/me/slot-holds', { body: '{"items":', user: USER.u1, key: 'http-key-0' }),
+      400,
+      'VALIDATION_ERROR',
+    );
+
+    const hold = await call('POST', '/me/slot-holds', {
+      body: holdBody,
+      user: USER.u1,
+      key: 'http-key-1',
+    });
+    assert.equal(hold.status, 201, JSON.stringify(hold.body));
+    assertContract('booking', 'Hold', hold.body);
+    const replay = await call('POST', '/me/slot-holds', {
+      body: holdBody,
+      user: USER.u1,
+      key: 'http-key-1',
+    });
+    assert.deepEqual([replay.status, replay.body], [201, hold.body]);
+    const booked = await call('POST', '/me/appointments', {
+      body: { holdId: hold.body.id },
+      user: USER.u1,
+      key: 'http-key-2',
+    });
+    assert.equal(booked.status, 201, JSON.stringify(booked.body));
+    assertContract('booking', 'Appointment', booked.body);
+    assert.equal(JSON.stringify(booked.body).includes('CommissionRate'), false);
+    error(
+      await call('DELETE', `/me/slot-holds/${hold.body.id}`, { user: USER.u1, key: 'http-key-3' }),
+      409,
+      'CONFLICT',
+    );
+
+    const other = await call('POST', '/me/slot-holds', {
+      body: holdInput('11:00', visit(SERVICE.massage), D1),
+      user: USER.u1,
+      key: 'http-key-4',
+    });
+    const released = await call('DELETE', `/me/slot-holds/${other.body.id}`, {
+      user: USER.u1,
+      key: 'http-key-5',
+    });
+    assert.deepEqual([released.status, released.body], [204, null]);
+
+    const reservation = {
+      customerId: CUS.walkIn,
+      customerPhone: '0911000003',
+      date: D1,
+      startAt: at(D1, '12:00'),
+      items: visit(SERVICE.massage),
+    };
+    const counter = await call('POST', `/branches/${M}/appointments`, {
+      body: reservation,
+      user: USER.rc,
+      key: 'http-key-6',
+    });
+    assert.equal(counter.status, 201, JSON.stringify(counter.body));
+    assertContract('booking', 'Appointment', counter.body);
+    error(
+      await call('POST', `/branches/${M}/appointments`, {
+        body: reservation,
+        user: USER.bm,
+        key: 'http-key-7',
+      }),
+      403,
+      'FORBIDDEN',
+    );
+    error(
+      await call('POST', `/branches/not-a-uuid/appointments`, {
+        body: reservation,
+        user: USER.rc,
+        key: 'http-key-8',
+      }),
+      400,
+      'VALIDATION_ERROR',
+    );
+    error(await call('GET', '/me/unknown-route'), 404, 'NOT_FOUND');
+  } finally {
+    await app.close();
   }
 });
