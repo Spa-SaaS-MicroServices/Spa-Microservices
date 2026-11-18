@@ -5,6 +5,7 @@
  */
 export const MAX_VND = 999_999_999;
 const RATE_SCALE = 10_000;
+const MAX_SERVICE_NAME = 120;
 
 export type AppointmentItemStatus = 'PENDING' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 
@@ -39,6 +40,7 @@ export type InvoiceRuleCode =
   | 'INVOICE_INVALID_TAX_RATE'
   | 'INVOICE_INVALID_PRICE'
   | 'INVOICE_DUPLICATE_ITEM'
+  | 'INVOICE_INVALID_SERVICE_NAME'
   | 'INVOICE_NO_DONE_ITEM'
   | 'INVOICE_AMOUNT_OUT_OF_RANGE';
 
@@ -70,6 +72,13 @@ function assertVnd(value: number): void {
   }
 }
 
+/** Matches invoice_item.service_name: varchar(120), not blank; NUL cannot be stored in text. */
+function assertServiceName(name: string): void {
+  if (name.trim().length === 0 || name.length > MAX_SERVICE_NAME || name.includes('\u0000')) {
+    throw new InvoiceRuleError('INVOICE_INVALID_SERVICE_NAME', 'Tên dịch vụ không hợp lệ');
+  }
+}
+
 function toLines(items: readonly BillableItemSnapshot[]): InvoiceLine[] {
   const seen = new Set<string>();
   for (const item of items) {
@@ -78,6 +87,7 @@ function toLines(items: readonly BillableItemSnapshot[]): InvoiceLine[] {
     }
     seen.add(item.appointmentItemId);
     assertVnd(item.unitPrice);
+    if (item.status === 'DONE') assertServiceName(item.serviceName);
   }
   return items
     .filter((item) => item.status === 'DONE')

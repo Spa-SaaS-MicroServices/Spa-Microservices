@@ -1,20 +1,14 @@
-import 'reflect-metadata';
-import { Controller, Get, Module } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { createPaymentApp } from './presentation/app';
 
-// Infrastructure scaffold only. Business endpoints are specified in docs/contracts.
-@Controller('health')
-class HealthController {
-  @Get()
-  health() {
-    return { status: 'ok', service: 'payment-service', mode: 'scaffold' };
-  }
-}
-@Module({ controllers: [HealthController] })
-class AppModule {}
+const DEFAULT_PORT = 3105;
+
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.enableShutdownHooks();
-  await app.listen(Number(process.env.PORT ?? 3105), '0.0.0.0');
+  const app = await createPaymentApp();
+  await app.listen(Number(process.env.PORT ?? DEFAULT_PORT), '0.0.0.0');
 }
-void bootstrap();
+void bootstrap().catch(() => {
+  console.error(
+    'Không thể khởi động payment; kiểm tra cấu hình, migration, PostgreSQL, Redis và identity',
+  );
+  process.exitCode = 1;
+});

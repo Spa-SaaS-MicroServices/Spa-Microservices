@@ -97,6 +97,19 @@ test('reject snapshots that cannot become a valid invoice', () => {
   }
 });
 
+test('service names the invoice table cannot store are a rule error, not a DB failure', () => {
+  for (const serviceName of ['', '   ', 'x'.repeat(121), 'Massage\u0000']) {
+    assertRule(
+      () => calculateInvoice([{ ...done(29, 100), serviceName }], 0.08),
+      'INVOICE_INVALID_SERVICE_NAME',
+    );
+  }
+  assert.equal(
+    calculateInvoice([{ ...done(30, 100), serviceName: 'x'.repeat(120) }], 0).total,
+    100,
+  );
+});
+
 test('totals above the contract maximum are rejected instead of truncated', () => {
   const items = [done(25, MAX_VND), done(26, 1)];
   assertRule(() => calculateInvoice(items, 0), 'INVOICE_AMOUNT_OUT_OF_RANGE');

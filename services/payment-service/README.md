@@ -2,9 +2,35 @@
 
 Phạm vi P0: hóa đơn từ `appointment.completed.v1` và thu đủ một lần CASH/CARD tại quầy (BR16/BR17, F22, ADR03/05). Không VNPay, cọc, hoàn tiền hay SaaS billing.
 
-## Trạng thái T-M5-D1 (issue #29)
+## Trạng thái
 
-Đã có: config/DataSource/CLI migration riêng, migration khởi tạo `1794896533968-InitialPayment` (DB2), hàm thuần `calculateInvoice` ở `src/domain/invoice.ts`, các port ở `src/application/ports.ts`, fixture event + danh mục case ở `test/fixtures/events/`. **Chưa có** consumer, repository, HTTP endpoint hay BullMQ worker: đó là T-M5-D2 (#30). Health vẫn là scaffold.
+- **T-M5-D1 (#29):** config/DataSource/CLI migration, migration `1794896533968-InitialPayment` (DB2), `calculateInvoice`, port, fixture event + danh mục case.
+- **T-M5-D2 (#30):** consumer `appointment.completed.v1` + BullMQ worker, 5 endpoint của contract, xác thực JWT + live access-context, thu tiền idempotent. Health trả `mode: business`. UI là #32; kịch bản mất Redis/replay outbox là #33/#34.
+
+## Luồng nghiệp vụ (T-M5-D2)
+
+**Tạo hóa đơn (ADR05, eventual):** booking outbox → queue `spa.payment.events.v1` (jobId `payment-<eventId>`, producer đặt `attempts: 5` + backoff mũ) → `InvoiceConsumer`:
+
+1. `parseCompletedEvent` kiểm envelope đúng JSON Schema `events.md` §3 (viết tay vì ajv chỉ là devDependency root; `test/completed-event.test.cjs` giữ parity với ajv). Sai schema → `dead_letter` `UNSUPPORTED_SCHEMA`; không có eventId hợp lệ → job failed `UnrecoverableError`, không ghi DB.
+2. Tenant envelope ≠ payload → `TENANT_MISMATCH` (dead letter không gắn tenant); `aggregateId` ≠ appointment → `AGGREGATE_MISMATCH`; status khác COMPLETED → `INVALID_APPOINTMENT_STATE`; lỗi `calculateInvoice` → mã `INVOICE_*` tương ứng. Các lỗi này quarantine ngay, không retry.
+3. Một transaction với context `EVENT_WORKER`: insert `inbox_event` (trùng eventId → bỏ qua), so với hóa đơn sẵn có của lịch (snapshot y hệt → bỏ qua; khác → `INVOICE_CONFLICT`, không sửa hóa đơn cũ), nếu chưa có thì insert hóa đơn + dòng. Tổng 0 đ tạo PAID ngay. Hai event cùng lịch chạy đồng thời: thua UNIQUE thì chạy lại một lần.
+4. Lỗi bất ngờ (DB/Redis) được ném lại để BullMQ retry; lần cuối ghi `PROCESSING_FAILED` rồi giữ job failed.
+
+**HTTP** (qua gateway `/api/payment`, path service không có prefix):
+
+| Endpoint                                                 | Ai                   | Ghi chú                                                                    |
+| -------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------- |
+| `GET /branches/{b}/invoices?appointmentId&page&pageSize` | BM/RC của branch `b` | Chưa có hóa đơn → `items: []` (FE poll)                                    |
+| `GET /branches/{b}/invoices/{id}`                        | BM/RC của branch `b` | Ngoài scope → 404                                                          |
+| `POST /branches/{b}/invoices/{id}/payments`              | BM/RC của branch `b` | Body chỉ `{method: CASH\|CARD}`; `Idempotency-Key` 8..128; 201 Transaction |
+| `GET /me/invoices`                                       | CUSTOMER             | Lọc theo `customerId` từ identity, không theo SĐT (ADR14)                  |
+| `GET /branches/{b}/transactions?from&to`                 | BM/RC của branch `b` | `from/to` là ngày VN, đổi sang khoảng UTC `[from 00:00+07, to+1 00:00+07)` |
+
+Sai vai trò/branch → 403 `FORBIDDEN`; tham số query lạ → 400. Thu tiền: idempotency (advisory lock + `idempotency_record`, TTL 24h) → `SELECT … FOR UPDATE` hóa đơn → đã PAID thì 409 `INVOICE_ALREADY_PAID` → insert giao dịch với `amount = amount_due` của DB → PAID → `audit_log`, tất cả trong một transaction. Cùng key: trả lại đúng response; khác body: 409 `IDEMPOTENCY_CONFLICT`; đang xử lý: 409 `REQUEST_IN_PROGRESS`. Tenant `SUSPENDED` không được thu tiền.
+
+**Xác thực:** kiểm JWT HS256 tại chỗ (header `alg` cố định, chữ ký timing-safe, `exp`, `sub = id`, role hợp lệ) rồi gọi `IDENTITY_URL/internal/access-context/{sub}` với `X-Internal-Token` + Bearer gốc (timeout 3s, retry GET một lần). Claim lệch context (branch/role/tokenVersion) → 401; identity lỗi/timeout → 503. Token identity hiện không có `iss`/`aud` dù kiến trúc có ghi; payment chưa ép hai claim này để không từ chối token thật.
+
+Biến môi trường: `JWT_SECRET`, `INTERNAL_TOKEN` (≥32 ký tự, khác nhau), `IDENTITY_URL` (mặc định `http://identity-service:3101`), `DB_*`, `REDIS_HOST/PORT`. API không tự migrate; khởi động sẽ fail nếu còn migration chưa áp hoặc role runtime có SUPERUSER/BYPASSRLS.
 
 ## Rà soát contract D1
 
@@ -69,4 +95,5 @@ Fixture dùng ID seed chung (tenant/branch/customer/service/staff theo docs/04) 
 
 ## Kiểm chứng
 
-`pnpm --filter @spa/payment-service test` chạy config, phép tính hóa đơn và fixture (Node test runner, không thêm dependency). Test fixture dùng `ajv`/`ajv-formats` từ devDependencies root như `scripts/check-contracts.mjs`. Chưa có integration suite tự động trên Postgres; kết quả chạy tay migration/RLS/grant trên container dùng một lần được ghi trong PR #29.
+- `pnpm --filter @spa/payment-service test`: unit (Node test runner, không thêm dependency) gồm config, phép tính hóa đơn, fixture, parity parser–ajv, consumer với ledger in-memory cho 11 case PAY-E, JWT/identity client với HTTP stub, phân quyền và khoảng ngày của `PaymentService`. Test dùng `ajv`/`ajv-formats`/`yaml` từ devDependencies root như `scripts/check-contracts.mjs`.
+- `pnpm --filter @spa/payment-service test:integration` (cần Docker; root `pnpm test:integration` và CI tự gọi): `test/run-integration.mjs` dựng PostgreSQL 16 + Redis 7 dùng một lần rồi chạy `test/integration.test.cjs` với role runtime `payment_app` NOBYPASSRLS và identity giả có response đúng schema `AccessContext`. Phủ 11 case PAY-E trên DB thật, event đồng thời, BullMQ worker (hóa đơn ≤5s, quarantine, job không eventId), 5 endpoint validate theo OpenAPI, cách ly tenant/branch/khách, xác thực fail-closed/503, **10 request thu tiền đồng thời khác key → đúng 1 lần 201**, cùng key song song → một giao dịch, replay/`IDEMPOTENCY_CONFLICT`, hóa đơn 0 đ 409, lịch sử theo ngày VN. Container được xóa khi kết thúc.
