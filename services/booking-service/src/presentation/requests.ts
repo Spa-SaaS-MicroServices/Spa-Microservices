@@ -3,11 +3,13 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
   MaxLength,
+  MinLength,
   ValidateIf,
   ValidateNested,
   type ValidationError,
@@ -67,12 +69,37 @@ export class ReservationInputBody extends VisitRequestBody {
   note?: string;
 }
 
+export class ReasonBody {
+  @IsString() @MinLength(1) @MaxLength(500) reason!: string;
+}
+
+export class RescheduleBody extends VisitRequestBody {
+  @Matches(DATE) date!: string;
+  @Matches(DATE_TIME_UTC) startAt!: string;
+  @IsString() @MinLength(1) @MaxLength(500) reason!: string;
+}
+
+export class CancellationBody extends ReasonBody {
+  @IsIn(['CUSTOMER', 'BRANCH']) cause!: 'CUSTOMER' | 'BRANCH';
+}
+
+export class ItemStatusBody {
+  @IsIn(['IN_PROGRESS', 'DONE']) status!: 'IN_PROGRESS' | 'DONE';
+}
+
+export class WalkInBody {
+  @IsString() @MinLength(1) @MaxLength(120) fullName!: string;
+  @IsString() @Matches(PHONE) phone!: string;
+}
+
 const MESSAGES: Record<string, string> = {
   whitelistValidation: 'Trường không được hỗ trợ',
   isUuid: 'Phải là UUID hợp lệ',
   matches: 'Sai định dạng',
   isString: 'Phải là chuỗi ký tự',
   maxLength: 'Vượt quá độ dài cho phép',
+  minLength: 'Chưa đủ độ dài yêu cầu',
+  isIn: 'Giá trị không được hỗ trợ',
   isArray: 'Phải là danh sách',
   arrayMinSize: 'Chọn từ 1 đến 5 dịch vụ',
   arrayMaxSize: 'Chọn từ 1 đến 5 dịch vụ',

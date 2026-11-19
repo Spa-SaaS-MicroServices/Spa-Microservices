@@ -1,5 +1,11 @@
 import type { AppointmentStatus, ChangeKind } from '../domain/appointment';
-import type { AppointmentSnapshot, HoldSnapshot } from '../domain/model';
+import type {
+  AppointmentItemSnapshot,
+  AppointmentSnapshot,
+  HistoryEntry,
+  HoldSnapshot,
+} from '../domain/model';
+import type { CustomerQuery } from '../domain/customer';
 import type { OccupancyDraft, OccupancyRow } from '../domain/occupancy';
 import type {
   CatalogPlanningSnapshot,
@@ -205,7 +211,12 @@ export type OutboxDestination = (typeof OUTBOX_DESTINATIONS)[number];
 /** Dòng outbox_event: cột envelope + `payload` của event (dispatcher dựng lại envelope). */
 export interface OutboxEvent {
   readonly eventId: string;
-  readonly type: 'appointment.created.v1';
+  readonly type:
+    | 'appointment.created.v1'
+    | 'appointment.rescheduled.v1'
+    | 'appointment.cancelled.v1'
+    | 'appointment.item-completed.v1'
+    | 'appointment.completed.v1';
   readonly aggregateId: string;
   readonly aggregateVersion: number;
   readonly occurredAt: Date;
@@ -259,9 +270,33 @@ export interface BookingTransaction extends OccupancyTransaction {
   /** Snapshot khách từ lịch gần nhất của chính khách tại branch (ADR14: chỉ trong scope branch). */
   branchCustomer(branchId: string, customerId: string): Promise<CustomerSnapshot | null>;
   insertAppointment(appointment: AppointmentSnapshot): Promise<void>;
+  /** Khóa ngày trước, rồi row lịch; application kiểm lại ngày/scope dưới khóa. */
+  lockAppointment(appointmentId: string): Promise<AppointmentSnapshot | null>;
+  updateAppointment(appointment: AppointmentSnapshot, previousVersion: number): Promise<void>;
+  /** Ánh xạ userId → staff profile qua snapshot workforce đã dùng, không giả hai ID bằng nhau. */
+  staffOwnsItem(itemId: string, userId: string): Promise<boolean>;
   appendHistory(entry: HistoryDraft): Promise<void>;
   appendOutbox(event: OutboxEvent): Promise<void>;
   appendAudit(entry: AuditEntry): Promise<void>;
+}
+
+export interface Pagination {
+  readonly page: number;
+  readonly pageSize: number;
+}
+export interface AppointmentLookup {
+  readonly appointmentId?: string;
+  readonly itemId?: string;
+  readonly branchId?: string;
+  readonly staffUserId?: string;
+}
+export interface AppointmentList extends Pagination {
+  readonly branchId?: string;
+  readonly range?: Interval;
+}
+export interface AssignedItem {
+  readonly item: AppointmentItemSnapshot;
+  readonly appointment: AppointmentSnapshot;
 }
 
 export interface BookingStore {
@@ -270,4 +305,16 @@ export interface BookingStore {
   customerHold(customerId: string, holdId: string): Promise<HoldSnapshot | null>;
   /** Kiểm replay trước khi gọi phụ thuộc; khác nội dung → 409 IDEMPOTENCY_CONFLICT. */
   storedOutcome(request: IdempotencyRequest): Promise<Outcome<unknown> | null>;
+  appointment(context: DbContext, lookup: AppointmentLookup): Promise<AppointmentSnapshot | null>;
+  appointments(context: DbContext, query: AppointmentList): Promise<Page<AppointmentSnapshot>>;
+  history(context: DbContext, appointmentId: string, page: Pagination): Promise<Page<HistoryEntry>>;
+  assignedItems(
+    context: DbContext,
+    userId: string,
+    query: Pagination & { readonly range: Interval },
+  ): Promise<Page<AssignedItem>>;
+  searchBranchCustomers(
+    context: DbContext,
+    query: Pagination & { readonly branchId: string; readonly query: CustomerQuery },
+  ): Promise<Page<CustomerSnapshot>>;
 }

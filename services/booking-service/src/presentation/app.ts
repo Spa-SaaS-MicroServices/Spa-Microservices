@@ -11,6 +11,8 @@ import { NestFactory } from '@nestjs/core';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { BookingService } from '../application/booking-service';
+import { BookingLifecycleService } from '../application/lifecycle-service';
+import { CustomerSearchService } from '../application/customer-search';
 import type {
   AccessPort,
   CatalogPlanningPort,
@@ -29,6 +31,9 @@ import {
   InternalServiceClient,
 } from '../infrastructure/http/dependencies';
 import { createMockDependencies } from '../infrastructure/mock/dependencies';
+import { OutboxDispatcher, type EventPublisher } from '../infrastructure/outbox/dispatcher';
+import { PostgresOutboxStore } from '../infrastructure/outbox/postgres-store';
+import { BullmqEventPublisher } from '../infrastructure/outbox/bullmq-publisher';
 import { BookingController } from './controller';
 import { toErrorDto } from './dtos';
 import { validationError } from './requests';
@@ -54,6 +59,8 @@ export interface BookingAppOptions {
   readonly access?: AccessPort;
   readonly clock?: Clock;
   readonly env?: Environment;
+  /** Test-only injection; false keeps deterministic outbox inspection without Redis. */
+  readonly eventPublisher?: EventPublisher | false;
 }
 
 const systemClock: Clock = { now: () => new Date() };
@@ -140,26 +147,47 @@ export async function createBookingApp(options: BookingAppOptions = {}) {
   const access =
     options.access ?? new JwtAccess({ secret: env.JWT_SECRET ?? '' }, dependencies.identity);
   const source = await openDatabase(env);
-  const booking = new BookingService({
-    store: new TypeormBookingStore(source),
-    ...dependencies,
-    access,
-    clock: options.clock ?? systemClock,
-  });
+  let dispatcher: OutboxDispatcher | null = null;
   const resources = {
     async onApplicationShutdown() {
-      if (source.isInitialized) await source.destroy();
+      try {
+        await dispatcher?.stop();
+      } finally {
+        if (source.isInitialized) await source.destroy();
+      }
     },
   };
-  @Module({
-    controllers: [BookingController],
-    providers: [
-      { provide: BookingService, useValue: booking },
-      { provide: 'BOOKING_RESOURCES', useValue: resources },
-    ],
-  })
-  class AppModule {}
   try {
+    const deps = {
+      store: new TypeormBookingStore(source),
+      ...dependencies,
+      access,
+      clock: options.clock ?? systemClock,
+    };
+    const booking = new BookingService(deps);
+    const lifecycle = new BookingLifecycleService(deps);
+    const customers = new CustomerSearchService(deps);
+    dispatcher =
+      options.eventPublisher === false
+        ? null
+        : new OutboxDispatcher(
+            new PostgresOutboxStore(source),
+            options.eventPublisher ??
+              new BullmqEventPublisher({
+                host: env.REDIS_HOST ?? 'localhost',
+                port: Number(env.REDIS_PORT ?? 6379),
+              }),
+          );
+    @Module({
+      controllers: [BookingController],
+      providers: [
+        { provide: BookingService, useValue: booking },
+        { provide: BookingLifecycleService, useValue: lifecycle },
+        { provide: CustomerSearchService, useValue: customers },
+        { provide: 'BOOKING_RESOURCES', useValue: resources },
+      ],
+    })
+    class AppModule {}
     const app = await NestFactory.create(AppModule, { logger: false });
     app.use(
       (
@@ -183,6 +211,7 @@ export async function createBookingApp(options: BookingAppOptions = {}) {
     );
     app.useGlobalFilters(new ErrorFilter());
     app.enableShutdownHooks();
+    dispatcher?.start();
     return app;
   } catch (error) {
     await resources.onApplicationShutdown();

@@ -842,6 +842,7 @@ function token(id) {
 
 test('HTTP: contract status codes and shapes, auth, Idempotency-Key, validation details, requestId', async () => {
   const app = await createBookingApp({
+    eventPublisher: false,
     dependencies: { catalog, workforce, identity },
     env: { ...process.env, JWT_SECRET: SECRET },
   });

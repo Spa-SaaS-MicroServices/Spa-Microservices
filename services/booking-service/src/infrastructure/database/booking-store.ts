@@ -1,6 +1,9 @@
 import type { DataSource, EntityManager } from 'typeorm';
 import type {
   AuditEntry,
+  AppointmentList,
+  AppointmentLookup,
+  AssignedItem,
   BookingStore,
   BookingTransaction,
   CustomerSnapshot,
@@ -10,16 +13,27 @@ import type {
   LockedHold,
   Outcome,
   OutboxEvent,
+  Page,
+  Pagination,
 } from '../../application/ports';
+import type { CustomerQuery } from '../../domain/customer';
 import { fail } from '../../domain/errors';
-import type { AppointmentSnapshot, HoldItem, HoldSnapshot } from '../../domain/model';
+import type { AppointmentSnapshot, HistoryEntry, HoldItem, HoldSnapshot } from '../../domain/model';
 import type { PlanningDay } from '../../domain/planning';
-import { toIsoUtc, type LocalDate } from '../../domain/time';
+import { toIsoUtc, vnDateOf, type Interval, type LocalDate } from '../../domain/time';
 import {
   catalogPlanningToContract,
   staffPlanningToContract,
 } from '../dependencies/contract-mappers';
 import { PgOccupancyTransaction, setDbContext } from './occupancy-store';
+import {
+  APPOINTMENT_SELECT,
+  STAFF_OWNERSHIP,
+  loadAppointment,
+  queryPage,
+  scopeFilter,
+  toAppointment,
+} from './appointment-queries';
 
 /** contracts README: retention 24h cho idempotency_record. */
 const IDEMPOTENCY_TTL = '24 hours';
@@ -309,6 +323,84 @@ class PgBookingTransaction extends PgOccupancyTransaction implements BookingTran
     }
   }
 
+  async lockAppointment(appointmentId: string): Promise<AppointmentSnapshot | null> {
+    if (!this.prepared) throw new Error('Phải khóa ngày trước khi khóa lịch');
+    return loadAppointment(this.manager, { tenantId: this.tenantId }, { appointmentId }, true);
+  }
+
+  async staffOwnsItem(itemId: string, userId: string): Promise<boolean> {
+    const [row] = await this.manager.query(
+      `SELECT EXISTS (
+      SELECT 1 FROM appointment_item i JOIN appointment a ON a.tenant_id = i.tenant_id AND a.id = i.appointment_id
+      WHERE i.tenant_id = $1 AND i.id = $2 AND ${STAFF_OWNERSHIP.replace('$USER', '$3')}
+    ) AS owned`,
+      [this.tenantId, itemId, userId],
+    );
+    return row.owned;
+  }
+
+  async updateAppointment(
+    appointment: AppointmentSnapshot,
+    previousVersion: number,
+  ): Promise<void> {
+    this.assertPrepared([vnDateOf(appointment.startAt)]);
+    const [rows] = await this.manager.query(
+      `UPDATE appointment SET status = $3, start_at = $4, end_at = $5,
+      cancellation_cause = $6, cancel_reason = $7, cancelled_by = $8, version = $9, updated_at = now()
+      WHERE tenant_id = $1 AND id = $2 AND version = $10 RETURNING id`,
+      [
+        this.tenantId,
+        appointment.id,
+        appointment.status,
+        appointment.startAt.toISOString(),
+        appointment.endAt.toISOString(),
+        appointment.cancellation?.cause ?? null,
+        appointment.cancellation?.reason ?? null,
+        appointment.cancellation?.cancelledBy ?? null,
+        appointment.version,
+        previousVersion,
+      ],
+    );
+    if (rows.length !== 1) throw new Error('Lịch hẹn đã thay đổi ngoài khóa');
+    for (const item of appointment.items) {
+      await this.manager.query(
+        `UPDATE appointment_item SET status = $4, staff_id = $5, staff_name = $6,
+        staff_commission_rate = $7, start_at = $8, end_at = $9, version = $10, updated_at = now()
+        WHERE tenant_id = $1 AND appointment_id = $2 AND id = $3`,
+        [
+          this.tenantId,
+          appointment.id,
+          item.id,
+          item.status,
+          item.staffId,
+          item.staffName,
+          item.staffCommissionRate,
+          item.startAt.toISOString(),
+          item.endAt.toISOString(),
+          item.version,
+        ],
+      );
+      // Preserve the same resources on status-only mutations, including terminal items.
+      const [existing] = await this.manager.query(
+        `SELECT COALESCE(array_agg(resource_id ORDER BY resource_id), '{}'::uuid[]) AS ids
+        FROM appointment_item_resource WHERE tenant_id = $1 AND appointment_item_id = $2`,
+        [this.tenantId, item.id],
+      );
+      if (JSON.stringify(existing.ids) !== JSON.stringify([...item.resourceIds].sort())) {
+        await this.manager.query(
+          'DELETE FROM appointment_item_resource WHERE tenant_id = $1 AND appointment_item_id = $2',
+          [this.tenantId, item.id],
+        );
+        if (item.resourceIds.length)
+          await this.manager.query(
+            `INSERT INTO appointment_item_resource (tenant_id, appointment_item_id, resource_id)
+          SELECT $1, $2, r FROM unnest($3::uuid[]) r`,
+            [this.tenantId, item.id, [...item.resourceIds]],
+          );
+      }
+    }
+  }
+
   async appendHistory(entry: HistoryDraft): Promise<void> {
     await this.manager.query(
       `INSERT INTO appointment_status_history (tenant_id, appointment_id, from_status, to_status,
@@ -402,5 +494,131 @@ export class TypeormBookingStore implements BookingStore {
     return record.state === 'DONE'
       ? { status: record.response_status, body: record.response_body }
       : null;
+  }
+
+  private read<T>(context: DbContext, work: (manager: EntityManager) => Promise<T>): Promise<T> {
+    return this.source.transaction(async (manager) => {
+      await setDbContext(manager, context);
+      return work(manager);
+    });
+  }
+
+  appointment(context: DbContext, lookup: AppointmentLookup): Promise<AppointmentSnapshot | null> {
+    return this.read(context, (manager) => loadAppointment(manager, context, lookup));
+  }
+
+  appointments(context: DbContext, query: AppointmentList): Promise<Page<AppointmentSnapshot>> {
+    return this.read(context, (manager) => {
+      const args: unknown[] = [];
+      const filters = scopeFilter(context, args);
+      if (query.branchId) {
+        args.push(query.branchId);
+        filters.push(`a.branch_id = $${args.length}`);
+      }
+      if (query.range) {
+        args.push(query.range.startAt.toISOString(), query.range.endAt.toISOString());
+        filters.push(`a.start_at >= $${args.length - 1} AND a.start_at < $${args.length}`);
+      }
+      return queryPage(
+        manager,
+        `${APPOINTMENT_SELECT} WHERE ${filters.join(' AND ')}`,
+        args,
+        query,
+        'created_at, id',
+        toAppointment,
+      );
+    });
+  }
+
+  history(
+    context: DbContext,
+    appointmentId: string,
+    page: Pagination,
+  ): Promise<Page<HistoryEntry>> {
+    return this.read(context, (manager) =>
+      queryPage(
+        manager,
+        'SELECT * FROM appointment_status_history WHERE tenant_id = $1 AND appointment_id = $2',
+        [context.tenantId, appointmentId],
+        page,
+        'created_at, id',
+        (row) => ({
+          id: row.id,
+          appointmentId: row.appointment_id,
+          kind: row.change_kind,
+          fromStatus: row.from_status,
+          toStatus: row.to_status,
+          actorId: row.actor_id,
+          reason: row.reason,
+          createdAt: new Date(row.created_at),
+        }),
+      ),
+    );
+  }
+
+  assignedItems(
+    context: DbContext,
+    userId: string,
+    query: Pagination & { readonly range: Interval },
+  ): Promise<Page<AssignedItem>> {
+    return this.read(context, (manager) =>
+      queryPage(
+        manager,
+        `SELECT i.id, i.created_at, a.id AS appointment_id FROM appointment_item i
+      JOIN appointment a ON a.tenant_id = i.tenant_id AND a.id = i.appointment_id
+      WHERE i.tenant_id = $1 AND i.start_at >= $2 AND i.start_at < $3 AND ${STAFF_OWNERSHIP.replace('$USER', '$4')}`,
+        [
+          context.tenantId,
+          query.range.startAt.toISOString(),
+          query.range.endAt.toISOString(),
+          userId,
+        ],
+        query,
+        'created_at, id',
+        (row) => row,
+      ).then(async (page) => ({
+        ...page,
+        items: await Promise.all(
+          page.items.map(async (row) => {
+            const appointment = (await loadAppointment(manager, context, {
+              appointmentId: row.appointment_id,
+            }))!;
+            return { appointment, item: appointment.items.find((item) => item.id === row.id)! };
+          }),
+        ),
+      })),
+    );
+  }
+
+  searchBranchCustomers(
+    context: DbContext,
+    query: Pagination & { readonly branchId: string; readonly query: CustomerQuery },
+  ): Promise<Page<CustomerSnapshot>> {
+    const value =
+      query.query.kind === 'PHONE'
+        ? query.query.phone
+        : `%${query.query.name.replace(/[\\%_]/g, '\\$&')}%`;
+    // Query shape comes from a closed union; all search values remain SQL parameters.
+    const match =
+      query.query.kind === 'PHONE' ? 'customer_phone = $3' : "customer_name ILIKE $3 ESCAPE '\\'";
+    return this.read(context, (manager) =>
+      queryPage(
+        manager,
+        `SELECT * FROM (
+      SELECT DISTINCT ON (customer_id) customer_id AS id, customer_name, customer_phone, created_at
+      FROM appointment WHERE tenant_id = $1 AND branch_id = $2 AND ${match}
+      ORDER BY customer_id, created_at DESC, appointment.id DESC
+    ) customers`,
+        [context.tenantId, query.branchId, value],
+        query,
+        'created_at, id',
+        (row) => ({
+          id: row.id,
+          fullName: row.customer_name,
+          phone: row.customer_phone,
+          email: null,
+        }),
+      ),
+    );
   }
 }
