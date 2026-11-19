@@ -24,6 +24,7 @@ export type SlotDto = Schemas['Slot'];
 export type HistoryDto = Schemas['History'];
 export type CustomerDto = Schemas['Customer'];
 export type CancellationPreviewDto = Schemas['CancellationPreview'];
+export type CheckoutResultDto = Schemas['CheckoutResult'];
 export type ErrorDto = Schemas['Error'];
 
 type ItemFields = Pick<
@@ -73,6 +74,15 @@ export function toAppointmentDto(appointment: AppointmentSnapshot): AppointmentD
     taxRate: appointment.taxRate,
     note: appointment.note,
     version: appointment.version,
+  };
+}
+
+/** HTTP 202: lịch đã hoàn tất; hóa đơn được payment tạo bất đồng bộ từ completed event. */
+export function toCheckoutDto(appointment: AppointmentSnapshot): CheckoutResultDto {
+  return {
+    appointment: toAppointmentDto(appointment),
+    invoiceStatus: 'PROCESSING',
+    pollUrl: `/api/payment/branches/${appointment.branchId}/invoices?appointmentId=${appointment.id}`,
   };
 }
 

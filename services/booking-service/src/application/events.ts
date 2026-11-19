@@ -1,4 +1,4 @@
-import type { AppointmentSnapshot } from '../domain/model';
+import type { AppointmentItemSnapshot, AppointmentSnapshot } from '../domain/model';
 import { toIsoUtc } from '../domain/time';
 import type { OutboxEvent } from './ports';
 
@@ -59,6 +59,65 @@ export function appointmentCreatedEvent(
     requestId: meta.requestId,
     payload: { appointment: appointmentEventPayload(appointment) },
     destinations: ['notification'],
+  };
+}
+
+type EventMeta = {
+  readonly eventId: string;
+  readonly requestId: string;
+  readonly occurredAt: Date;
+};
+
+export function appointmentChangedEvent(
+  appointment: AppointmentSnapshot,
+  type: 'appointment.rescheduled.v1' | 'appointment.cancelled.v1' | 'appointment.completed.v1',
+  meta: EventMeta,
+  actorId: string,
+): OutboxEvent {
+  const payload: Record<string, unknown> = { appointment: appointmentEventPayload(appointment) };
+  if (type === 'appointment.cancelled.v1') {
+    if (!appointment.cancellation) throw new Error('Sự kiện hủy cần nguyên nhân và lý do');
+    payload.cause = appointment.cancellation.cause;
+    payload.reason = appointment.cancellation.reason;
+  }
+  if (type === 'appointment.completed.v1') {
+    payload.completedAt = toIsoUtc(meta.occurredAt);
+    payload.actorId = actorId;
+  }
+  return {
+    ...meta,
+    type,
+    aggregateId: appointment.id,
+    aggregateVersion: appointment.version,
+    tenantId: appointment.tenantId,
+    payload,
+    destinations:
+      type === 'appointment.completed.v1' ? ['payment', 'notification'] : ['notification'],
+  };
+}
+
+export function itemCompletedEvent(
+  appointment: AppointmentSnapshot,
+  item: AppointmentItemSnapshot,
+  meta: EventMeta,
+  actorId: string,
+): OutboxEvent {
+  const snapshot = appointmentEventPayload({ ...appointment, items: [item] }).items[0];
+  return {
+    ...meta,
+    type: 'appointment.item-completed.v1',
+    aggregateId: item.id,
+    aggregateVersion: item.version,
+    tenantId: appointment.tenantId,
+    payload: {
+      appointmentId: appointment.id,
+      branchId: appointment.branchId,
+      customerId: appointment.customerId,
+      item: snapshot,
+      completedAt: toIsoUtc(meta.occurredAt),
+      actorId,
+    },
+    destinations: ['workforce'],
   };
 }
 
