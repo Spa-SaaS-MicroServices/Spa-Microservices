@@ -1,5 +1,5 @@
 import type { components, operations } from '@spa/contracts/catalog';
-import type { components as identity } from '@spa/contracts/identity';
+import type { components as identity, operations as identityOps } from '@spa/contracts/identity';
 import { http } from '../../lib/http';
 
 // Typed catalog adapter (same file in web-admin and web-client). Gateway-relative paths.
@@ -121,7 +121,10 @@ export const catalogApi = {
 const tenantPath = (tenantId: string) => `/catalog/public/tenants/${id(tenantId)}`;
 /** Guest/CUSTOMER storefront. No commission fields exist in these schemas. */
 export const publicCatalogApi = {
-  spas: () => http<Page<Tenant>>('/identity/public/tenants'),
+  spas: (query: { page?: number; pageSize?: number } = {}) =>
+    http<identityOps['listPublicTenants']['responses'][200]['content']['application/json']>(
+      withQuery('/identity/public/tenants', query),
+    ),
   branches: (tenantId: string, query: { page?: number; pageSize?: number } = {}) =>
     http<Ok<'publicBranches'>>(withQuery(`${tenantPath(tenantId)}/branches`, query)),
   services: (

@@ -11,7 +11,7 @@ import {
 } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Skeleton } from '../../components/ui/skeleton';
-import { publicCatalogApi } from './api';
+import { publicCatalogApi, type Branch } from './api';
 import {
   EmptyState,
   ListError,
@@ -20,13 +20,26 @@ import {
   Pager,
   WEEKDAYS,
   formatVnd,
+  query,
   selectClass,
   useLoad,
 } from './shared';
 
+const seg = encodeURIComponent;
+const branchFromUrl = () => new URLSearchParams(location.search).get('branchId') ?? '';
+/** Keep the chosen branch in the URL so reload/back restores the selection. */
+function rememberBranch(branchId: string) {
+  const url = new URL(location.href);
+  url.searchParams.set('branchId', branchId);
+  history.replaceState(history.state, '', url.pathname + url.search);
+}
+const spaHref = (tenantId: string, branchId?: string) =>
+  `/spas/${seg(tenantId)}${branchId ? `?${query({ branchId })}` : ''}`;
+
 /** `/`: chọn spa từ public directory của identity (tenantId dùng trong URL, P0). */
 export function SpaDirectory() {
-  const { state, reload } = useLoad(() => publicCatalogApi.spas(), 'spas');
+  const [page, setPage] = useState(1);
+  const { state, reload } = useLoad(() => publicCatalogApi.spas({ page }), `spas/${page}`);
   return (
     <div className="space-y-6">
       <PageHeader
@@ -39,33 +52,70 @@ export function SpaDirectory() {
         (state.data.items.length === 0 ? (
           <EmptyState>Chưa có spa nào nhận khách.</EmptyState>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {state.data.items.map((spa) => (
-              <li key={spa.id}>
-                <Card>
-                  <CardHeader>
-                    <CardTitle>{spa.name}</CardTitle>
-                    {spa.status === 'SUSPENDED' && (
-                      <CardDescription>Spa đang tạm ngừng nhận lịch mới.</CardDescription>
-                    )}
-                  </CardHeader>
-                  <CardContent>
-                    <Button asChild>
-                      <a href={`/spas/${spa.id}`}>
-                        Xem dịch vụ <ArrowRight />
-                      </a>
-                    </Button>
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {state.data.items.map((spa) => (
+                <li key={spa.id}>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>{spa.name}</CardTitle>
+                      {spa.status === 'SUSPENDED' && (
+                        <CardDescription>Spa đang tạm ngừng nhận lịch mới.</CardDescription>
+                      )}
+                    </CardHeader>
+                    <CardContent>
+                      <Button asChild>
+                        <a href={spaHref(spa.id)}>
+                          Xem dịch vụ <ArrowRight />
+                        </a>
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+            <Pager
+              page={state.data.page}
+              pageSize={state.data.pageSize}
+              total={state.data.total}
+              onPage={setPage}
+            />
+          </>
         ))}
     </div>
   );
 }
 
-const branchFromUrl = () => new URLSearchParams(location.search).get('branchId') ?? '';
+function BranchSelect({
+  branches,
+  value,
+  onChange,
+}: {
+  branches: Branch[];
+  value: string;
+  onChange: (branchId: string) => void;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5 text-sm font-medium">
+      Chi nhánh
+      <select className={selectClass} value={value} onChange={(e) => onChange(e.target.value)}>
+        {branches.map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function BackToSpas() {
+  return (
+    <a href="/" className="inline-flex items-center gap-1 text-sm text-primary">
+      <ArrowLeft size={14} /> Chọn spa khác
+    </a>
+  );
+}
 
 /** `/spas/:tenantId`: chi nhánh + dịch vụ đang bán, tìm theo tên (FR-SVC-04/05). */
 export function SpaPage({ tenantId }: { tenantId: string }) {
@@ -75,16 +125,16 @@ export function SpaPage({ tenantId }: { tenantId: string }) {
   );
   const [chosen, setChosen] = useState(branchFromUrl);
   const [search, setSearch] = useState('');
-  const [query, setQuery] = useState({ q: '', page: 1 });
+  const [filter, setFilter] = useState({ q: '', page: 1 });
   const list = branches.state.status === 'ready' ? branches.state.data.items : [];
   const branchId = list.some((b) => b.id === chosen) ? chosen : (list[0]?.id ?? '');
   const branch = list.find((b) => b.id === branchId);
   const services = useLoad(
     () =>
       branchId
-        ? publicCatalogApi.services(tenantId, { branchId, ...query })
+        ? publicCatalogApi.services(tenantId, { branchId, ...filter })
         : Promise.resolve(null),
-    `public-services/${tenantId}/${branchId}/${query.q}/${query.page}`,
+    `public-services/${tenantId}/${branchId}/${filter.q}/${filter.page}`,
   );
 
   if (branches.state.status === 'loading') return <ListLoading label="Đang tải chi nhánh…" />;
@@ -93,9 +143,7 @@ export function SpaPage({ tenantId }: { tenantId: string }) {
   if (list.length === 0)
     return (
       <div className="space-y-4">
-        <a href="/" className="inline-flex items-center gap-1 text-sm text-primary">
-          <ArrowLeft size={14} /> Chọn spa khác
-        </a>
+        <BackToSpas />
         <EmptyState>Spa chưa mở chi nhánh nào.</EmptyState>
       </div>
     );
@@ -107,7 +155,7 @@ export function SpaPage({ tenantId }: { tenantId: string }) {
   else if (!services.state.data || services.state.data.items.length === 0)
     body = (
       <EmptyState>
-        {query.q ? 'Không tìm thấy dịch vụ phù hợp.' : 'Chi nhánh chưa có dịch vụ đang bán.'}
+        {filter.q ? 'Không tìm thấy dịch vụ phù hợp.' : 'Chi nhánh chưa có dịch vụ đang bán.'}
       </EmptyState>
     );
   else
@@ -130,7 +178,9 @@ export function SpaPage({ tenantId }: { tenantId: string }) {
                     </span>
                   </span>
                   <Button variant="outline" size="sm" asChild>
-                    <a href={`/spas/${tenantId}/services/${service.id}?branchId=${branchId}`}>
+                    <a
+                      href={`/spas/${seg(tenantId)}/services/${seg(service.id)}?${query({ branchId })}`}
+                    >
                       Chi tiết
                     </a>
                   </Button>
@@ -143,45 +193,35 @@ export function SpaPage({ tenantId }: { tenantId: string }) {
           page={services.state.data.page}
           pageSize={services.state.data.pageSize}
           total={services.state.data.total}
-          onPage={(page) => setQuery({ ...query, page })}
+          onPage={(page) => setFilter({ ...filter, page })}
         />
       </>
     );
 
   return (
     <div className="space-y-6">
-      <a href="/" className="inline-flex items-center gap-1 text-sm text-primary">
-        <ArrowLeft size={14} /> Chọn spa khác
-      </a>
+      <BackToSpas />
       <PageHeader
         title="Dịch vụ của spa"
         description="Giá hiển thị là giá hiện tại; giá chính xác được giữ khi bạn giữ chỗ."
       />
       <Card>
         <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Chi nhánh
-            <select
-              className={selectClass}
-              value={branchId}
-              onChange={(e) => {
-                setChosen(e.target.value);
-                setQuery({ ...query, page: 1 });
-              }}
-            >
-              {list.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <BranchSelect
+            branches={list}
+            value={branchId}
+            onChange={(next) => {
+              setChosen(next);
+              rememberBranch(next);
+              setFilter({ ...filter, page: 1 });
+            }}
+          />
           <form
             role="search"
             className="flex items-end gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              setQuery({ q: search.trim(), page: 1 });
+              setFilter({ q: search.trim(), page: 1 });
             }}
           >
             <Input
@@ -213,33 +253,50 @@ export function SpaPage({ tenantId }: { tenantId: string }) {
   );
 }
 
-/** `/spas/:tenantId/services/:serviceId?branchId=`: chi tiết rồi chuyển sang đặt lịch. */
+/**
+ * `/spas/:tenantId/services/:serviceId?branchId=`: chọn chi nhánh (mặc định từ URL hoặc chi
+ * nhánh đầu tiên) rồi chuyển sang đặt lịch.
+ */
 export function ServiceDetail({ tenantId, serviceId }: { tenantId: string; serviceId: string }) {
-  const branchId = branchFromUrl();
+  const branches = useLoad(
+    () => publicCatalogApi.branches(tenantId, { pageSize: 100 }),
+    `public-branches/${tenantId}`,
+  );
+  const [chosen, setChosen] = useState(branchFromUrl);
+  const list = branches.state.status === 'ready' ? branches.state.data.items : [];
+  const branchId = list.some((b) => b.id === chosen) ? chosen : (list[0]?.id ?? '');
   const { state, reload } = useLoad(
     () =>
-      branchId
-        ? publicCatalogApi.service(tenantId, serviceId, branchId)
-        : Promise.reject(new Error('Vui lòng chọn chi nhánh trước khi xem dịch vụ.')),
+      branchId ? publicCatalogApi.service(tenantId, serviceId, branchId) : Promise.resolve(null),
     `public-service/${tenantId}/${serviceId}/${branchId}`,
   );
-  const back = `/spas/${tenantId}${branchId ? `?branchId=${branchId}` : ''}`;
+  const loading =
+    branches.state.status === 'loading' || (branchId !== '' && state.status === 'loading');
   return (
     <div className="space-y-6">
-      <a href={back} className="inline-flex items-center gap-1 text-sm text-primary">
+      <a
+        href={spaHref(tenantId, branchId)}
+        className="inline-flex items-center gap-1 text-sm text-primary"
+      >
         <ArrowLeft size={14} /> Quay lại danh sách
       </a>
-      {state.status === 'loading' && (
+      {loading && (
         <div role="status" className="space-y-3">
           <Skeleton className="h-10 w-72" />
           <Skeleton className="h-40 w-full" />
           <span className="sr-only">Đang tải dịch vụ…</span>
         </div>
       )}
+      {branches.state.status === 'error' && (
+        <ListError error={branches.state.error} onRetry={branches.reload} />
+      )}
+      {branches.state.status === 'ready' && list.length === 0 && (
+        <EmptyState>Spa chưa mở chi nhánh nào.</EmptyState>
+      )}
       {state.status === 'error' && <ListError error={state.error} onRetry={reload} />}
-      {state.status === 'ready' && (
+      {state.status === 'ready' && state.data && (
         <Card>
-          {state.data.imageUrl && (
+          {state.data.imageUrl?.startsWith('http') && (
             <img
               src={state.data.imageUrl}
               alt={state.data.name}
@@ -260,10 +317,18 @@ export function ServiceDetail({ tenantId, serviceId }: { tenantId: string; servi
                 {formatVnd(state.data.basePrice)}
               </span>
             </p>
+            <div className="max-w-sm">
+              <BranchSelect
+                branches={list}
+                value={branchId}
+                onChange={(next) => {
+                  setChosen(next);
+                  rememberBranch(next);
+                }}
+              />
+            </div>
             <Button asChild>
-              <a
-                href={`/booking/new?tenantId=${tenantId}&branchId=${branchId}&serviceId=${serviceId}`}
-              >
+              <a href={`/booking/new?${query({ tenantId, branchId, serviceId })}`}>
                 Đặt lịch <ArrowRight />
               </a>
             </Button>

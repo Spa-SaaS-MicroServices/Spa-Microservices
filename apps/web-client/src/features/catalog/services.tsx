@@ -15,8 +15,10 @@ import {
   ListLoading,
   PageHeader,
   Pager,
+  ToggleButton,
   formatVnd,
   selectClass,
+  vndDigits,
   tableHeadClass,
   useIdempotencyKey,
   useLoad,
@@ -54,8 +56,9 @@ export function validateService(draft: Draft): {
   const duration = Number(draft.durationMinutes);
   if (!Number.isInteger(duration) || duration < 1 || duration > 600)
     errors.durationMinutes = 'Thời lượng là số nguyên 1–600 phút.';
-  const price = Number(draft.basePrice);
-  if (!/^\d+$/.test(draft.basePrice.trim()) || price > 999_999_999)
+  const digits = vndDigits(draft.basePrice.trim());
+  const price = Number(digits);
+  if (!/^\d+$/.test(digits) || price > 999_999_999)
     errors.basePrice = 'Giá là số nguyên VNĐ từ 0 đến 999.999.999.';
   let commissionRate: number | null = null;
   if (draft.commissionRate.trim()) {
@@ -95,15 +98,17 @@ function ServiceForm({
   categories,
   onDone,
   onCancel,
+  onConflict,
 }: {
   service: Service | null;
   categories: Named[];
   onDone: () => void;
   onCancel: () => void;
+  onConflict: () => void;
 }) {
   const [draft, setDraft] = useState(() => toDraft(service));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const submit = useSubmit();
+  const submit = useSubmit(onConflict);
   const key = useIdempotencyKey({ id: service?.id, draft });
   const field = (name: keyof Draft) => ({
     value: draft[name],
@@ -221,6 +226,8 @@ export function RequirementsEditor({
   const key = useIdempotencyKey({ id: service.id, current });
   const types = state.status === 'ready' ? state.data[1].items : [];
   const nameOf = (id: string) => types.find((t) => t.id === id)?.name ?? id;
+  // New rows default to the first active type not used yet (hidden types cannot be required).
+  const nextType = types.find((t) => t.isActive && !current.some((r) => r.resourceTypeId === t.id));
   async function save() {
     const seen = new Set(current.map((r) => r.resourceTypeId));
     if (seen.size !== current.length) return setMessage('Mỗi loại tài nguyên chỉ chọn một lần.');
@@ -267,8 +274,9 @@ export function RequirementsEditor({
                     <option value={row.resourceTypeId}>{nameOf(row.resourceTypeId)}</option>
                   )}
                   {types.map((t) => (
-                    <option key={t.id} value={t.id}>
+                    <option key={t.id} value={t.id} disabled={!t.isActive}>
                       {t.name}
+                      {t.isActive ? '' : ' (đã ẩn)'}
                     </option>
                   ))}
                 </select>
@@ -300,8 +308,10 @@ export function RequirementsEditor({
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
-                disabled={types.length === 0}
-                onClick={() => setRows([...current, { resourceTypeId: types[0].id, quantity: 1 }])}
+                disabled={!nextType}
+                onClick={() =>
+                  nextType && setRows([...current, { resourceTypeId: nextType.id, quantity: 1 }])
+                }
               >
                 <Plus /> Thêm loại tài nguyên
               </Button>
@@ -334,7 +344,7 @@ function Categories({ canEdit, onChange }: { canEdit: boolean; onChange: () => v
     'categories',
   );
   const [name, setName] = useState('');
-  const submit = useSubmit();
+  const submit = useSubmit(() => reload());
   const key = useIdempotencyKey({ name: name.trim() });
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -345,16 +355,10 @@ function Categories({ canEdit, onChange }: { canEdit: boolean; onChange: () => v
       onChange();
     }
   }
-  async function toggle(category: Named) {
-    if (
-      await submit.run(() =>
-        catalogApi.setCategoryActive(category.id, !category.isActive, crypto.randomUUID()),
-      )
-    ) {
-      reload();
-      onChange();
-    }
-  }
+  const changed = () => {
+    reload();
+    onChange();
+  };
   return (
     <Card>
       <CardHeader>
@@ -370,19 +374,22 @@ function Categories({ canEdit, onChange }: { canEdit: boolean; onChange: () => v
             <ul className="flex flex-wrap gap-2">
               {state.data.items.map((c) => (
                 <li key={c.id}>
-                  <Badge>
-                    {c.name}
-                    {!c.isActive && ' (đã ẩn)'}
+                  <span className="inline-flex items-center gap-1">
+                    <Badge>
+                      {c.name}
+                      {!c.isActive && ' (đã ẩn)'}
+                    </Badge>
                     {canEdit && (
-                      <button
-                        type="button"
-                        aria-label={`${c.isActive ? 'Ẩn' : 'Hiện'} nhóm ${c.name}`}
-                        onClick={() => toggle(c)}
-                      >
-                        {c.isActive ? <EyeOff size={12} /> : <Eye size={12} />}
-                      </button>
+                      <ToggleButton
+                        id={c.id}
+                        target={!c.isActive}
+                        label={`${c.isActive ? 'Ẩn' : 'Hiện'} nhóm ${c.name}`}
+                        icon={c.isActive ? <EyeOff /> : <Eye />}
+                        action={(key) => catalogApi.setCategoryActive(c.id, !c.isActive, key)}
+                        onDone={changed}
+                      />
                     )}
-                  </Badge>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -432,7 +439,6 @@ export function ServicesPage() {
   const categoryList = categories.state.status === 'ready' ? categories.state.data.items : [];
   const categoryName = (id: string | null) =>
     id ? (categoryList.find((c) => c.id === id)?.name ?? '—') : '—';
-  const toggle = useSubmit();
 
   let body;
   if (state.status === 'loading') body = <ListLoading label="Đang tải dịch vụ…" />;
@@ -451,9 +457,11 @@ export function ServicesPage() {
                 <th scope="col" className="rounded-l-lg px-3 py-3">
                   Dịch vụ
                 </th>
-                <th scope="col" className="px-3 py-3">
-                  Nhóm
-                </th>
+                {canSeeCategories && (
+                  <th scope="col" className="px-3 py-3">
+                    Nhóm
+                  </th>
+                )}
                 <th scope="col" className="px-3 py-3">
                   Thời lượng
                 </th>
@@ -472,7 +480,7 @@ export function ServicesPage() {
               {state.data.items.map((s) => (
                 <tr key={s.id} className="border-b border-border/60 last:border-0">
                   <td className="px-3 py-3 font-semibold">{s.name}</td>
-                  <td className="px-3 py-3">{categoryName(s.categoryId)}</td>
+                  {canSeeCategories && <td className="px-3 py-3">{categoryName(s.categoryId)}</td>}
                   <td className="px-3 py-3">{s.durationMinutes} phút</td>
                   <td className="px-3 py-3 text-right font-semibold text-primary">
                     {formatVnd(s.basePrice)}
@@ -491,18 +499,14 @@ export function ServicesPage() {
                         <Button variant="outline" size="sm" onClick={() => setEditing(s)}>
                           <Pencil /> Sửa
                         </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={toggle.busy}
-                          onClick={async () =>
-                            (await toggle.run(() =>
-                              catalogApi.setServiceActive(s.id, !s.isActive, crypto.randomUUID()),
-                            )) && reload()
-                          }
-                        >
-                          {s.isActive ? <EyeOff /> : <Eye />} {s.isActive ? 'Ẩn' : 'Hiện lại'}
-                        </Button>
+                        <ToggleButton
+                          id={s.id}
+                          target={!s.isActive}
+                          label={s.isActive ? 'Ẩn' : 'Hiện lại'}
+                          icon={s.isActive ? <EyeOff /> : <Eye />}
+                          action={(key) => catalogApi.setServiceActive(s.id, !s.isActive, key)}
+                          onDone={reload}
+                        />
                       </>
                     )}
                   </td>
@@ -538,6 +542,7 @@ export function ServicesPage() {
           key={editing === 'new' ? 'new' : editing.id}
           service={editing === 'new' ? null : editing}
           categories={categoryList}
+          onConflict={reload}
           onCancel={() => setEditing(null)}
           onDone={() => {
             setEditing(null);
@@ -577,10 +582,7 @@ export function ServicesPage() {
             </Button>
           </form>
         </CardHeader>
-        <CardContent>
-          {toggle.error && <ErrorAlert error={toggle.error} />}
-          {body}
-        </CardContent>
+        <CardContent>{body}</CardContent>
       </Card>
     </div>
   );

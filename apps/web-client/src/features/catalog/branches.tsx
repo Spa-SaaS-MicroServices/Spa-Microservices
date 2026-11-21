@@ -97,15 +97,17 @@ function BranchForm({
   branch,
   onDone,
   onCancel,
+  onConflict,
 }: {
   branch: Branch | null;
   onDone: () => void;
   onCancel: () => void;
+  onConflict: () => void;
 }) {
   const [draft, setDraft] = useState<Draft>(() => (branch ? toDraft(branch) : emptyDraft()));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [holiday, setHoliday] = useState('');
-  const submit = useSubmit();
+  const submit = useSubmit(onConflict);
   const key = useIdempotencyKey({ id: branch?.id, draft });
   const setDay = (index: number, patch: Partial<Day>) =>
     setDraft({ ...draft, days: draft.days.map((d, i) => (i === index ? { ...d, ...patch } : d)) });
@@ -396,6 +398,7 @@ export function BranchesPage() {
           key={editing === 'new' ? 'new' : editing.id}
           branch={editing === 'new' ? null : editing}
           onDone={done}
+          onConflict={reload}
           onCancel={() => setEditing(null)}
         />
       )}

@@ -14,6 +14,7 @@ import {
   ListLoading,
   PageHeader,
   Pager,
+  ToggleButton,
   resourceStatusLabels,
   selectClass,
   tableHeadClass,
@@ -30,7 +31,7 @@ function ResourceTypes({ canEdit, onChange }: { canEdit: boolean; onChange: () =
   );
   const [name, setName] = useState('');
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
-  const submit = useSubmit();
+  const submit = useSubmit(() => reload());
   const key = useIdempotencyKey({ name: name.trim() });
   const renameKey = useIdempotencyKey(renaming);
   const changed = () => {
@@ -56,14 +57,6 @@ function ResourceTypes({ canEdit, onChange }: { canEdit: boolean; onChange: () =
       setRenaming(null);
       changed();
     }
-  }
-  async function toggle(type: Named) {
-    if (
-      await submit.run(() =>
-        catalogApi.setResourceTypeActive(type.id, !type.isActive, crypto.randomUUID()),
-      )
-    )
-      changed();
   }
   return (
     <Card>
@@ -114,15 +107,16 @@ function ResourceTypes({ canEdit, onChange }: { canEdit: boolean; onChange: () =
                           >
                             <Pencil /> Đổi tên
                           </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={submit.busy}
-                            onClick={() => toggle(type)}
-                          >
-                            {type.isActive ? <EyeOff /> : <Eye />}{' '}
-                            {type.isActive ? 'Ẩn' : 'Hiện lại'}
-                          </Button>
+                          <ToggleButton
+                            id={type.id}
+                            target={!type.isActive}
+                            label={type.isActive ? 'Ẩn' : 'Hiện lại'}
+                            icon={type.isActive ? <EyeOff /> : <Eye />}
+                            action={(key) =>
+                              catalogApi.setResourceTypeActive(type.id, !type.isActive, key)
+                            }
+                            onDone={changed}
+                          />
                         </span>
                       )}
                     </>
@@ -158,6 +152,7 @@ function ResourceForm({
   fixedBranch,
   onDone,
   onCancel,
+  onConflict,
 }: {
   resource: Resource | null;
   branches: Branch[];
@@ -165,21 +160,25 @@ function ResourceForm({
   fixedBranch: string | null;
   onDone: () => void;
   onCancel: () => void;
+  onConflict: () => void;
 }) {
   const [draft, setDraft] = useState({
     name: resource?.name ?? '',
     branchId: resource?.branchId ?? fixedBranch ?? branches[0]?.id ?? '',
     typeId: resource?.typeId ?? types.find((t) => t.isActive)?.id ?? '',
   });
-  const [error, setError] = useState('');
-  const submit = useSubmit();
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const submit = useSubmit(onConflict);
   const key = useIdempotencyKey({ id: resource?.id, draft });
   async function save(event: FormEvent) {
     event.preventDefault();
     const name = draft.name.trim();
-    if (!name || name.length > 120) return setError('Tên tài nguyên cần 1–120 ký tự.');
-    if (!draft.branchId || !draft.typeId) return setError('Chọn chi nhánh và loại tài nguyên.');
-    setError('');
+    const found: Record<string, string> = {};
+    if (!name || name.length > 120) found.name = 'Tên tài nguyên cần 1–120 ký tự.';
+    if (!draft.branchId) found.branchId = 'Chọn chi nhánh.';
+    if (!draft.typeId) found.typeId = 'Chọn loại tài nguyên.';
+    setErrors(found);
+    if (Object.keys(found).length) return;
     const input = { ...draft, name };
     const saved = await submit.run(() =>
       resource
@@ -200,7 +199,7 @@ function ResourceForm({
       </CardHeader>
       <CardContent>
         <form onSubmit={save} noValidate className="grid gap-4 sm:grid-cols-3">
-          <FormField id="res-name" label="Tên tài nguyên" required error={error}>
+          <FormField id="res-name" label="Tên tài nguyên" required error={errors.name}>
             <Input
               id="res-name"
               maxLength={120}
@@ -208,7 +207,7 @@ function ResourceForm({
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             />
           </FormField>
-          <FormField id="res-branch" label="Chi nhánh" required>
+          <FormField id="res-branch" label="Chi nhánh" required error={errors.branchId}>
             <select
               id="res-branch"
               className={selectClass}
@@ -223,7 +222,7 @@ function ResourceForm({
               ))}
             </select>
           </FormField>
-          <FormField id="res-type" label="Loại tài nguyên" required>
+          <FormField id="res-type" label="Loại tài nguyên" required error={errors.typeId}>
             <select
               id="res-type"
               className={selectClass}
@@ -231,7 +230,7 @@ function ResourceForm({
               onChange={(e) => setDraft({ ...draft, typeId: e.target.value })}
             >
               {types.map((t) => (
-                <option key={t.id} value={t.id}>
+                <option key={t.id} value={t.id} disabled={!t.isActive && t.id !== resource?.typeId}>
                   {t.name}
                   {t.isActive ? '' : ' (đã ẩn)'}
                 </option>
@@ -276,7 +275,6 @@ export function ResourcesPage() {
     () => catalogApi.listResources({ page, branchId: branchId || undefined }),
     `resources/${branchId}/${page}`,
   );
-  const status = useSubmit();
   const branches = lookups.state.status === 'ready' ? lookups.state.data[0].items : [];
   const types = lookups.state.status === 'ready' ? lookups.state.data[1].items : [];
   const nameOf = (list: { id: string; name: string }[], id: string) =>
@@ -326,34 +324,28 @@ export function ResourcesPage() {
                     <Button variant="outline" size="sm" onClick={() => setEditing(r)}>
                       <Pencil /> Sửa
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={status.busy}
-                      onClick={async () =>
-                        (await status.run(() =>
-                          catalogApi.setResourceStatus(
-                            r.id,
-                            r.status === 'AVAILABLE' ? 'MAINTENANCE' : 'AVAILABLE',
-                            crypto.randomUUID(),
-                          ),
-                        )) && reload()
+                    <ToggleButton
+                      id={r.id}
+                      target={r.status === 'AVAILABLE' ? 'MAINTENANCE' : 'AVAILABLE'}
+                      label={r.status === 'AVAILABLE' ? 'Bảo trì' : 'Sẵn sàng lại'}
+                      icon={<Wrench />}
+                      action={(key) =>
+                        catalogApi.setResourceStatus(
+                          r.id,
+                          r.status === 'AVAILABLE' ? 'MAINTENANCE' : 'AVAILABLE',
+                          key,
+                        )
                       }
-                    >
-                      <Wrench /> {r.status === 'AVAILABLE' ? 'Bảo trì' : 'Sẵn sàng lại'}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={status.busy}
-                      onClick={async () =>
-                        (await status.run(() =>
-                          catalogApi.setResourceActive(r.id, !r.isActive, crypto.randomUUID()),
-                        )) && reload()
-                      }
-                    >
-                      {r.isActive ? <EyeOff /> : <Eye />} {r.isActive ? 'Ẩn' : 'Hiện lại'}
-                    </Button>
+                      onDone={reload}
+                    />
+                    <ToggleButton
+                      id={r.id}
+                      target={!r.isActive}
+                      label={r.isActive ? 'Ẩn' : 'Hiện lại'}
+                      icon={r.isActive ? <EyeOff /> : <Eye />}
+                      action={(key) => catalogApi.setResourceActive(r.id, !r.isActive, key)}
+                      onDone={reload}
+                    />
                   </td>
                 </tr>
               ))}
@@ -393,6 +385,7 @@ export function ResourcesPage() {
           branches={branches}
           types={types}
           fixedBranch={fixedBranch}
+          onConflict={reload}
           onCancel={() => setEditing(null)}
           onDone={() => {
             setEditing(null);
@@ -424,10 +417,7 @@ export function ResourcesPage() {
             </label>
           )}
         </CardHeader>
-        <CardContent>
-          {status.error && <ErrorAlert error={status.error} />}
-          {body}
-        </CardContent>
+        <CardContent>{body}</CardContent>
       </Card>
     </div>
   );

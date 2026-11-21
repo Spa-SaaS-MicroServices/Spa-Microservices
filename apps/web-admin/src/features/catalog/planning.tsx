@@ -40,13 +40,14 @@ export function PlanningPage({ today = todayInVietnam() }: { today?: string }) {
   const [published, setPublished] = useState<PublishedDay | null>(null);
   const [page, setPage] = useState(1);
   const range = { from: today, to: addDays(today, 30) };
-  const submit = useSubmit();
   const key = useIdempotencyKey({ branchId, date });
   const days = useLoad(
     () =>
       branchId ? catalogApi.listPublishedDays(branchId, { ...range, page }) : Promise.resolve(null),
-    `planning-days/${branchId}/${page}/${published?.publishedAt ?? ''}`,
+    `planning-days/${branchId}/${range.from}/${page}/${published?.publishedAt ?? ''}`,
   );
+  // 409 PLANNING_DAY_PUBLISHED: someone else published first → refresh the published list.
+  const submit = useSubmit(days.reload);
 
   async function publish(event: FormEvent) {
     event.preventDefault();

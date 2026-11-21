@@ -134,6 +134,7 @@ describe('form validation mirrors BR04/BR05', () => {
       validateService({ ...base, durationMinutes: '601' }).errors.durationMinutes,
     ).toBeTruthy();
     expect(validateService({ ...base, commissionRate: '' }).input?.commissionRate).toBeNull();
+    expect(validateService({ ...base, basePrice: '540.000' }).input?.basePrice).toBe(540000);
   });
 });
 
@@ -244,13 +245,31 @@ describe('storefront', () => {
     expect(await screen.findByText('Spa chưa mở chi nhánh nào.')).toBeTruthy();
     cleanup();
     history.replaceState(null, '', `/spas/${TENANT}/services/${service.id}?branchId=${A1}`);
+    vi.spyOn(publicCatalogApi, 'branches').mockResolvedValue(page([branch(A1, 'Quận 1')]));
     vi.spyOn(publicCatalogApi, 'service').mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'x'));
     render(<ServiceDetail tenantId={TENANT} serviceId={service.id} />);
     expect(await screen.findByText(/Không tìm thấy dữ liệu/)).toBeTruthy();
   });
 
+  it('service detail without branchId defaults to the first branch and lets the user switch', async () => {
+    history.replaceState(null, '', `/spas/${TENANT}/services/${service.id}`);
+    vi.spyOn(publicCatalogApi, 'branches').mockResolvedValue(
+      page([branch(A1, 'Quận 1'), branch(A2, 'Quận 3')]),
+    );
+    const detail = vi
+      .spyOn(publicCatalogApi, 'service')
+      .mockResolvedValue({ ...service, commissionRate: undefined } as never);
+    render(<ServiceDetail tenantId={TENANT} serviceId={service.id} />);
+    expect(await screen.findByRole('link', { name: /Đặt lịch/ })).toBeTruthy();
+    expect(detail).toHaveBeenCalledWith(TENANT, service.id, A1);
+    fireEvent.change(screen.getByLabelText('Chi nhánh'), { target: { value: A2 } });
+    await waitFor(() => expect(detail).toHaveBeenLastCalledWith(TENANT, service.id, A2));
+    expect(location.search).toBe(`?branchId=${A2}`);
+  });
+
   it('service detail links to booking with tenant, branch and service', async () => {
     history.replaceState(null, '', `/spas/${TENANT}/services/${service.id}?branchId=${A1}`);
+    vi.spyOn(publicCatalogApi, 'branches').mockResolvedValue(page([branch(A1, 'Quận 1')]));
     vi.spyOn(publicCatalogApi, 'service').mockResolvedValue({
       ...service,
       commissionRate: undefined,

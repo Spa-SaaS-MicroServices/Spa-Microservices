@@ -201,8 +201,14 @@ export function PageHeader({
   );
 }
 
+/** Accepts "540000", "540.000" or "540 000" (VN grouping) → digits only. */
+export const vndDigits = (raw: string) =>
+  /^\d{1,3}([.\s]\d{3})+$/.test(raw) ? raw.replace(/[.\s]/g, '') : raw;
+/** Query string with encoded values (ids from the URL are never trusted raw). */
+export const query = (values: Record<string, string>) => new URLSearchParams(values).toString();
+
 /** Runs one mutation at a time; exposes the last error so forms stay filled on 409/503. */
-export function useSubmit() {
+export function useSubmit(onConflict?: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const run = useCallback(async <T,>(work: () => Promise<T>): Promise<T | null> => {
@@ -212,10 +218,50 @@ export function useSubmit() {
       return await work();
     } catch (failure) {
       setError(asError(failure));
+      // 409: keep the form as typed and refresh the affected list/state (docs/03 §4).
+      if (failure instanceof ApiError && failure.status === 409) onConflict?.();
       return null;
     } finally {
       setBusy(false);
     }
   }, []);
   return { busy, error, run, clear: () => setError(null) };
+}
+
+/**
+ * Absolute toggle (active/status) with an Idempotency-Key stable per target state, so a retry
+ * after 503 or a double click reuses it (docs/03 §4). Disabled while busy.
+ */
+export function ToggleButton<T>({
+  id,
+  target,
+  label,
+  icon,
+  action,
+  onDone,
+}: {
+  id: string;
+  target: unknown;
+  label: string;
+  icon?: ReactNode;
+  action: (key: string) => Promise<T>;
+  onDone: () => void;
+}) {
+  const submit = useSubmit(onDone);
+  const key = useIdempotencyKey({ id, target });
+  return (
+    <span className="inline-flex flex-col items-end gap-1">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={submit.busy}
+        onClick={async () => {
+          if (await submit.run(() => action(key))) onDone();
+        }}
+      >
+        {icon} {label}
+      </Button>
+      {submit.error && <ErrorAlert error={submit.error} />}
+    </span>
+  );
 }
