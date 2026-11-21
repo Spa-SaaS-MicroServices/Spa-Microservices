@@ -7,9 +7,10 @@ import {
   Module,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { CatalogService } from '../application/catalog-service';
+import { PlanningService } from '../application/planning-service';
 import type { AccessPort, Clock, IdentityPort } from '../application/ports';
 import { CatalogError } from '../domain/catalog';
 import { JwtAccess } from '../infrastructure/access';
@@ -17,6 +18,7 @@ import { TypeormCatalogStore } from '../infrastructure/database/catalog-store';
 import { databaseOptions } from '../infrastructure/database/config';
 import { HttpIdentity, IdentityClient } from '../infrastructure/http/identity';
 import { CatalogController } from './controller';
+import { PlanningController } from './planning-controller';
 
 type Environment = Record<string, string | undefined>;
 const REQUEST_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -101,6 +103,14 @@ export function identityFromEnv(env: Environment): IdentityPort {
   return new HttpIdentity(new IdentityClient(env.IDENTITY_URL ?? DEFAULT_IDENTITY_URL, token));
 }
 
+/** Constant-time X-Internal-Token check (hash both sides so lengths never leak). */
+export function internalTokenVerifier(expected: string) {
+  if (expected.length < 32) throw new Error('INTERNAL_TOKEN phải dài ít nhất 32 ký tự');
+  const want = createHash('sha256').update(expected).digest();
+  return (token: string | undefined) =>
+    typeof token === 'string' && timingSafeEqual(createHash('sha256').update(token).digest(), want);
+}
+
 export async function createCatalogApp(options: CatalogAppOptions = {}) {
   const env = options.env ?? process.env;
   const identity = options.identity ?? identityFromEnv(env);
@@ -113,11 +123,20 @@ export async function createCatalogApp(options: CatalogAppOptions = {}) {
     },
   };
   try {
-    const catalog = new CatalogService({ store: new TypeormCatalogStore(source), access, clock });
+    const store = new TypeormCatalogStore(source);
+    const catalog = new CatalogService({ store, access, clock });
+    const planning = new PlanningService({
+      store,
+      access,
+      identity,
+      clock,
+      verifyInternalToken: internalTokenVerifier(env.INTERNAL_TOKEN ?? ''),
+    });
     @Module({
-      controllers: [CatalogController],
+      controllers: [CatalogController, PlanningController],
       providers: [
         { provide: CatalogService, useValue: catalog },
+        { provide: PlanningService, useValue: planning },
         { provide: 'CATALOG_RESOURCES', useValue: resources },
       ],
     })

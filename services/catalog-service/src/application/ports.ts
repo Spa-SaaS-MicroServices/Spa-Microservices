@@ -1,5 +1,6 @@
 import type {
   Branch,
+  CatalogPlanning,
   BranchConfig,
   Requirement,
   Resource,
@@ -150,11 +151,40 @@ export interface CatalogTx {
 
   requirements(serviceId: string): Promise<Requirement[]>;
   replaceRequirements(serviceId: string, items: Requirement[]): Promise<Requirement[]>;
+
+  /** Serializes publishes of one tenant-branch-day inside the transaction (T-M2-D3). */
+  lockPlanningDay(branchId: string, date: string): Promise<void>;
+  planningDay(branchId: string, date: string): Promise<StoredPlanningDay | null>;
+  /** Builds the snapshot from master data visible to this transaction. */
+  buildSnapshot(
+    branchId: string,
+    date: string,
+    revision: number,
+    priceAt: Date,
+  ): Promise<CatalogPlanning | null>;
+  /** INSERT only; an existing row for the day → CatalogError 409 PLANNING_DAY_PUBLISHED. */
+  insertPlanningDay(snapshot: CatalogPlanning): Promise<PublishedDay>;
+  listPlanningDays(
+    branchId: string,
+    from: string,
+    to: string,
+    page: PageQuery,
+  ): Promise<Page<PublishedDay>>;
+}
+export interface PublishedDay {
+  branchId: string;
+  date: string;
+  revision: number;
+  publishedAt: string;
+}
+export interface StoredPlanningDay {
+  day: PublishedDay;
+  snapshot: CatalogPlanning;
 }
 export interface CatalogStore {
   run<T>(
     context: { tenantId: string; userId: string | null },
     work: (tx: CatalogTx) => Promise<T>,
-    options?: { readOnly?: boolean },
+    options?: { readOnly?: boolean; isolation?: 'REPEATABLE READ' },
   ): Promise<T>;
 }
