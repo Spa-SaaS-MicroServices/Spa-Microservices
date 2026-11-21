@@ -7,7 +7,6 @@ import {
   validateShift,
   validation,
   type PlanningKey,
-  type Role,
   type ShiftInput,
   type Staff,
   type StaffInput,
@@ -18,34 +17,17 @@ import type {
   CatalogPort,
   DatePage,
   IdentityPort,
-  Mutation,
   PageInput,
   PlanningReader,
   SchedulingStore,
-  SchedulingTransaction,
 } from './scheduling-ports';
-
-interface WriteRequest {
-  key: string;
-  requestId: string;
-}
-
-function scope(actor: Actor, allowed: readonly Role[]) {
-  if (!allowed.includes(actor.role) || !actor.tenantId) {
-    fail(403, 'FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
-  }
-  return { role: actor.role, tenantId: actor.tenantId, userId: actor.id };
-}
-
-function homeBranch(actor: Actor) {
-  if (actor.role === 'TENANT_OWNER') return null;
-  return actor.branchId ?? notFound();
-}
-
-function requireBranchScope(actor: Actor, branchId: string) {
-  const home = homeBranch(actor);
-  if (home && home !== branchId) notFound();
-}
+import {
+  homeBranch,
+  requireBranchScope,
+  scope,
+  scopedMutation,
+  type WriteRequest,
+} from './scoped-mutations';
 
 function auditStaff(staff: Staff) {
   const { branchId, userId, serviceIds, commissionRate, isActive } = staff;
@@ -77,37 +59,46 @@ export class SchedulingService implements PlanningReader {
   }
 
   createStaff(actor: Actor, input: StaffInput, meta: WriteRequest) {
-    return this.write(actor, 'createStaff', 201, input, meta, async (tenantId, context) => {
-      requireBranchScope(actor, input.branchId);
-      const account = await this.identity.accessContext(input.userId, 'STAFF_LOOKUP', context);
-      const { user } = account;
-      if (
-        user.id !== input.userId ||
-        user.tenantId !== tenantId ||
-        user.branchId !== input.branchId ||
-        !staffAccountRoles.includes(user.role)
-      )
-        notFound();
-      if (!account.isActive) validation('Tài khoản nhân sự chưa hoạt động');
-      await this.activeBranch(tenantId, input.branchId, context);
-      await this.catalog.validateServices(tenantId, input.branchId, input.serviceIds, context);
-      return async (tx) => {
-        const staff = await tx.createStaff(input);
-        await tx.audit({
-          action: 'staff.created',
-          entity: 'staff_profile',
-          entityId: staff.id,
-          requestId: meta.requestId,
-          before: null,
-          after: auditStaff(staff),
-        });
-        return staff;
-      };
-    });
+    return scopedMutation(
+      this.store,
+      actor,
+      'createStaff',
+      201,
+      input,
+      meta,
+      async (tenantId, context) => {
+        requireBranchScope(actor, input.branchId);
+        const account = await this.identity.accessContext(input.userId, 'STAFF_LOOKUP', context);
+        const { user } = account;
+        if (
+          user.id !== input.userId ||
+          user.tenantId !== tenantId ||
+          user.branchId !== input.branchId ||
+          !staffAccountRoles.includes(user.role)
+        )
+          notFound();
+        if (!account.isActive) validation('Tài khoản nhân sự chưa hoạt động');
+        await this.activeBranch(tenantId, input.branchId, context);
+        await this.catalog.validateServices(tenantId, input.branchId, input.serviceIds, context);
+        return async (tx) => {
+          const staff = await tx.createStaff(input);
+          await tx.audit({
+            action: 'staff.created',
+            entity: 'staff_profile',
+            entityId: staff.id,
+            requestId: meta.requestId,
+            before: null,
+            after: auditStaff(staff),
+          });
+          return staff;
+        };
+      },
+    );
   }
 
   updateStaff(actor: Actor, id: string, input: StaffInput, meta: WriteRequest) {
-    return this.write(
+    return scopedMutation(
+      this.store,
       actor,
       'updateStaff',
       200,
@@ -141,19 +132,27 @@ export class SchedulingService implements PlanningReader {
   }
 
   setStaffActive(actor: Actor, id: string, active: boolean, meta: WriteRequest) {
-    return this.write(actor, 'activateStaff', 200, { id, active }, meta, async () => async (tx) => {
-      const before = (await tx.staffById(id, homeBranch(actor), true)) ?? notFound();
-      const staff = await tx.setStaffActive(id, active);
-      await tx.audit({
-        action: active ? 'staff.activated' : 'staff.deactivated',
-        entity: 'staff_profile',
-        entityId: staff.id,
-        requestId: meta.requestId,
-        before: { isActive: before.isActive },
-        after: { isActive: active },
-      });
-      return staff;
-    });
+    return scopedMutation(
+      this.store,
+      actor,
+      'activateStaff',
+      200,
+      { id, active },
+      meta,
+      async () => async (tx) => {
+        const before = (await tx.staffById(id, homeBranch(actor), true)) ?? notFound();
+        const staff = await tx.setStaffActive(id, active);
+        await tx.audit({
+          action: active ? 'staff.activated' : 'staff.deactivated',
+          entity: 'staff_profile',
+          entityId: staff.id,
+          requestId: meta.requestId,
+          before: { isActive: before.isActive },
+          after: { isActive: active },
+        });
+        return staff;
+      },
+    );
   }
 
   async listShifts(actor: Actor, query: DatePage & { branchId?: string }, requestId: string) {
@@ -175,7 +174,8 @@ export class SchedulingService implements PlanningReader {
   }
 
   saveShift(actor: Actor, input: ShiftInput, meta: WriteRequest, id?: string) {
-    return this.write(
+    return scopedMutation(
+      this.store,
       actor,
       id ? 'updateShift' : 'createShift',
       id ? 200 : 201,
@@ -217,7 +217,8 @@ export class SchedulingService implements PlanningReader {
   }
 
   publish(actor: Actor, branchId: string, date: string, meta: WriteRequest) {
-    return this.write(
+    return scopedMutation(
+      this.store,
       actor,
       'publishWorkforceDay',
       201,
@@ -285,37 +286,5 @@ export class SchedulingService implements PlanningReader {
     if (!(await this.catalog.branch(tenantId, branchId, context)).isActive) {
       validation('Chi nhánh đã ngừng hoạt động');
     }
-  }
-
-  private async write<T>(
-    actor: Actor,
-    operation: string,
-    status: Mutation['status'],
-    input: unknown,
-    meta: WriteRequest,
-    prepare: (
-      tenantId: string,
-      context: CallContext,
-    ) => Promise<(tx: SchedulingTransaction) => Promise<T>>,
-  ): Promise<T> {
-    const context = scope(actor, managers);
-    if (actor.tenantStatus === 'SUSPENDED') {
-      fail(403, 'TENANT_SUSPENDED', 'Spa đang tạm ngừng hoạt động');
-    }
-    const request: Mutation = {
-      actorId: actor.id,
-      operation,
-      status,
-      key: meta.key,
-      input: { tenantId: context.tenantId, branchId: actor.branchId, input },
-    };
-    const previous = await this.store.transaction(context, (tx) => tx.replay<T>(request));
-    if (previous) return previous.body;
-    // Resolve remote context before taking local locks; the transaction checks replay again.
-    const action = await prepare(context.tenantId, {
-      requestId: meta.requestId,
-      token: actor.token,
-    });
-    return this.store.transaction(context, (tx) => tx.once(request, () => action(tx)));
   }
 }

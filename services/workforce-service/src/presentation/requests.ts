@@ -147,6 +147,36 @@ export function planningTenant(input: unknown) {
   return uuid(fields(input, ['tenantId']).tenantId, 'tenantId');
 }
 
+export function commissionQuery(input: unknown) {
+  const query = fields(input, ['payPeriod', 'page', 'pageSize']);
+  if (typeof query.payPeriod !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(query.payPeriod)) {
+    return validation('Kỳ hoa hồng phải theo định dạng YYYY-MM');
+  }
+  return { ...page(query), payPeriod: query.payPeriod };
+}
+
+function reason(input: unknown) {
+  const value = typeof input === 'string' ? input.trim() : '';
+  if (!value || [...value].length > 500) return validation('Lý do phải dài từ 1 đến 500 ký tự');
+  return value;
+}
+
+export function adjustInput(input: unknown) {
+  const body = fields(input, ['reduceBy', 'reason']);
+  if (
+    typeof body.reduceBy !== 'number' ||
+    !Number.isSafeInteger(body.reduceBy) ||
+    body.reduceBy < 1
+  ) {
+    return validation('Số tiền điều chỉnh phải là số nguyên dương');
+  }
+  return { reduceBy: body.reduceBy, reason: reason(body.reason) };
+}
+
+export function reversalInput(input: unknown) {
+  return reason(fields(input, ['reason']).reason);
+}
+
 export interface RequestContext {
   headers: Record<string, string | undefined>;
   requestId: string;

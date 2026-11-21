@@ -6,6 +6,7 @@ const test = require('node:test');
 const { DataSource } = require('typeorm');
 const { createWorkforceApp } = require('../dist/presentation/app');
 const { databaseOptions } = require('../dist/infrastructure/database/config');
+const { runCommissionScenarios } = require('./commission-scenarios.cjs');
 
 const identifier = (prefix, index) =>
   `${prefix}000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
@@ -38,6 +39,7 @@ const otherStaff = actor(6, 'STAFF', destination);
 const inactive = actor(7, 'STAFF', home);
 const differentTenant = actor(8, 'STAFF', foreignBranch, foreignTenant);
 const customer = { ...actor(9, 'CUSTOMER', null, null), customerId: identifier('31', 1) };
+const foreignOwner = actor(10, 'TENANT_OWNER', null, foreignTenant);
 const actors = [
   owner,
   manager,
@@ -48,6 +50,7 @@ const actors = [
   inactive,
   differentTenant,
   customer,
+  foreignOwner,
 ];
 const staffBody = (user = staff, branchId = home) => ({
   userId: user.id,
@@ -571,4 +574,20 @@ test('Workforce API over PostgreSQL with contract HTTP doubles for Identity and 
       assert.equal(profileAudits, 2);
     },
   );
+  await runCommissionScenarios(t, {
+    admin,
+    request,
+    error,
+    tenantId,
+    foreignTenant,
+    destination,
+    staffId,
+    staff,
+    otherStaff,
+    owner,
+    manager,
+    receivingManager,
+    receptionist,
+    foreignOwner,
+  });
 });

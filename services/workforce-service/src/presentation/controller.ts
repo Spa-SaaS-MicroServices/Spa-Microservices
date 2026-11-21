@@ -10,15 +10,19 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
+import { CommissionService } from '../application/commission-service';
 import { SchedulingService } from '../application/scheduling-service';
 import { WorkforceAccess } from '../infrastructure/access';
 import {
   activeInput,
+  adjustInput,
+  commissionQuery,
   date,
   dateQuery,
   mutation,
   planningTenant,
   publishInput,
+  reversalInput,
   shiftInput,
   staffInput,
   staffQuery,
@@ -31,6 +35,7 @@ export class WorkforceController {
   constructor(
     private readonly scheduling: SchedulingService,
     private readonly access: WorkforceAccess,
+    private readonly commissions: CommissionService,
   ) {}
 
   @Get('health')
@@ -163,6 +168,57 @@ export class WorkforceController {
       { tenantId: planningTenant(query), branchId: uuid(branchId, 'branchId'), date: date(day) },
       actor,
       request.requestId,
+    );
+  }
+
+  @Get('branches/:branchId/commissions')
+  async branchCommissions(
+    @Req() request: RequestContext,
+    @Param('branchId') id: string,
+    @Query() query: unknown,
+  ) {
+    return this.commissions.listBranch(
+      await this.actor(request),
+      uuid(id, 'branchId'),
+      commissionQuery(query),
+      request.requestId,
+    );
+  }
+
+  @Get('me/commissions')
+  async myCommissions(@Req() request: RequestContext, @Query() query: unknown) {
+    return this.commissions.listMine(await this.actor(request), commissionQuery(query));
+  }
+
+  @Post('branches/:branchId/commissions/:recordId/adjustments')
+  async adjustCommission(
+    @Req() request: RequestContext,
+    @Param('branchId') branchId: string,
+    @Param('recordId') recordId: string,
+    @Body() body: unknown,
+  ) {
+    return this.commissions.adjust(
+      await this.actor(request),
+      uuid(branchId, 'branchId'),
+      uuid(recordId, 'recordId'),
+      adjustInput(body),
+      mutation(request),
+    );
+  }
+
+  @Post('branches/:branchId/commissions/:recordId/reversal')
+  async reverseAdjustment(
+    @Req() request: RequestContext,
+    @Param('branchId') branchId: string,
+    @Param('recordId') recordId: string,
+    @Body() body: unknown,
+  ) {
+    return this.commissions.reverse(
+      await this.actor(request),
+      uuid(branchId, 'branchId'),
+      uuid(recordId, 'recordId'),
+      reversalInput(body),
+      mutation(request),
     );
   }
 

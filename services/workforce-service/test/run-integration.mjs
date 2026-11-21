@@ -2,7 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const container = `spa-workforce-pg-${randomBytes(5).toString('hex')}`;
+const suffix = randomBytes(5).toString('hex');
+const container = `spa-workforce-pg-${suffix}`;
+const redis = `spa-workforce-redis-${suffix}`;
 const name = 'workforce_foundation_test';
 const migrationPassword = randomBytes(24).toString('hex');
 const runtimePassword = randomBytes(24).toString('hex');
@@ -16,7 +18,7 @@ function docker(args) {
   return result.stdout.trim();
 }
 
-let started = false;
+const started = [];
 try {
   docker([
     'run',
@@ -32,7 +34,9 @@ try {
     '127.0.0.1::5432',
     'postgres:16-alpine',
   ]);
-  started = true;
+  started.push(container);
+  docker(['run', '-d', '--rm', '--name', redis, '-p', '127.0.0.1::6379', 'redis:7-alpine']);
+  started.push(redis);
   let ready = false;
   for (let attempt = 0; attempt < 60 && !ready; attempt++) {
     // The TCP listener only starts after the image completes its bootstrap.
@@ -51,8 +55,16 @@ try {
     if (!ready) await new Promise((resolve) => setTimeout(resolve, 500));
   }
   if (!ready) throw new Error('PostgreSQL Workforce chưa sẵn sàng');
+  let redisReady = false;
+  for (let attempt = 0; attempt < 60 && !redisReady; attempt++) {
+    const probe = spawnSync('docker', ['exec', redis, 'redis-cli', 'ping'], { encoding: 'utf8' });
+    redisReady = probe.status === 0 && probe.stdout.trim() === 'PONG';
+    if (!redisReady) await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  if (!redisReady) throw new Error('Redis Workforce chưa sẵn sàng');
 
   const port = docker(['port', container, '5432/tcp']).split('\n')[0].split(':').at(-1);
+  const redisPort = docker(['port', redis, '6379/tcp']).split('\n')[0].split(':').at(-1);
   const env = {
     ...process.env,
     DB_HOST: '127.0.0.1',
@@ -62,6 +74,8 @@ try {
     DB_PASSWORD: runtimePassword,
     DB_MIGRATION_USER: 'postgres',
     DB_MIGRATION_PASSWORD: migrationPassword,
+    REDIS_HOST: '127.0.0.1',
+    REDIS_PORT: redisPort,
     JWT_SECRET: randomBytes(32).toString('hex'),
     INTERNAL_TOKEN: randomBytes(32).toString('hex'),
   };
@@ -79,9 +93,9 @@ try {
   console.error(error.message);
   process.exitCode = 1;
 } finally {
-  if (started) {
+  for (const disposable of started.reverse()) {
     try {
-      docker(['rm', '-f', container]);
+      docker(['rm', '-f', disposable]);
     } catch (error) {
       console.error(error.message);
       process.exitCode = 1;

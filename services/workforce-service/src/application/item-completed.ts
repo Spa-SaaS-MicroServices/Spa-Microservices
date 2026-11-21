@@ -1,6 +1,6 @@
 import { commissionFromSnapshot, isCommissionRate } from '../domain/commission';
 
-const ITEM_COMPLETED = 'appointment.item-completed.v1';
+export const ITEM_COMPLETED = 'appointment.item-completed.v1';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_TIME =
   /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i;
@@ -110,7 +110,13 @@ export function parseItemCompleted(input: unknown) {
   };
 }
 
-type ItemCompletion = ReturnType<typeof parseItemCompleted>;
+export type ItemCompletion = ReturnType<typeof parseItemCompleted>;
+
+export class ItemCompletionScopeError extends Error {
+  constructor() {
+    super('Hồ sơ nhân sự của item không thuộc tenant trong sự kiện');
+  }
+}
 
 export interface ItemCompletionLedger {
   // The adapter records inbox and the optional original commission in one transaction.

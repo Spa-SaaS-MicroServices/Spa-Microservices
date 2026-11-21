@@ -9,12 +9,15 @@ import {
 import { NestFactory } from '@nestjs/core';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
+import { CommissionService } from '../application/commission-service';
 import { SchedulingService } from '../application/scheduling-service';
 import type { CatalogPort, IdentityPort } from '../application/scheduling-ports';
 import { WorkforceError, uuidV4Pattern } from '../domain/scheduling';
 import { WorkforceAccess } from '../infrastructure/access';
 import { databaseOptions } from '../infrastructure/database/config';
+import { PostgresItemCompletionLedger } from '../infrastructure/database/item-completion-ledger';
 import { PostgresSchedulingStore } from '../infrastructure/database/scheduling-store';
+import { startWorkforceWorker } from '../infrastructure/event-worker';
 import { HttpCatalog, HttpIdentity } from '../infrastructure/http/dependencies';
 import { WorkforceController } from './controller';
 import type { RequestContext } from './requests';
@@ -83,10 +86,20 @@ export async function createWorkforceApp(options: WorkforceOptions = {}) {
     catalog: new HttpCatalog(env.CATALOG_URL ?? 'http://catalog-service:3102', token),
   };
   const access = new WorkforceAccess(identity, env.JWT_SECRET ?? '', token);
+  const redis = { host: env.REDIS_HOST ?? '127.0.0.1', port: Number(env.REDIS_PORT ?? 6379) };
+  if (!redis.host.trim() || !Number.isInteger(redis.port) || redis.port < 1 || redis.port > 65535) {
+    throw new Error('Cấu hình Redis Workforce không hợp lệ');
+  }
   const source = await openDatabase(env);
+  const store = new PostgresSchedulingStore(source);
+  let worker: ReturnType<typeof startWorkforceWorker> | undefined;
   const resources = {
     async onApplicationShutdown() {
-      if (source.isInitialized) await source.destroy();
+      try {
+        await worker?.close();
+      } finally {
+        if (source.isInitialized) await source.destroy();
+      }
     },
   };
   try {
@@ -95,8 +108,9 @@ export async function createWorkforceApp(options: WorkforceOptions = {}) {
       providers: [
         {
           provide: SchedulingService,
-          useValue: new SchedulingService(new PostgresSchedulingStore(source), identity, catalog),
+          useValue: new SchedulingService(store, identity, catalog),
         },
+        { provide: CommissionService, useValue: new CommissionService(store, catalog) },
         { provide: WorkforceAccess, useValue: access },
         { provide: 'WORKFORCE_RESOURCES', useValue: resources },
       ],
@@ -119,6 +133,7 @@ export async function createWorkforceApp(options: WorkforceOptions = {}) {
     );
     app.useGlobalFilters(new WorkforceErrors());
     app.enableShutdownHooks();
+    worker = startWorkforceWorker(new PostgresItemCompletionLedger(source), redis);
     return app;
   } catch (error) {
     await resources.onApplicationShutdown();

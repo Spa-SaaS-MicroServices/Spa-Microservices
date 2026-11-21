@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { DataSource, EntityManager } from 'typeorm';
+import type { CommissionStore } from '../../application/commission-service';
 import type {
   AuditEntry,
   DatePage,
   Mutation,
-  Page,
   PageInput,
   SchedulingStore,
   SchedulingTransaction,
@@ -22,6 +22,8 @@ import {
   type Staff,
   type StaffInput,
 } from '../../domain/scheduling';
+import { PostgresCommissionRecords } from './commission-records';
+import { insertAudit, queryPage, scopedTransaction } from './transaction';
 
 type StaffRow = Omit<Staff, 'commissionRate'> & { commissionRate: string | number | null };
 type ShiftRow = Omit<Shift, 'startAt' | 'endAt'> & { startAt: string | Date; endAt: string | Date };
@@ -86,29 +88,32 @@ function requestHash(request: Mutation) {
   return createHash('sha256').update(JSON.stringify(request.input)).digest('hex');
 }
 
-export class PostgresSchedulingStore implements SchedulingStore {
+export class PostgresSchedulingStore implements SchedulingStore, CommissionStore {
   constructor(private readonly source: DataSource) {}
 
-  transaction<T>(scope: Scope, work: (tx: SchedulingTransaction) => Promise<T>): Promise<T> {
-    return this.source.transaction('READ COMMITTED', async (manager) => {
-      await manager.query(
-        `SELECT set_config('app.tenant_id', $1, true), set_config('app.role', $2, true),
-          set_config('app.user_id', $3, true)`,
-        [scope.tenantId, scope.role, scope.userId ?? ''],
-      );
-      return work(new PostgresSchedulingTransaction(manager, scope));
-    });
+  transaction<T>(
+    scope: Scope,
+    work: (tx: PostgresSchedulingTransaction) => Promise<T>,
+  ): Promise<T> {
+    return scopedTransaction(this.source, scope, (db) =>
+      work(new PostgresSchedulingTransaction(db, scope)),
+    );
   }
 }
 
 class PostgresSchedulingTransaction implements SchedulingTransaction {
+  readonly commissions: PostgresCommissionRecords;
+
   constructor(
     private readonly db: EntityManager,
     private readonly scope: Scope,
-  ) {}
+  ) {
+    this.commissions = new PostgresCommissionRecords(db, scope);
+  }
 
   listStaff(home: string | null, activeOnly: boolean, page: PageInput) {
-    return this.page(
+    return queryPage(
+      this.db,
       `SELECT ${staffColumns}, created_at FROM staff_profile WHERE tenant_id = $1
         AND ($2::uuid IS NULL OR branch_id = $2) AND (NOT $3::boolean OR is_active)`,
       [this.scope.tenantId, home, activeOnly],
@@ -176,7 +181,8 @@ class PostgresSchedulingTransaction implements SchedulingTransaction {
   }
 
   listShifts(query: DatePage, branch: string | null, home: string | null, userId: string | null) {
-    return this.page(
+    return queryPage(
+      this.db,
       `SELECT ${shiftColumns}, s.created_at FROM work_shift s
         JOIN staff_profile p ON (p.tenant_id, p.id) = (s.tenant_id, s.staff_id)
         WHERE s.tenant_id = $1 AND s.local_date BETWEEN $2 AND $3
@@ -315,7 +321,8 @@ class PostgresSchedulingTransaction implements SchedulingTransaction {
   }
 
   listPlanning(branchId: string, query: DatePage) {
-    return this.page(
+    return queryPage(
+      this.db,
       `SELECT ${planningColumns}, created_at FROM workforce_planning_day WHERE tenant_id = $1
         AND branch_id = $2 AND local_date BETWEEN $3 AND $4`,
       [this.scope.tenantId, branchId, query.from, query.to],
@@ -367,44 +374,8 @@ class PostgresSchedulingTransaction implements SchedulingTransaction {
     return result;
   }
 
-  async audit(entry: AuditEntry) {
-    await this.db.query(
-      `INSERT INTO audit_log (tenant_id, actor_id, action, entity_type, entity_id, request_id, before_data, after_data)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [
-        this.scope.tenantId,
-        this.scope.userId,
-        entry.action,
-        entry.entity,
-        entry.entityId,
-        entry.requestId,
-        entry.before === null ? null : JSON.stringify(entry.before),
-        JSON.stringify(entry.after),
-      ],
-    );
-  }
-
-  private async page<R, T>(
-    // query is a static fragment from this repository. Filters and window bounds are parameters.
-    query: string,
-    params: unknown[],
-    input: PageInput,
-    map: (row: R) => T,
-  ): Promise<Page<T>> {
-    const [row]: { items: R[]; total: number }[] = await this.db.query(
-      `WITH matching AS (${query})
-       SELECT (SELECT count(*)::integer FROM matching) AS total,
-         COALESCE((SELECT jsonb_agg(paged ORDER BY paged.created_at, paged.id)
-           FROM (SELECT * FROM matching ORDER BY created_at, id
-             LIMIT $${params.length + 1} OFFSET $${params.length + 2}) paged), '[]') AS items`,
-      [...params, input.pageSize, (input.page - 1) * input.pageSize],
-    );
-    return {
-      page: input.page,
-      pageSize: input.pageSize,
-      total: row.total,
-      items: row.items.map(map),
-    };
+  audit(entry: AuditEntry) {
+    return insertAudit(this.db, this.scope, entry);
   }
 }
 

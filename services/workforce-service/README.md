@@ -1,6 +1,6 @@
 # Workforce
 
-[#15](https://github.com/Spa-SaaS-MicroServices/Spa-Microservices/issues/15) chuẩn bị schema, CLI, fixture UI và consumer mẫu với baseline 1.0.1. [#16](https://github.com/Spa-SaaS-MicroServices/Spa-Microservices/issues/16) triển khai API nhân sự, ca làm, điều động và công bố lịch. Worker BullMQ và API hoa hồng thuộc [#17](https://github.com/Spa-SaaS-MicroServices/Spa-Microservices/issues/17).
+[#15](https://github.com/Spa-SaaS-MicroServices/Spa-Microservices/issues/15) chuẩn bị schema, CLI, fixture UI và consumer mẫu với baseline 1.0.1. [#16](https://github.com/Spa-SaaS-MicroServices/Spa-Microservices/issues/16) triển khai API nhân sự, ca làm, điều động và công bố lịch. [#17](https://github.com/Spa-SaaS-MicroServices/Spa-Microservices/issues/17) bổ sung worker BullMQ và API hoa hồng.
 
 ## API nhân sự và ca làm
 
@@ -13,6 +13,25 @@
 
 Sửa ca khóa ID ca trước, rồi khóa tenant-ngày cũ và mới theo thứ tự. Tạo ca và công bố cũng dùng khóa tenant-ngày. Mọi thao tác ghi ca kiểm tra cả chi nhánh đã công bố lẫn snapshot chi nhánh khác chứa cùng KTV trong ngày. Ngày bị khóa trả `409 PLANNING_DAY_PUBLISHED`. Kết quả idempotency, thay đổi nghiệp vụ và audit được ghi cùng transaction. Kết quả cũ dùng lại trong 24 giờ. Các request trùng key đang giữ khóa trả `409 REQUEST_IN_PROGRESS`.
 
+## Hoa hồng
+
+Worker đọc `appointment.item-completed.v1` từ queue `spa.workforce.events.v1`. Inbox và dòng hoa hồng gốc cùng transaction. Inbox chống trùng cả event ID lẫn item ID, kể cả khi rate KTV là 0 và item chỉ ghi inbox. Rate KTV được ưu tiên kể cả 0. Khi rate KTV là null, dùng rate dịch vụ. Số tiền lấy từ snapshot và làm tròn VNĐ. Kỳ hoa hồng lấy từ `completedAt` theo giờ Việt Nam.
+
+| API                                                            | Quyền và hành vi                                                                                                                   |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /branches/{branchId}/commissions?payPeriod=YYYY-MM`       | TO xem trong tenant, BM xem chi nhánh ghi nhận hoa hồng.                                                                           |
+| `GET /me/commissions?payPeriod=YYYY-MM`                        | KTV xem bản ghi của chính mình ở cả chi nhánh gốc và chi nhánh được điều động.                                                     |
+| `POST /branches/{branchId}/commissions/{recordId}/adjustments` | TO hoặc BM đúng chi nhánh ghi dòng giảm. Khóa theo ID dòng gốc rồi kiểm số dư, vượt số dư trả `409 COMMISSION_ADJUSTMENT_EXCEEDS`. |
+| `POST /branches/{branchId}/commissions/{recordId}/reversal`    | Hoàn điều chỉnh bằng một dòng bù dương. Hoàn thêm lần nữa trả `409 COMMISSION_ADJUSTMENT_ALREADY_REVERSED`.                        |
+
+Hai thao tác điều chỉnh và hoàn điều chỉnh dùng chung khóa giao dịch theo dòng gốc. Dòng gốc và lịch sử chỉ ghi thêm. Audit ghi người thao tác, lý do và thời điểm. Mọi thao tác HTTP ghi sử dụng `Idempotency-Key`.
+
+Payload sai schema hoặc KTV sai tenant được đưa vào dead letter và job ở trạng thái failed. Lỗi xử lý được retry tối đa 5 lần. Với schema lạ, dead letter chỉ lưu metadata để tránh giữ trường ngoài contract. Người vận hành được chỉ định có thể replay từ envelope gốc đã xác minh, giữ nguyên event ID và ghi audit người chạy.
+
+```powershell
+pnpm --filter @spa/workforce-service events:replay --file original-event.json --actor-id <uuid> --reason "<lý do>"
+```
+
 ## Migration DB2
 
 `1795233616353-InitialWorkforce` tạo bốn bảng nghiệp vụ theo [mô hình Workforce](../../docs/02-architecture.md#workforce-service) cùng inbox, dead letter, idempotency và audit. Tài khoản Identity, chi nhánh và dịch vụ Catalog dùng ID ngoại bộ. `staff_profile.id` khác `user_id`. Ca tham chiếu staff cùng tenant, nằm trong cùng ngày Việt Nam và có EXCLUDE theo tenant + staff + khoảng `[start,end)` trên mọi chi nhánh.
@@ -21,7 +40,9 @@ Snapshot được lưu một lần theo tenant, chi nhánh và ngày. DB kiểm 
 
 `1795236294859-WorkforceIdempotencyExpiry` là DB2 vì thay đổi grant. Migration cấp quyền UPDATE hai cột `request_hash`, `expires_at` để tái sử dụng key đã hết hạn dưới actor RLS. Schema cột, dữ liệu và contract giữ nguyên. Sau khi dừng phiên bản #16, down migration này chỉ thu hồi hai quyền đã thêm. Initial migration #15 vẫn chỉ down được khi bảng trống.
 
-Ghi chú cho Member-1 khi đồng bộ mô hình Workforce. Bổ sung grant idempotency và cách khóa tenant-ngày của use case tạo/sửa ca và publish. Không cần đổi version OpenAPI hoặc event.
+`1795237295486-WorkforceCompletionInbox` là DB2 vì thêm khóa duy nhất theo item và FK cùng tenant tới hồ sơ KTV. Hai cột mới nullable để giữ các bản ghi inbox cũ. Migration giữ nguyên dữ liệu cũ và version contract. Down chỉ chạy trước khi worker ghi item vào hai cột mới. Khi đã có dữ liệu, dùng forward-fix hoặc restore đã review để giữ khả năng chống ghi hoa hồng lặp.
+
+Ghi chú cho Member-1 khi đồng bộ mô hình Workforce. Bổ sung grant idempotency, hai cột inbox cùng constraint, cách khóa tenant-ngày khi tạo/sửa ca và publish, cùng khóa theo dòng hoa hồng gốc khi điều chỉnh. Version OpenAPI và event giữ nguyên.
 
 ## Chạy từ workspace
 
@@ -36,11 +57,11 @@ pnpm --filter @spa/workforce-service db:show
 
 `db:sql` xem SQL offline. `db:migrate` dùng TypeORM để quản lý history và chạy transaction mode `each`. Kiểm tra khả năng rollback của từng migration theo [ADR13](../../CONTRIBUTING.md#thay-đổi-database-khi-triển-khai).
 
-Runtime đọc `JWT_SECRET`, `INTERNAL_TOKEN`, `DB_*`, `IDENTITY_URL` và `CATALOG_URL`. URL mặc định trong Docker lần lượt là `http://identity-service:3101` và `http://catalog-service:3102`. Khi chạy bằng host, đặt URL theo địa chỉ adapter thực tế. Workforce yêu cầu JWT có issuer `spa-identity` và audience `spa-api` theo ADR09. Tại mốc #16, Identity trên `develop` chưa phát hai claim này. Member-1 cần đồng bộ token trước nghiệm thu API thật ở #20. Suite #16 dùng JWT mẫu đúng spec và HTTP doubles cho Identity/Catalog.
+Runtime đọc `JWT_SECRET`, `INTERNAL_TOKEN`, `DB_*`, `REDIS_HOST`, `REDIS_PORT`, `IDENTITY_URL` và `CATALOG_URL`. URL mặc định trong Docker lần lượt là `http://identity-service:3101` và `http://catalog-service:3102`. Khi chạy bằng host, đặt URL theo địa chỉ adapter thực tế. Workforce yêu cầu JWT có issuer `spa-identity` và audience `spa-api` theo ADR09. Identity tại commit gốc `d1f7798` chưa phát hai claim này. Member-1 cần đồng bộ token trước nghiệm thu API thật ở #20. Suite dùng JWT mẫu đúng spec và HTTP doubles cho Identity/Catalog.
 
 ## Fixture và kiểm thử
 
-- [Event mẫu](test/fixtures/item-completed.json) ghi nhận item DONE giá 500.000 ₫, rate KTV 10% và kỳ Việt Nam `2026-12`. Consumer mẫu nhận dữ liệu qua port ledger. Adapter #17 sẽ ghi inbox và dòng hoa hồng, nếu có, cùng transaction.
+- [Event mẫu](test/fixtures/item-completed.json) ghi nhận item DONE giá 500.000 ₫, rate KTV 10% và kỳ Việt Nam `2026-12`.
 - [Mock dữ liệu UI](../../apps/web-admin/src/features/workforce/mock-data.ts) có hồ sơ KTV, ca điều động, ngày đã publish, hoa hồng và lỗi trùng ca. Các DTO dùng kiểu sinh từ OpenAPI.
 - `pnpm --filter @spa/workforce-service test` kiểm cấu hình và consumer với fake ledger, không cần Booking, PostgreSQL hay Redis.
-- `pnpm --filter @spa/workforce-service test:integration` khởi tạo PostgreSQL 16 dùng một lần. Suite kiểm fresh migration, upgrade có fixture, quyền runtime/RLS, JWT/live context, hồ sơ seeded, ca chồng liên chi nhánh, quyền BM chi nhánh gốc, race ghi ca với publish, snapshot bất biến và replay/expiry idempotency. Fixture chỉ ghi vào DB kiểm thử.
+- `pnpm --filter @spa/workforce-service test:integration` khởi tạo PostgreSQL 16 và Redis 7 dùng một lần. Suite kiểm migration, JWT/scope, race ca và publish, worker nhận event/replay, rate 0, cách ly tenant, race điều chỉnh/hoàn điều chỉnh và audit replay CLI. Đây là phần kiểm thử DB/worker cho #19. UI và tích hợp Booking thật thuộc #18 và #20.

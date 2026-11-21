@@ -86,14 +86,22 @@ export interface Mutation {
 
 export interface AuditEntry {
   action: string;
-  entity: 'staff_profile' | 'work_shift' | 'workforce_planning_day';
+  entity:
+    'staff_profile' | 'work_shift' | 'workforce_planning_day' | 'commission_record' | 'inbox_event';
   entityId: string;
   requestId: string;
   before: unknown;
   after: unknown;
+  reason?: string;
 }
 
-export interface SchedulingTransaction {
+export interface MutationTransaction {
+  replay<T>(request: Mutation): Promise<{ body: T } | null>;
+  once<T>(request: Mutation, action: () => Promise<T>): Promise<T>;
+  audit(entry: AuditEntry): Promise<void>;
+}
+
+export interface SchedulingTransaction extends MutationTransaction {
   listStaff(homeBranch: string | null, activeOnly: boolean, page: PageInput): Promise<Page<Staff>>;
   staffById(id: string, homeBranch: string | null, lock?: boolean): Promise<Staff | null>;
   createStaff(input: StaffInput): Promise<Staff>;
@@ -114,14 +122,13 @@ export interface SchedulingTransaction {
   planningStaff(date: string, branchId: string): Promise<PlanningStaff[]>;
   publish(snapshot: Planning): Promise<PublishedDay & { id: string }>;
   listPlanning(branchId: string, query: DatePage): Promise<Page<PublishedDay>>;
-  replay<T>(request: Mutation): Promise<{ body: T } | null>;
-  once<T>(request: Mutation, action: () => Promise<T>): Promise<T>;
-  audit(entry: AuditEntry): Promise<void>;
 }
 
-export interface SchedulingStore {
-  transaction<T>(scope: Scope, work: (tx: SchedulingTransaction) => Promise<T>): Promise<T>;
+export interface ScopedStore<Transaction extends MutationTransaction> {
+  transaction<T>(scope: Scope, work: (tx: Transaction) => Promise<T>): Promise<T>;
 }
+
+export type SchedulingStore = ScopedStore<SchedulingTransaction>;
 
 export interface PlanningReader {
   readPlanning(key: PlanningKey, actor: Actor | null, requestId: string): Promise<Planning>;
