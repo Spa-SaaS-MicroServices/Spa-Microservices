@@ -1,20 +1,19 @@
-import 'reflect-metadata';
-import { Controller, Get, Module } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { createCatalogApp } from './presentation/app';
 
-// Infrastructure scaffold only. Business endpoints are specified in docs/contracts.
-@Controller('health')
-class HealthController {
-  @Get()
-  health() {
-    return { status: 'ok', service: 'catalog-service', mode: 'scaffold' };
+const DEFAULT_PORT = 3102;
+
+async function bootstrap() {
+  const app = await createCatalogApp();
+  try {
+    await app.listen(Number(process.env.PORT ?? DEFAULT_PORT), '0.0.0.0');
+  } catch (error) {
+    await app.close();
+    throw error;
   }
 }
-@Module({ controllers: [HealthController] })
-class AppModule {}
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.enableShutdownHooks();
-  await app.listen(Number(process.env.PORT ?? 3102), '0.0.0.0');
-}
-void bootstrap();
+void bootstrap().catch(() => {
+  console.error(
+    'Không thể khởi động catalog; kiểm tra cấu hình, migration, PostgreSQL và IDENTITY_URL',
+  );
+  process.exitCode = 1;
+});

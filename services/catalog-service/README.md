@@ -1,6 +1,6 @@
 # Catalog — nền tảng Sprint 1 (T-M2-D1, issue #8)
 
-Phạm vi P0: FR-BRANCH-01/03, FR-RES-01/02/06, FR-SVC-01 (+ đọc công khai FR-SVC-04/05 và planning snapshot cho FR-BOOK-02). Không có API P1 (giá theo chi nhánh/tương lai, bản đồ, upload Cloudinary). Runtime hiện vẫn chỉ `/health` ở chế độ scaffold; API nghiệp vụ được làm ở issue #9/#10.
+Phạm vi P0: FR-BRANCH-01/03, FR-RES-01/02/06, FR-SVC-01 (+ đọc công khai FR-SVC-04/05 và planning snapshot cho FR-BOOK-02). Không có API P1 (giá theo chi nhánh/tương lai, bản đồ, upload Cloudinary). Runtime chạy chế độ business từ issue #9: API master catalog (bên dưới). Publish/public/internal thuộc issue #10.
 
 ## Lớp mã
 
@@ -26,6 +26,10 @@ Mọi bảng tenant: `tenant_id NOT NULL`, ENABLE + FORCE RLS, policy `tenant_id
 
 Recovery: `down()` chỉ chạy khi mọi bảng còn rỗng (lossless trước khi có dữ liệu); có dữ liệu thì fail rõ, dùng forward-fix/restore theo ADR13.
 
+## API master catalog (issue #9, T-M2-D2)
+
+`/branches`, `/service-categories`, `/resource-types`, `/services`, `/services/{id}/resource-requirements`, `/resources` (+ `/active`, `/status`) đúng OpenAPI catalog. Mỗi request protected: verify JWT HS256 (`JWT_SECRET`) rồi đối chiếu live `identity /internal/access-context/{sub}?purpose=AUTHORIZATION` (`IDENTITY_URL`, `INTERNAL_TOKEN`, timeout 3s, không cache quyền). RBAC: TO CRUD master tenant; BM sửa branch mình, CRUD resource branch mình, đặt requirements, xem master; RC xem dịch vụ và tài nguyên branch mình; ngoài scope → 404, vai trò khác → 403. Tenant SUSPENDED: đọc được, ghi → 403 `TENANT_SUSPENDED`. Mọi mutation bắt buộc `Idempotency-Key` (8..128, unique actor+operation+key, 24h, cùng transaction) và ghi `audit_log`. Đổi `basePrice` đóng kỳ giá cũ và mở kỳ mới tại thời điểm sửa; snapshot đã publish không đổi. Startup kiểm runtime role không superuser/bypass RLS và không còn migration pending (API không tự migrate).
+
 ## Lệnh
 
 Từ root, sau khi đặt biến môi trường cho terminal hiện tại (DB_HOST=localhost, DB_PORT=55432, DB_NAME=catalog_db, DB_USER=catalog_app, DB_PASSWORD theo docs/04; DB_MIGRATION_USER/DB_MIGRATION_PASSWORD riêng, không commit/không in ra log):
@@ -43,4 +47,4 @@ Seed (idempotent, chỉ INSERT … ON CONFLICT DO NOTHING) theo fixture docs/04:
 ## Kiểm chứng
 
 - `pnpm --filter @spa/catalog-service test` — unit domain (giờ/nghỉ/giá/requirements/snapshot) và cấu hình DB.
-- `pnpm --filter @spa/catalog-service test:integration` — cần Docker; tạo PostgreSQL 16 dùng bỏ được, mô phỏng init role `catalog_app` NOBYPASSRLS, chạy CLI migrate→revert→migrate, seed hai lần, kiểm RLS bằng runtime role, FK chéo tenant, EXCLUDE giá, append-only grants và down bị chặn khi có dữ liệu; tự xóa container.
+- `pnpm --filter @spa/catalog-service test:integration` — cần Docker; chạy `integration.test.cjs` (schema) rồi `http.test.cjs` (HTTP thật với identity giả, JWT ký thật: RBAC/scope, idempotency, validation, lịch sử giá, requirements, suspended, audit); tạo PostgreSQL 16 dùng bỏ được, mô phỏng init role `catalog_app` NOBYPASSRLS, chạy CLI migrate→revert→migrate, seed hai lần, kiểm RLS bằng runtime role, FK chéo tenant, EXCLUDE giá, append-only grants và down bị chặn khi có dữ liệu; tự xóa container.
