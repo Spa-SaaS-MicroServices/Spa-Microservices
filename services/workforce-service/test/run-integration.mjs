@@ -53,22 +53,28 @@ try {
   if (!ready) throw new Error('PostgreSQL Workforce chưa sẵn sàng');
 
   const port = docker(['port', container, '5432/tcp']).split('\n')[0].split(':').at(-1);
-  const file = fileURLToPath(new URL('./migration-integration.test.cjs', import.meta.url));
-  const result = spawnSync(process.execPath, ['--test', file], {
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      DB_HOST: '127.0.0.1',
-      DB_PORT: port,
-      DB_NAME: name,
-      DB_USER: 'workforce_app',
-      DB_PASSWORD: runtimePassword,
-      DB_MIGRATION_USER: 'postgres',
-      DB_MIGRATION_PASSWORD: migrationPassword,
-    },
-  });
-  if (result.error) throw result.error;
-  process.exitCode = result.status ?? 1;
+  const env = {
+    ...process.env,
+    DB_HOST: '127.0.0.1',
+    DB_PORT: port,
+    DB_NAME: name,
+    DB_USER: 'workforce_app',
+    DB_PASSWORD: runtimePassword,
+    DB_MIGRATION_USER: 'postgres',
+    DB_MIGRATION_PASSWORD: migrationPassword,
+    JWT_SECRET: randomBytes(32).toString('hex'),
+    INTERNAL_TOKEN: randomBytes(32).toString('hex'),
+  };
+  // Exercise the migration sequence before the API writes to the disposable DB.
+  for (const test of ['migration-integration.test.cjs', 'scheduling-integration.test.cjs']) {
+    const file = fileURLToPath(new URL(test, import.meta.url));
+    const result = spawnSync(process.execPath, ['--test', file], { stdio: 'inherit', env });
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      process.exitCode = result.status ?? 1;
+      break;
+    }
+  }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

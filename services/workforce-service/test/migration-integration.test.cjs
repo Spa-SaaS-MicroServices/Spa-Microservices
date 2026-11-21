@@ -58,16 +58,17 @@ test('PostgreSQL 16 applies the schema and enforces the Workforce day-one invari
   await admin.query('GRANT CONNECT ON DATABASE workforce_foundation_test TO workforce_app');
 
   await t.test('fresh apply, empty rollback, then reapply with no pending migration', async () => {
-    assert.equal((await admin.runMigrations()).length, 1);
+    assert.equal((await admin.runMigrations()).length, 2);
     await admin.undoLastMigration();
-    assert.equal((await admin.runMigrations()).length, 1);
+    await admin.undoLastMigration();
+    assert.equal((await admin.runMigrations()).length, 2);
     assert.deepEqual(await admin.runMigrations(), []);
     await runtime.initialize();
     const [role] = await runtime.query(
       'SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user',
     );
     assert.deepEqual(role, { rolsuper: false, rolbypassrls: false });
-    assert.equal((await runtime.query('SELECT * FROM typeorm_migrations')).length, 1);
+    assert.equal((await runtime.query('SELECT * FROM typeorm_migrations')).length, 2);
   });
 
   const insertProfile = (tx, tenant, staff, user) =>
@@ -209,7 +210,20 @@ test('PostgreSQL 16 applies the schema and enforces the Workforce day-one invari
       asActor(runtime, tenantA, (tx) => tx.query('DELETE FROM commission_record')),
       hasCode('42501'),
     );
+    await admin.undoLastMigration();
     await assert.rejects(admin.undoLastMigration(), /đã có dữ liệu/);
     assert.equal((await runtime.query('SELECT * FROM typeorm_migrations')).length, 1);
+    const applied = await admin.runMigrations();
+    assert.deepEqual(
+      applied.map((migration) => migration.name),
+      ['WorkforceIdempotencyExpiry1795236294859'],
+    );
+    const [original] = await asActor(
+      runtime,
+      tenantA,
+      (tx) => tx.query('SELECT amount FROM commission_record'),
+      'STAFF',
+    );
+    assert.equal(original.amount, '50000.00');
   });
 });
