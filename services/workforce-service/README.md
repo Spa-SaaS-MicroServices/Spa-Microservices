@@ -95,4 +95,6 @@ node services/workforce-service/test/booking-smoke.mjs
 
 Smoke tạo hồ sơ và ca từ tài khoản seed, kiểm Booking trả 409 khi thiếu snapshot Workforce, rồi tìm được slot sau công bố. Sửa tỷ lệ hồ sơ từ 10% lên 20% sau công bố. Lễ tân đặt lịch và check-in, KTV hoàn tất item qua API cá nhân. Worker ghi đúng một dòng hoa hồng 50.000 ₫ theo snapshot 10%, kỳ tính theo `completedAt` tại Việt Nam. Phát lại envelope Booking với job ID khác và chờ worker xử lý, dòng gốc giữ nguyên. Gateway trả 404 cho route snapshot nội bộ.
 
-Kết quả trên stack cô lập dùng Workforce và Booking từ `develop` sau PR #62, Catalog từ PR #58 tại `b98a2da` và Identity thật. Token đăng nhập gốc bị Workforce trả 401 do thiếu `iss`/`aud`. Smoke pass khi dùng token fixture bổ sung đúng hai claim ADR09 của stack thử nghiệm. Nghiệm thu #20 trên `develop` cần chạy lại bằng token Identity nguyên bản sau khi Catalog và phần phát JWT ADR09 được tích hợp.
+Stack cô lập dùng Workforce và Booking từ `develop` sau PR #62, Catalog từ PR #58 tại `b98a2da` và Identity thật. Identity hiện trên `develop` phát token thiếu `iss` và `aud`, nên Workforce trả 401. Lần kiểm tra bản sửa ADR09 chỉ thêm `issuer: 'spa-identity'` và `audience: 'spa-api'` vào `JwtTokens.sign` trong image Docker tạm. Token login gọi được Workforce với HTTP 200, và smoke pass cả ba tiêu chí bằng token do Identity phát qua refresh.
+
+Sau khi owner tích hợp chuỗi Catalog #46 → #57 → #58 và thay đổi phát JWT vào `develop`, chạy lại smoke trên stack dựng từ `develop` để nghiệm thu #20.
