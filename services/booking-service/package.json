@@ -6,7 +6,13 @@
     "dev": "tsc --watch",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm build && node --test test/domain.test.cjs test/database-config.test.cjs test/mock-dependencies.test.cjs test/dtos.test.cjs test/access-http.test.cjs test/booking-units.test.cjs test/customer-search.test.cjs test/lifecycle-http.test.cjs test/outbox.test.cjs",
+    "test:integration": "pnpm build && node test/run-integration.mjs",
+    "db:sql": "pnpm build && node dist/infrastructure/database/migration-sql.js",
+    "db:show": "pnpm build && typeorm migration:show -d dist/infrastructure/database/data-source.js",
+    "db:migrate": "pnpm build && typeorm migration:run -d dist/infrastructure/database/data-source.js --transaction each",
+    "db:revert": "pnpm build && typeorm migration:revert -d dist/infrastructure/database/data-source.js --transaction each"
   },
   "dependencies": {
     "@nestjs/common": "11.2.3",

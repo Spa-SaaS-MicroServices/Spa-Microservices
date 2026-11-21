@@ -1,20 +1,14 @@
-import 'reflect-metadata';
-import { Controller, Get, Module } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { createNotificationApp } from './presentation/app';
 
-// Infrastructure scaffold only. Business endpoints are specified in docs/contracts.
-@Controller('health')
-class HealthController {
-  @Get()
-  health() {
-    return { status: 'ok', service: 'notification-service', mode: 'scaffold' };
-  }
-}
-@Module({ controllers: [HealthController] })
-class AppModule {}
+const DEFAULT_PORT = 3106;
+
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.enableShutdownHooks();
-  await app.listen(Number(process.env.PORT ?? 3106), '0.0.0.0');
+  const app = await createNotificationApp();
+  await app.listen(Number(process.env.PORT ?? DEFAULT_PORT), '0.0.0.0');
 }
-void bootstrap();
+void bootstrap().catch(() => {
+  console.error(
+    'Không thể khởi động notification; kiểm tra cấu hình mail, migration, PostgreSQL, Redis và identity',
+  );
+  process.exitCode = 1;
+});

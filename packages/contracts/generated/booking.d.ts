@@ -247,7 +247,7 @@ export interface paths {
         put?: never;
         /**
          * Lễ tân đặt hộ
-         * @description Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
+         * @description BR10: CONFIRMED ngay, cùng transaction ghi lịch/items/occupancy/history/outbox. customerId lấy từ tra cứu khách hoặc walk-in; customerPhone là SĐT chính xác của chính hồ sơ đó (ADR14). Có customerPhone: booking xác minh qua identity getCustomer với tenant/branch của JWT + SĐT, lấy fullName/phone từ identity; email chỉ lấy từ snapshot lịch cũ của khách tại branch, không có thì null. Không gửi customerPhone: chỉ dùng snapshot lịch cũ của khách tại branch. Không xác minh được hồ sơ trong scope → 404 NOT_FOUND, không tìm gần đúng hay gộp hồ sơ.
          */
         post: operations["frontDeskBooking"];
         delete?: never;
@@ -661,6 +661,11 @@ export interface components {
              * @example 10000000-0000-4000-8000-000000000001
              */
             customerId: string;
+            /**
+             * @description SĐT chính xác của hồ sơ đã chọn (Customer.phone từ tra cứu hoặc walk-in, đã chuẩn hóa). Bắt buộc khi khách chưa có lịch tại chi nhánh; booking dùng để xác minh với identity.
+             * @example 0901234567
+             */
+            customerPhone?: string;
             /**
              * Format: date
              * @example 2026-11-16
@@ -2906,6 +2911,7 @@ export interface operations {
                 /**
                  * @example {
                  *       "customerId": "30000000-0000-4000-8000-000000000001",
+                 *       "customerPhone": "0901234567",
                  *       "date": "2026-11-16",
                  *       "startAt": "2026-11-16T02:00:00Z",
                  *       "items": [

@@ -1,0 +1,84 @@
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const container = `spa-workforce-pg-${randomBytes(5).toString('hex')}`;
+const name = 'workforce_foundation_test';
+const migrationPassword = randomBytes(24).toString('hex');
+const runtimePassword = randomBytes(24).toString('hex');
+
+function docker(args) {
+  const result = spawnSync('docker', args, {
+    encoding: 'utf8',
+    env: { ...process.env, POSTGRES_PASSWORD: migrationPassword },
+  });
+  if (result.status !== 0) throw new Error(result.error?.message || result.stderr.trim());
+  return result.stdout.trim();
+}
+
+let started = false;
+try {
+  docker([
+    'run',
+    '-d',
+    '--rm',
+    '--name',
+    container,
+    '-e',
+    'POSTGRES_PASSWORD',
+    '-e',
+    `POSTGRES_DB=${name}`,
+    '-p',
+    '127.0.0.1::5432',
+    'postgres:16-alpine',
+  ]);
+  started = true;
+  let ready = false;
+  for (let attempt = 0; attempt < 60 && !ready; attempt++) {
+    // The TCP listener only starts after the image completes its bootstrap.
+    ready =
+      spawnSync('docker', [
+        'exec',
+        container,
+        'pg_isready',
+        '-h',
+        '127.0.0.1',
+        '-U',
+        'postgres',
+        '-d',
+        name,
+      ]).status === 0;
+    if (!ready) await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  if (!ready) throw new Error('PostgreSQL Workforce chưa sẵn sàng');
+
+  const port = docker(['port', container, '5432/tcp']).split('\n')[0].split(':').at(-1);
+  const file = fileURLToPath(new URL('./migration-integration.test.cjs', import.meta.url));
+  const result = spawnSync(process.execPath, ['--test', file], {
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      DB_HOST: '127.0.0.1',
+      DB_PORT: port,
+      DB_NAME: name,
+      DB_USER: 'workforce_app',
+      DB_PASSWORD: runtimePassword,
+      DB_MIGRATION_USER: 'postgres',
+      DB_MIGRATION_PASSWORD: migrationPassword,
+    },
+  });
+  if (result.error) throw result.error;
+  process.exitCode = result.status ?? 1;
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+} finally {
+  if (started) {
+    try {
+      docker(['rm', '-f', container]);
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
+    }
+  }
+}

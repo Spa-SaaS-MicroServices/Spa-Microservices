@@ -1,20 +1,19 @@
-import 'reflect-metadata';
-import { Controller, Get, Module } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { createBookingApp } from './presentation/app';
 
-// Infrastructure scaffold only. Business endpoints are specified in docs/contracts.
-@Controller('health')
-class HealthController {
-  @Get()
-  health() {
-    return { status: 'ok', service: 'booking-service', mode: 'scaffold' };
+const DEFAULT_PORT = 3104;
+
+async function bootstrap() {
+  const app = await createBookingApp();
+  try {
+    await app.listen(Number(process.env.PORT ?? DEFAULT_PORT), '0.0.0.0');
+  } catch (error) {
+    await app.close();
+    throw error;
   }
 }
-@Module({ controllers: [HealthController] })
-class AppModule {}
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.enableShutdownHooks();
-  await app.listen(Number(process.env.PORT ?? 3104), '0.0.0.0');
-}
-void bootstrap();
+void bootstrap().catch(() => {
+  console.error(
+    'Không thể khởi động booking; kiểm tra cấu hình, migration, PostgreSQL và URL identity/catalog/workforce',
+  );
+  process.exitCode = 1;
+});
