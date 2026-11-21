@@ -55,8 +55,8 @@ export class CatalogController {
   // ---------- branches ----------
   @Get('branches')
   async listBranches(@Req() req: Request, @Query() query: Query) {
-    const filter = listFilter(query);
-    return this.catalog.listBranches(await this.actor(req), filter);
+    const actor = await this.actor(req);
+    return this.catalog.listBranches(actor, listFilter(query));
   }
   @Post('branches')
   async createBranch(
@@ -101,8 +101,8 @@ export class CatalogController {
 
   // ---------- service-categories / resource-types ----------
   private async listNamed(kind: NamedKind, req: Request, query: Query) {
-    const filter = listFilter(query);
-    return this.catalog.listNamed(await this.actor(req), kind, filter);
+    const actor = await this.actor(req);
+    return this.catalog.listNamed(actor, kind, listFilter(query));
   }
   private async createNamed(
     kind: NamedKind,
@@ -221,8 +221,8 @@ export class CatalogController {
   // ---------- services ----------
   @Get('services')
   async listServices(@Req() req: Request, @Query() query: Query) {
-    const filter = listFilter(query);
-    return this.catalog.listServices(await this.actor(req), filter);
+    const actor = await this.actor(req);
+    return this.catalog.listServices(actor, listFilter(query));
   }
   @Post('services')
   async createService(
@@ -294,8 +294,8 @@ export class CatalogController {
   // ---------- resources ----------
   @Get('resources')
   async listResources(@Req() req: Request, @Query() query: Query) {
-    const filter = listFilter(query);
-    return this.catalog.listResources(await this.actor(req), filter);
+    const actor = await this.actor(req);
+    return this.catalog.listResources(actor, listFilter(query));
   }
   @Post('resources')
   async createResource(

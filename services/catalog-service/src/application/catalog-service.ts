@@ -35,8 +35,22 @@ const TO_BM_RC: Role[] = ['TENANT_OWNER', 'BRANCH_MANAGER', 'RECEPTIONIST'];
 const BRANCH_SCOPED: Role[] = ['BRANCH_MANAGER', 'RECEPTIONIST'];
 
 const notFound = (what: string): never => fail(404, 'NOT_FOUND', `Không tìm thấy ${what}`);
+const UUID_IN_PATH = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+/** JSON with object keys sorted recursively so equal requests hash equally. */
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, canonical((value as Record<string, unknown>)[key])]),
+    );
+  return value;
+}
 export const requestHash = (value: unknown) =>
-  createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  createHash('sha256')
+    .update(JSON.stringify(canonical(value)))
+    .digest('hex');
 
 /**
  * Master catalog use cases (T-M2-D2). RBAC theo baseline mục5: TO CRUD master của tenant;
@@ -78,7 +92,14 @@ export class CatalogService {
   ): Promise<Outcome<T>> {
     return this.deps.store.run({ tenantId: actor.tenantId, userId: actor.id }, (tx) =>
       tx.idempotent(
-        { actorId: actor.id, operation, key: meta.idempotencyKey, hash: requestHash(payload) },
+        {
+          actorId: actor.id,
+          // Operation = route template; target ids go into the hash so reusing one key on
+          // another resource is a 409 conflict instead of a second write.
+          operation: operation.replace(UUID_IN_PATH, ':id'),
+          key: meta.idempotencyKey,
+          hash: requestHash({ operation, payload }),
+        },
         () => work(tx),
       ),
     );
@@ -102,8 +123,9 @@ export class CatalogService {
   }
   createBranch(actor: Actor, input: BranchConfig, meta: MutationMeta) {
     const staff = this.writer(actor, TO);
-    return this.mutate(staff, 'POST /branches', input, meta, async (tx) => {
-      const branch = await tx.insertBranch(normalizeBranch(input));
+    const clean = normalizeBranch(input);
+    return this.mutate(staff, 'POST /branches', clean, meta, async (tx) => {
+      const branch = await tx.insertBranch(clean);
       await tx.audit(entry('BRANCH_CREATED', 'branch', branch.id, null, branch, meta));
       return { status: 201, body: branch };
     });
@@ -111,9 +133,10 @@ export class CatalogService {
   updateBranch(actor: Actor, branchId: string, input: BranchConfig, meta: MutationMeta) {
     const staff = this.writer(actor, TO_BM);
     if (staff.role === 'BRANCH_MANAGER' && branchId !== staff.branchId) notFound('chi nhánh');
-    return this.mutate(staff, `PUT /branches/${branchId}`, input, meta, async (tx) => {
+    const clean = normalizeBranch(input);
+    return this.mutate(staff, `PUT /branches/${branchId}`, clean, meta, async (tx) => {
       const before = (await tx.branch(branchId, true)) ?? notFound('chi nhánh');
-      const branch = await tx.updateBranch(branchId, normalizeBranch(input));
+      const branch = await tx.updateBranch(branchId, clean);
       await tx.audit(entry('BRANCH_UPDATED', 'branch', branchId, before, branch, meta));
       return { status: 200, body: branch };
     });
@@ -195,8 +218,8 @@ export class CatalogService {
   }
   createService(actor: Actor, input: ServiceConfig, meta: MutationMeta) {
     const staff = this.writer(actor, TO);
-    return this.mutate(staff, 'POST /services', input, meta, async (tx) => {
-      const clean = normalizeService(input);
+    const clean = normalizeService(input);
+    return this.mutate(staff, 'POST /services', clean, meta, async (tx) => {
       if (clean.categoryId && !(await tx.named('category', clean.categoryId)))
         notFound('nhóm dịch vụ');
       const service = await tx.insertService(clean, this.deps.clock.now(), staff.id);
@@ -206,13 +229,14 @@ export class CatalogService {
   }
   updateService(actor: Actor, serviceId: string, input: ServiceConfig, meta: MutationMeta) {
     const staff = this.writer(actor, TO);
-    return this.mutate(staff, `PUT /services/${serviceId}`, input, meta, async (tx) => {
+    const clean = normalizeService(input);
+    return this.mutate(staff, `PUT /services/${serviceId}`, clean, meta, async (tx) => {
       const now = this.deps.clock.now();
       const before = (await tx.service(serviceId, now, true)) ?? notFound('dịch vụ');
-      const clean = normalizeService(input);
       if (clean.categoryId && !(await tx.named('category', clean.categoryId)))
         notFound('nhóm dịch vụ');
-      // Giá mới mở kỳ mới từ now; giá cũ đóng lại, snapshot đã publish giữ nguyên (BR05/BR06).
+      // Giá khác kỳ đang mở → đóng kỳ đó và mở kỳ mới (store chọn thời điểm sau kỳ cũ);
+      // snapshot đã publish giữ nguyên (BR05/BR06).
       const service = await tx.updateService(serviceId, clean, now, staff.id);
       await tx.audit(entry('SERVICE_UPDATED', 'service', serviceId, before, service, meta));
       return { status: 200, body: service };
@@ -246,13 +270,13 @@ export class CatalogService {
   }
   setRequirements(actor: Actor, serviceId: string, items: Requirement[], meta: MutationMeta) {
     const staff = this.writer(actor, TO_BM);
+    const clean = normalizeRequirements(items);
     return this.mutate(
       staff,
       `PUT /services/${serviceId}/resource-requirements`,
-      { items },
+      { items: clean },
       meta,
       async (tx) => {
-        const clean = normalizeRequirements(items);
         if (!(await tx.service(serviceId, this.deps.clock.now(), true))) notFound('dịch vụ');
         for (const item of clean)
           if (!(await tx.named('resourceType', item.resourceTypeId))) notFound('loại tài nguyên');

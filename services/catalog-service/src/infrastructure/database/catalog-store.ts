@@ -55,11 +55,17 @@ const serviceDto = (row: Row): Service => ({
   name: row.name as string,
   description: (row.description as string | null) ?? null,
   durationMinutes: row.duration_minutes as number,
-  basePrice: Number(row.base_price ?? 0),
+  basePrice: basePrice(row),
   commissionRate: num(row.commission_rate),
   imageUrl: (row.image_url as string | null) ?? null,
   isActive: row.is_active as boolean,
 });
+/** Mỗi service luôn có kỳ giá; thiếu là lỗi toàn vẹn (503 + log), không hiển thị giá 0. */
+function basePrice(row: Row): number {
+  if (row.base_price === null || row.base_price === undefined)
+    throw new Error(`service ${String(row.id)} has no base price period`);
+  return Number(row.base_price);
+}
 const resourceDto = (row: Row): Resource => ({
   id: row.id as string,
   tenantId: row.tenant_id as string,
@@ -79,8 +85,7 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
       error instanceof QueryFailedError ? (error.driverError as { code?: string }).code : null;
     if (code === '23505') fail(409, 'CONFLICT', 'Tên đã tồn tại trong spa');
     if (code === '23503') fail(404, 'NOT_FOUND', 'Không tìm thấy dữ liệu liên quan');
-    if (code === '23P01' || code === '23514')
-      fail(409, 'CONFLICT', 'Dữ liệu vừa thay đổi, vui lòng thử lại');
+    if (code === '23P01') fail(409, 'CONFLICT', 'Dữ liệu vừa thay đổi, vui lòng thử lại');
     throw error;
   }
 }
@@ -89,9 +94,11 @@ const SERVICE_SELECT = `
   SELECT s.*, p.amount AS base_price FROM service s
   LEFT JOIN LATERAL (
     SELECT amount FROM service_price sp
-    WHERE sp.tenant_id = s.tenant_id AND sp.service_id = s.id AND sp.effective_from <= $1
-      AND (sp.effective_to IS NULL OR sp.effective_to > $1)
-    ORDER BY sp.effective_from DESC LIMIT 1
+    WHERE sp.tenant_id = s.tenant_id AND sp.service_id = s.id
+    -- Kỳ hiệu lực tại $1; nếu clock lệch trước kỳ mới nhất thì lấy kỳ đang mở.
+    ORDER BY (sp.effective_from <= $1 AND (sp.effective_to IS NULL OR sp.effective_to > $1)) DESC,
+      (sp.effective_to IS NULL) DESC, sp.effective_from DESC
+    LIMIT 1
   ) p ON true`;
 
 export class CatalogTransaction implements CatalogTx {
@@ -357,19 +364,27 @@ export class CatalogTransaction implements CatalogTx {
         ],
       );
       if (!rows[0]) fail(404, 'NOT_FOUND', 'Không tìm thấy dịch vụ');
+      let effective = at;
       if (input.basePrice !== undefined) {
-        const current = await this.service(id, at);
-        if (current?.basePrice !== input.basePrice) {
-          // Đóng kỳ giá đang mở tại `at` rồi mở kỳ mới; lịch sử giá giữ nguyên (append-only).
-          await this.manager.query(
-            `UPDATE service_price SET effective_to = $3
-             WHERE tenant_id = $1 AND service_id = $2 AND effective_to IS NULL`,
-            [this.tenantId, id, at],
-          );
-          await this.openPrice(id, input.basePrice, at, actorId);
+        // So với kỳ đang mở (đã khóa cùng service row), không với giá tại clock của instance.
+        const [open] = await this.manager.query(
+          `SELECT id, amount, effective_from FROM service_price
+           WHERE tenant_id = $1 AND service_id = $2 AND effective_to IS NULL FOR UPDATE`,
+          [this.tenantId, id],
+        );
+        if (!open || Number(open.amount) !== input.basePrice) {
+          // Kỳ mới luôn bắt đầu sau kỳ cũ kể cả khi clock instance lệch lùi.
+          const from = open ? new Date(open.effective_from).getTime() : 0;
+          if (from >= at.getTime()) effective = new Date(from + 1);
+          if (open)
+            await this.manager.query(
+              `UPDATE service_price SET effective_to = $3 WHERE tenant_id = $1 AND id = $2`,
+              [this.tenantId, open.id, effective],
+            );
+          await this.openPrice(id, input.basePrice, effective, actorId);
         }
       }
-      return (await this.service(id, at)) as Service;
+      return (await this.service(id, effective)) as Service;
     });
   }
 

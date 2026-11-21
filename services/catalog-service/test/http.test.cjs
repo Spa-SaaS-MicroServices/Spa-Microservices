@@ -492,3 +492,104 @@ test('suspended tenant can read but every master write is 403 TENANT_SUSPENDED',
     tenantStatus[A] = 'ACTIVE';
   }
 });
+
+test('review fixes: auth before query validation, canonical idempotency hash, key reuse on other target', async () => {
+  assert.equal((await call('GET', '/branches?pageSize=500')).status, 401);
+  const key = `req-${randomUUID()}`;
+  const skin = id('40', 2);
+  const items = [
+    { resourceTypeId: id('61', 2), quantity: 1 },
+    { resourceTypeId: id('61', 1), quantity: 1 },
+  ];
+  const first = await call('PUT', `/services/${skin}/resource-requirements`, {
+    as: users.TO,
+    body: { items },
+    key,
+  });
+  assert.equal(first.status, 200);
+  // Same meaning, different key/array order → replay, not IDEMPOTENCY_CONFLICT.
+  const reordered = await call('PUT', `/services/${skin}/resource-requirements`, {
+    as: users.TO,
+    body: {
+      items: [...items]
+        .reverse()
+        .map((i) => ({ quantity: i.quantity, resourceTypeId: i.resourceTypeId })),
+    },
+    key,
+  });
+  assert.deepEqual([reordered.status, reordered.body], [200, first.body]);
+  // Same key on another service → conflict instead of a second write.
+  const other = await call('PUT', `/services/${id('40', 1)}/resource-requirements`, {
+    as: users.TO,
+    body: { items },
+    key,
+  });
+  assert.deepEqual([other.status, other.body.code], [409, 'IDEMPOTENCY_CONFLICT']);
+});
+
+test('price change from an instance whose clock lags still opens a later period', async () => {
+  const lagging = await createCatalogApp({
+    identity,
+    clock: { now: () => new Date(Date.now() - 3600_000) },
+    env: { ...process.env, JWT_SECRET: SECRET, INTERNAL_TOKEN: 'x'.repeat(40) },
+  });
+  await lagging.listen(0, '127.0.0.1');
+  const laggingBase = `http://127.0.0.1:${lagging.getHttpServer().address().port}`;
+  try {
+    const service = id('40', 1);
+    const body = {
+      categoryId: id('41', 1),
+      name: 'Massage thư giãn 60 phút',
+      description: 'Massage toàn thân với tinh dầu.',
+      durationMinutes: 60,
+      basePrice: 560000,
+      commissionRate: 0.05,
+      imageUrl: null,
+    };
+    const response = await fetch(`${laggingBase}/services/${service}`, {
+      method: 'PUT',
+      headers: {
+        authorization: `Bearer ${token(users.TO)}`,
+        'content-type': 'application/json',
+        'idempotency-key': randomUUID(),
+      },
+      body: JSON.stringify(body),
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).basePrice, 560000);
+    const current = await call('GET', '/services?q=massage', { as: users.TO });
+    assert.equal(current.body.items.find((s) => s.id === service).basePrice, 560000);
+    const [{ open }] = await inspect.query(
+      `SELECT count(*)::int AS open FROM service_price WHERE service_id = $1 AND effective_to IS NULL`,
+      [service],
+    );
+    assert.equal(open, 1);
+  } finally {
+    await lagging.close();
+  }
+});
+
+test('identity 403 TENANT_SUSPENDED is passed through, other 403 stay FORBIDDEN', async () => {
+  const http = require('node:http');
+  const { HttpIdentity, IdentityClient } = require('../dist/infrastructure/http/identity');
+  let code = 'TENANT_SUSPENDED';
+  const server = http.createServer((req, res) => {
+    res.writeHead(403, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ code, message: 'x', requestId: randomUUID() }));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const client = new IdentityClient(`http://127.0.0.1:${server.address().port}`, 'y'.repeat(40));
+  const adapter = new HttpIdentity(client);
+  try {
+    await assert.rejects(adapter.accessContext(users.BM.id, { requestId: randomUUID() }), {
+      code: 'TENANT_SUSPENDED',
+      status: 403,
+    });
+    code = 'FORBIDDEN';
+    await assert.rejects(adapter.accessContext(users.BM.id, { requestId: randomUUID() }), {
+      code: 'FORBIDDEN',
+    });
+  } finally {
+    server.close();
+  }
+});

@@ -70,8 +70,11 @@ export class IdentityClient {
         continue;
       }
       if (response.status === 200) return response.json().catch(unavailable);
-      await response.body?.cancel();
+      const body: unknown = await response.json().catch(() => null);
       if (response.status === 401) fail(401, 'UNAUTHENTICATED', 'Phiên đăng nhập không hợp lệ');
+      // identity từ chối nhân sự tenant SUSPENDED bằng code riêng; giữ nguyên cho client.
+      if (response.status === 403 && isRecord(body) && body.code === 'TENANT_SUSPENDED')
+        fail(403, 'TENANT_SUSPENDED', 'Spa đang tạm ngừng hoạt động');
       if (response.status === 403)
         fail(403, 'FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
       if (response.status === 404) fail(404, 'NOT_FOUND', 'Không tìm thấy dữ liệu');
