@@ -101,6 +101,8 @@ Sau khi owner tích hợp chuỗi Catalog #46 → #57 → #58 và thay đổi ph
 
 ## Nghiệm thu Workforce ngày 7
 
+Xem [báo cáo W2-M3](REPORT.md) để đối chiếu yêu cầu P0, bằng chứng kiểm thử, concurrency/audit và công thức Payment.
+
 Chạy trên stack dùng một lần như smoke #20, thêm Payment đã migrate và biến `WORKFORCE_SMOKE_MANAGER_TOKEN` là access token của BM A1. Catalog seed cần có A1 và A2. Mỗi lượt bắt đầu từ DB mới vì script ghi dữ liệu nghiệp vụ qua API.
 
 ```powershell
