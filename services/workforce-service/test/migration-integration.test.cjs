@@ -72,6 +72,21 @@ test('PostgreSQL 16 applies the schema and enforces the Workforce day-one invari
     assert.equal((await runtime.query('SELECT * FROM typeorm_migrations')).length, 3);
   });
 
+  await t.test('runtime credentials cannot connect to a different database', async () => {
+    // Disposable sentinel database on the same test server. It has no service schema or data.
+    await admin.query('CREATE DATABASE workforce_connect_denied_test');
+    await admin.query('REVOKE CONNECT ON DATABASE workforce_connect_denied_test FROM PUBLIC');
+    const other = new DataSource({
+      ...databaseOptions('runtime'),
+      database: 'workforce_connect_denied_test',
+    });
+    try {
+      await assert.rejects(other.initialize(), hasCode('42501'));
+    } finally {
+      if (other.isInitialized) await other.destroy();
+    }
+  });
+
   const insertProfile = (tx, tenant, staff, user) =>
     tx.query(
       `INSERT INTO staff_profile (id, tenant_id, user_id, branch_id, full_name, phone, service_ids, commission_rate)

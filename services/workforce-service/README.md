@@ -62,6 +62,17 @@ Runtime đọc `JWT_SECRET`, `INTERNAL_TOKEN`, `DB_*`, `REDIS_HOST`, `REDIS_PORT
 ## Fixture và kiểm thử
 
 - [Event mẫu](test/fixtures/item-completed.json) ghi nhận item DONE giá 500.000 ₫, rate KTV 10% và kỳ Việt Nam `2026-12`.
-- [Mock dữ liệu UI](../../apps/web-admin/src/features/workforce/mock-data.ts) có hồ sơ KTV, ca điều động, ngày đã publish, hoa hồng và lỗi trùng ca. Các DTO dùng kiểu sinh từ OpenAPI.
+- [Fixture UI](../../apps/web-admin/src/features/workforce/mock-data.ts) minh họa hồ sơ KTV, ca điều động, ngày công bố và hoa hồng. Các DTO dùng kiểu sinh từ OpenAPI.
 - `pnpm --filter @spa/workforce-service test` kiểm cấu hình và consumer với fake ledger, không cần Booking, PostgreSQL hay Redis.
-- `pnpm --filter @spa/workforce-service test:integration` khởi tạo PostgreSQL 16 và Redis 7 dùng một lần. Suite kiểm migration, JWT/scope, race ca và publish, worker nhận event/replay, rate 0, cách ly tenant, race điều chỉnh/hoàn điều chỉnh và audit replay CLI. Đây là phần kiểm thử DB/worker cho #19. UI và tích hợp Booking thật thuộc #18 và #20.
+- `pnpm --filter @spa/workforce-service test:integration` khởi tạo PostgreSQL 16 và Redis 7 dùng một lần. Suite kiểm các ca DB, API và worker trong bảng dưới.
+- `pnpm --filter @spa/web-admin test src/features/workforce/pages.test.tsx` chạy các màn #18 qua registry và mô phỏng phản hồi HTTP tại transport chung. Lịch của KTV dùng adapter Booking cho danh sách item và cập nhật trạng thái. Danh mục chi nhánh, dịch vụ lấy từ Catalog.
+- `pnpm test` chạy cả kiểm tra gateway chặn đường dẫn `/internal` và các test theo package.
+
+| Ca #19 | Bằng chứng kiểm thử                                                                                                                                                                                                                                                       |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IT03   | Hai ca chồng thời gian tại hai chi nhánh chỉ có một thao tác thành công. Ca kề nhau hợp lệ. BM gốc điều động được KTV, BM nhận bị chặn sửa. Công bố và ghi ca được tuần tự hóa.                                                                                           |
+| IT07   | Item giá 500.000 ₫, tỷ lệ KTV 10% tạo đúng một dòng 50.000 ₫ qua BullMQ, kể cả giao lại với ID mới. Rate KTV 0 được ưu tiên. Rate null dùng tỷ lệ dịch vụ từ snapshot. Kỳ tính theo `completedAt` ở Việt Nam. Dòng giảm 10.000 ₫ và dòng hoàn 10.000 ₫ bảo toàn dòng gốc. |
+| IT10   | Workforce xác thực JWT và quyền tenant, chi nhánh, KTV. RLS ngăn đọc/ghi chéo tenant và runtime role bị PostgreSQL từ chối khi kết nối sang DB kiểm thử khác. Suite gateway kiểm chặn `/internal`.                                                                        |
+| ADR13  | Kiểm migration fresh, chạy lại sau rollback trên DB trống và nâng cấp từ fixture có inbox cũ. Seed fixture hai lần vẫn giữ đúng một hồ sơ mỗi KTV. Kiểm grant runtime, dòng lịch sử bất biến và từ chối down khi có dữ liệu cần bảo toàn.                                 |
+
+Phạm vi #18 và #19 chỉ thêm UI và bằng chứng hồi quy, không phát sinh migration DB2/DB3. Ca nghiệm thu xuyên dịch vụ #20 trên `develop` cần token Identity đúng ADR09 và API Catalog đã triển khai.
