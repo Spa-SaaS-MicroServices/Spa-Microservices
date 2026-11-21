@@ -416,14 +416,16 @@ test('down refuses to drop populated catalog tables', () => {
   assert.match(cli('migration:show').stdout, /\[X\].*InitialCatalog1794873600000/);
 });
 
-test('IT10: catalog runtime role cannot connect to another service database', async () => {
-  const other = new Client({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT),
-    database: 'booking_isolation_db',
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-  });
-  await assert.rejects(other.connect(), (error) => error.code === '42501');
-  await other.end().catch(() => {});
+test('IT10: catalog runtime role cannot connect to other service databases from postgres-init.sh', async () => {
+  for (const database of ['identity_db', 'booking_db', 'payment_db']) {
+    const other = new Client({
+      host: process.env.DB_HOST,
+      port: Number(process.env.DB_PORT),
+      database,
+      user: process.env.DB_USER,
+      password: process.env.DB_PASSWORD,
+    });
+    await assert.rejects(other.connect(), (error) => error.code === '42501', database);
+    await other.end().catch(() => {});
+  }
 });

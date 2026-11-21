@@ -160,6 +160,14 @@ test('branch list is tenant-scoped; BM only sees own branch; ids outside scope a
     tob.body.items.map((b) => b.id),
     [id('20', 3)],
   );
+  for (const as of [users.TO, users.BM]) {
+    const own = await call('GET', `/branches?branchId=${A1}`, { as });
+    assert.deepEqual([own.status, own.body.items.map((b) => b.id)], [200, [A1]]);
+  }
+  assert.equal(
+    (await call('GET', `/branches?branchId=${id('20', 3)}`, { as: users.TO })).status,
+    404,
+  );
   const search = await call('GET', `/branches?q=${encodeURIComponent('quận 3')}`, { as: users.TO });
   assert.deepEqual(
     search.body.items.map((b) => b.id),

@@ -1,5 +1,6 @@
 // Disposable PostgreSQL 16 for catalog migration/seed/RLS tests. Never touches the demo volume.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
@@ -48,9 +49,30 @@ try {
     if (!ready) await new Promise((resolve) => setTimeout(resolve, 500));
   }
   if (!ready) throw new Error('PostgreSQL test startup timeout');
-  // Mirrors docker/postgres-init.sh for one service, including its broad default grants.
+  // Real provisioning first: docker/postgres-init.sh creates the six service DBs/roles with
+  // REVOKE CONNECT FROM PUBLIC (IT10 cross-DB check runs against what it produces).
+  // It grants default privileges FOR ROLE spa_admin, so that role must exist.
+  const psql = (sql) =>
+    spawnSync(
+      'docker',
+      ['exec', '-i', container, 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', database],
+      { input: sql, encoding: 'utf8' },
+    );
+  for (let i = 0; i < 20; i++) {
+    const r = psql('CREATE ROLE spa_admin NOLOGIN;');
+    if (r.status === 0) break;
+    if (i === 19) throw new Error(r.stderr);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  const provision = spawnSync(
+    'docker',
+    ['exec', '-i', '-e', 'POSTGRES_USER=postgres', '-e', 'POSTGRES_DB=postgres', container, 'sh'],
+    { input: readFileSync('../../docker/postgres-init.sh', 'utf8'), encoding: 'utf8' },
+  );
+  if (provision.status !== 0) throw new Error(provision.stderr);
+  // Test database for catalog: same grants as the init script, random runtime password.
   const init = `
-    CREATE ROLE catalog_app LOGIN PASSWORD '${appPassword}' NOSUPERUSER NOBYPASSRLS;
+    ALTER ROLE catalog_app PASSWORD '${appPassword}';
     REVOKE CONNECT ON DATABASE ${database} FROM PUBLIC;
     GRANT CONNECT ON DATABASE ${database} TO catalog_app;
     CREATE EXTENSION IF NOT EXISTS btree_gist;
@@ -62,20 +84,9 @@ try {
     GRANT CONNECT ON DATABASE ${database} TO catalog_migrator;
     GRANT USAGE, CREATE ON SCHEMA public TO catalog_migrator;
     ALTER DEFAULT PRIVILEGES FOR ROLE catalog_migrator IN SCHEMA public
-      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO catalog_app;
-    -- Another service's database (IT10): catalog_app must not be able to connect.
-    CREATE DATABASE booking_isolation_db;
-    REVOKE CONNECT ON DATABASE booking_isolation_db FROM PUBLIC;`;
-  for (let i = 0; i < 20; i++) {
-    const r = spawnSync(
-      'docker',
-      ['exec', '-i', container, 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', database],
-      { input: init, encoding: 'utf8' },
-    );
-    if (r.status === 0) break;
-    if (i === 19) throw new Error(r.stderr);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO catalog_app;`;
+  const setup = psql(init);
+  if (setup.status !== 0) throw new Error(setup.stderr);
   const port = docker(['port', container, '5432/tcp']).split(':').at(-1);
   const env = {
     ...process.env,
