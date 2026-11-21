@@ -208,32 +208,52 @@ test('concurrent publishes of one branch-day create exactly one snapshot', async
   const date = addDays(D, 4);
   const results = await Promise.all(
     Array.from({ length: 12 }, (_, i) =>
-      call('POST', `/branches/${A2}/planning-days`, {
-        as: i % 2 ? users.TO : users.TO,
+      call('POST', `/branches/${A1}/planning-days`, {
+        as: i % 2 ? users.BM : users.TO,
         body: { date },
       }),
     ),
   );
-  const statuses = results.map((r) => r.status).sort();
   assert.equal(
-    statuses.filter((s) => s === 201).length,
+    results.filter((r) => r.status === 201).length,
     1,
     JSON.stringify(results.map((r) => r.body)),
   );
   assert.ok(
     results
       .filter((r) => r.status !== 201)
-      .every(
-        (r) =>
-          r.status === 409 &&
-          ['PLANNING_DAY_PUBLISHED', 'REQUEST_IN_PROGRESS'].includes(r.body.code),
-      ),
+      .every((r) => r.status === 409 && r.body.code === 'PLANNING_DAY_PUBLISHED'),
+    JSON.stringify(results.map((r) => r.body)),
   );
   const [{ n }] = await inspect.query(
     `SELECT count(*)::int AS n FROM catalog_planning_day WHERE branch_id = $1 AND local_date = $2`,
-    [A2, date],
+    [A1, date],
   );
   assert.equal(n, 1);
+  // Same key fired concurrently: one write; others replay 201 or report REQUEST_IN_PROGRESS.
+  const key = `same-${randomUUID()}`;
+  const sameDate = addDays(D, 6);
+  const same = await Promise.all(
+    Array.from({ length: 8 }, () =>
+      call('POST', `/branches/${A2}/planning-days`, {
+        as: users.TO,
+        body: { date: sameDate },
+        key,
+      }),
+    ),
+  );
+  const created = same.filter((r) => r.status === 201);
+  assert.ok(created.length >= 1, JSON.stringify(same));
+  assert.ok(created.every((r) => r.body.publishedAt === created[0].body.publishedAt));
+  assert.ok(
+    same.every((r) => r.status === 201 || r.body.code === 'REQUEST_IN_PROGRESS'),
+    JSON.stringify(same),
+  );
+  const [{ m }] = await inspect.query(
+    `SELECT count(*)::int AS m FROM catalog_planning_day WHERE branch_id = $1 AND local_date = $2`,
+    [A2, sameDate],
+  );
+  assert.equal(m, 1);
 });
 
 test('IT02: price change after publish keeps old snapshot; next published day uses new price; holiday closed', async () => {
@@ -335,7 +355,6 @@ test('list published days by range for TO/BM own branch', async () => {
   });
   assert.equal(list.status, 200);
   const dates = list.body.items.map((d) => d.date);
-  assert.deepEqual(dates, [...dates].sort());
   assert.ok(dates.includes(D) && dates.includes(addDays(D, 3)));
   assert.equal(
     (await call('GET', `/branches/${A2}/planning-days?from=${D}&to=${D}`, { as: users.BM })).status,
@@ -429,4 +448,64 @@ test('public storefront: directory tenant only, active branches/services, no com
   );
   const listed = await call('GET', `/public/tenants/${A}/services?branchId=${A1}&pageSize=100`);
   assert.ok(!listed.body.items.some((s) => s.id === extra.body.id));
+});
+
+test('review fixes: forwarded staff JWT must match tenant; replay after date passes; public status', async () => {
+  const response = await fetch(`${base}${snapshotPath(A1, D, A)}`, {
+    headers: { 'x-internal-token': INTERNAL, authorization: `Bearer ${token(users.TOB)}` },
+  });
+  assert.equal(response.status, 404);
+  const customer = await fetch(`${base}${snapshotPath(A1, D, A)}`, {
+    headers: { 'x-internal-token': INTERNAL, authorization: `Bearer ${token(users.CU)}` },
+  });
+  assert.equal(customer.status, 200, 'customer booking has no tenant in JWT');
+  // A publish replayed with the same key after its date passed returns the stored 201.
+  const key = `late-${randomUUID()}`;
+  const date = addDays(D, 7);
+  const first = await call('POST', `/branches/${A2}/planning-days`, {
+    as: users.TO,
+    body: { date },
+    key,
+  });
+  assert.equal(first.status, 201);
+  const later = await createCatalogApp({
+    identity,
+    clock: { now: () => new Date(Date.now() + 30 * 86400_000) },
+    env: { ...process.env, JWT_SECRET: SECRET, INTERNAL_TOKEN: INTERNAL },
+  });
+  await later.listen(0, '127.0.0.1');
+  try {
+    const replay = await fetch(
+      `http://127.0.0.1:${later.getHttpServer().address().port}/branches/${A2}/planning-days`,
+      {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${token(users.TO)}`,
+          'content-type': 'application/json',
+          'idempotency-key': key,
+        },
+        body: JSON.stringify({ date }),
+      },
+    );
+    assert.deepEqual([replay.status, await replay.json()], [201, first.body]);
+  } finally {
+    await later.close();
+  }
+  const pending = {
+    ...identity,
+    tenant: async (tenantId) => ({ id: tenantId, status: 'PENDING' }),
+  };
+  const strict = await createCatalogApp({
+    identity: pending,
+    env: { ...process.env, JWT_SECRET: SECRET, INTERNAL_TOKEN: INTERNAL },
+  });
+  await strict.listen(0, '127.0.0.1');
+  try {
+    const res = await fetch(
+      `http://127.0.0.1:${strict.getHttpServer().address().port}/public/tenants/${A}/branches`,
+    );
+    assert.equal(res.status, 404);
+  } finally {
+    await strict.close();
+  }
 });

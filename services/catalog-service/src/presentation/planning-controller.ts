@@ -56,17 +56,22 @@ export class PlanningController {
 
   @Get('internal/branches/:branchId/planning-days/:date')
   internalPlanningDay(
+    @Req() req: Request,
     @Headers('x-internal-token') token: string | undefined,
     @Param('branchId') branchId: string,
     @Param('date') day: string,
     @Query() query: Query,
   ) {
     queryKeys(query, ['tenantId']);
-    return this.planning.internalPlanningDay(token, {
-      tenantId: uuid(query.tenantId as string | undefined, 'tenantId'),
-      branchId: uuid(branchId, 'branchId'),
-      date: date(day, 'date'),
-    });
+    return this.planning.internalPlanningDay(
+      token,
+      {
+        tenantId: uuid(query.tenantId as string | undefined, 'tenantId'),
+        branchId: uuid(branchId, 'branchId'),
+        date: date(day, 'date'),
+      },
+      { authorization: req.headers.authorization, requestId: req.requestId },
+    );
   }
 
   @Get('internal/branches/:branchId')

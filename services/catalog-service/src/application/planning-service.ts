@@ -19,6 +19,7 @@ import type {
 } from './ports';
 
 export type PublicService = Omit<Service, 'commissionRate'>;
+const PUBLIC_STATUSES = ['TRIAL', 'ACTIVE', 'PAST_DUE', 'SUSPENDED'];
 const notFound = (what: string): never => fail(404, 'NOT_FOUND', `Không tìm thấy ${what}`);
 const invalidDate = (field: string): never =>
   fail(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', [{ field, message: 'Ngày không hợp lệ' }]);
@@ -60,8 +61,6 @@ export class PlanningService {
   async publishDay(actor: Actor, branchId: string, date: string, meta: MutationMeta) {
     const tenantId = this.manager(actor, branchId, true);
     if (!isLocalDate(date)) invalidDate('date');
-    // Ngày đã qua theo giờ VN không còn đặt lịch được; không publish quá khứ.
-    if (date < vietnamToday(this.deps.clock.now())) invalidDate('date');
     const operation = `POST /branches/${branchId}/planning-days`;
     return this.deps.store.run(
       { tenantId, userId: actor.id },
@@ -74,6 +73,9 @@ export class PlanningService {
             hash: requestHash({ operation, payload: { date } }),
           },
           async () => {
+            // Trong callback để replay sau nửa đêm vẫn trả kết quả cũ thay vì 400.
+            // Ngày đã qua theo giờ VN không còn đặt lịch được; không publish quá khứ.
+            if (date < vietnamToday(this.deps.clock.now())) invalidDate('date');
             await tx.lockPlanningDay(branchId, date);
             const branch = (await tx.branch(branchId)) ?? notFound('chi nhánh');
             if (!branch.isActive) notFound('chi nhánh');
@@ -121,12 +123,21 @@ export class PlanningService {
 
   // ---------- internal (Docker network only; gateway trả 404 cho /internal) ----------
   /** booking: snapshot đã publish; chưa publish → 409 PLANNING_DAY_NOT_PUBLISHED. */
-  internalPlanningDay(
+  async internalPlanningDay(
     token: string | undefined,
     query: { tenantId: string; branchId: string; date: string },
+    forwarded?: { authorization?: string; requestId: string },
   ): Promise<CatalogPlanning> {
     this.internal(token);
     if (!isLocalDate(query.date)) invalidDate('date');
+    // Guest/CUSTOMER booking không có tenant trong JWT; actor nhân sự phải cùng tenant.
+    if (forwarded?.authorization) {
+      const actor = await this.deps.access.authenticate(
+        forwarded.authorization,
+        forwarded.requestId,
+      );
+      if (actor.tenantId && actor.tenantId !== query.tenantId) notFound('chi nhánh');
+    }
     return this.deps.store.run(
       { tenantId: query.tenantId, userId: null },
       async (tx) => {
@@ -161,7 +172,8 @@ export class PlanningService {
   // ---------- public (guest/CUSTOMER) ----------
   private async publicTenant(tenantId: string, requestId: string) {
     // Chỉ tenant trong public directory (TRIAL/ACTIVE/PAST_DUE/SUSPENDED); khác → 404.
-    await this.deps.identity.tenant(tenantId, { requestId });
+    const tenant = await this.deps.identity.tenant(tenantId, { requestId });
+    if (tenant.id !== tenantId || !PUBLIC_STATUSES.includes(tenant.status)) notFound('spa');
   }
   async publicBranches(tenantId: string, page: PageQuery, requestId: string) {
     await this.publicTenant(tenantId, requestId);

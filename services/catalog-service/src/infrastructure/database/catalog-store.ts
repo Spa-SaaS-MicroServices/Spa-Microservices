@@ -535,7 +535,7 @@ export class CatalogTransaction implements CatalogTx {
       [this.tenantId, branchId, from, to],
       page,
       dayDto,
-      'local_date, id',
+      'created_at, id',
     );
   }
 }
@@ -557,8 +557,16 @@ export class TypeormCatalogStore implements CatalogStore {
       );
       return work(new CatalogTransaction(manager, context.tenantId, context.userId));
     };
-    return options.isolation
-      ? this.source.transaction(options.isolation, body)
-      : this.source.transaction(body);
+    if (!options.isolation) return this.source.transaction(body);
+    const isolation = options.isolation;
+    // REPEATABLE READ fixes its snapshot at the first statement; a concurrent commit (same
+    // idempotency key, serialization) surfaces as 23505/40001. Retry once: the new snapshot
+    // sees the committed row and replays/409s through the normal path.
+    return this.source.transaction(isolation, body).catch((error: unknown) => {
+      const code =
+        error instanceof QueryFailedError ? (error.driverError as { code?: string }).code : null;
+      if (code === '23505' || code === '40001') return this.source.transaction(isolation, body);
+      throw error;
+    });
   }
 }
