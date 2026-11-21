@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
 import { Queue, QueueEvents } from 'bullmq';
 
 const eventType = 'appointment.item-completed.v1';
 const queueName = 'spa.workforce.events.v1';
 const serviceId = '40000000-0000-4000-8000-000000000001';
+const receivingBranchId = '20000000-0000-4000-8000-000000000002';
 const clock = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
 
 function required(name) {
@@ -24,7 +26,112 @@ async function until(description, read) {
   assert.fail(description);
 }
 
+async function checkDispatch(call, homeShift, tenantId, staffToken, managerToken) {
+  const manager = await call('/identity/auth/me', { token: managerToken });
+  assert.equal(manager.role, 'BRANCH_MANAGER');
+  assert.equal(manager.tenantId, tenantId);
+  assert.equal(manager.branchId, homeShift.branchId);
+  const dispatchInput = {
+    staffId: homeShift.staffId,
+    branchId: receivingBranchId,
+    date: homeShift.date,
+    startAt: `${homeShift.date}T06:30:00Z`,
+    endAt: `${homeShift.date}T11:00:00Z`,
+  };
+  const dispatch = await call('/workforce/work-shifts', {
+    method: 'POST',
+    token: managerToken,
+    body: dispatchInput,
+    status: 201,
+  });
+  const overlap = await call('/workforce/work-shifts', {
+    method: 'POST',
+    token: managerToken,
+    body: { ...dispatchInput, startAt: `${homeShift.date}T05:30:00Z` },
+    status: 409,
+  });
+  assert.equal(overlap.code, 'SHIFT_OVERLAP');
+  const mine = await call(`/workforce/me/work-shifts?from=${homeShift.date}&to=${homeShift.date}`, {
+    token: staffToken,
+  });
+  assert.deepEqual(
+    mine.items.map(({ id, branchId }) => [id, branchId]).sort(),
+    [
+      [homeShift.id, homeShift.branchId],
+      [dispatch.id, receivingBranchId],
+    ].sort(),
+  );
+  console.log('PASS BM gốc điều động được KTV, ca chồng trả 409 và KTV thấy hai chi nhánh');
+  return { dispatch, dispatchInput };
+}
+
+async function checkInvoice(call, booking, branchId, appointmentId, token) {
+  const result = await call(`${booking}/appointments/${appointmentId}/check-out`, {
+    method: 'POST',
+    token,
+    status: 202,
+  });
+  assert.equal(result.appointment.status, 'COMPLETED');
+  const path = `/payment/branches/${branchId}/invoices?appointmentId=${appointmentId}`;
+  const invoices = await until('Payment chưa tạo hóa đơn từ Booking checkout', async () => {
+    const data = await call(path, { token });
+    if (data.total > 0) return data;
+  });
+  assert.equal(invoices.total, 1);
+  const [invoice] = invoices.items;
+  assert.deepEqual(
+    [
+      invoice.subtotal,
+      invoice.taxRate,
+      invoice.taxAmount,
+      invoice.total,
+      invoice.depositApplied,
+      invoice.amountDue,
+    ],
+    [500_000, 0.08, 40_000, 540_000, 0, 540_000],
+  );
+  console.log('PASS Payment tạo một hóa đơn 540.000 ₫ gồm VAT 40.000 ₫');
+  return invoice.id;
+}
+
+async function checkCorrections(call, workforce, original, commissions, token) {
+  const adjusted = await call(`${workforce}/commissions/${original.id}/adjustments`, {
+    method: 'POST',
+    status: 201,
+    token,
+    body: { reduceBy: 10_000, reason: 'Kiểm thử giảm hoa hồng' },
+  });
+  const afterAdjustment = await commissions();
+  assert.equal(
+    afterAdjustment.reduce((total, row) => total + row.amount, 0),
+    40_000,
+  );
+  assert.equal(adjusted.amount, -10_000);
+  assert.equal(adjusted.originalId, original.id);
+  const path = `${workforce}/commissions/${adjusted.id}/reversal`;
+  const body = { reason: 'Kiểm thử hoàn điều chỉnh' };
+  const reversed = await call(path, { method: 'POST', status: 201, token, body });
+  const duplicate = await call(path, { method: 'POST', status: 409, token, body });
+  assert.equal(duplicate.code, 'COMMISSION_ADJUSTMENT_ALREADY_REVERSED');
+  assert.equal(reversed.amount, 10_000);
+  assert.equal(reversed.reversesRecordId, adjusted.id);
+  const final = await commissions();
+  assert.equal(final.length, 3);
+  assert.deepEqual(
+    final.find(({ id }) => id === original.id),
+    original,
+  );
+  assert.equal(
+    final.reduce((total, row) => total + row.amount, 0),
+    50_000,
+  );
+  console.log('PASS Đối soát hoa hồng 50.000 → 40.000 → 50.000 ₫, hoàn lần hai trả 409');
+  return { deductionId: adjusted.id, reversalId: reversed.id };
+}
+
 async function main() {
+  const { values } = parseArgs({ options: { acceptance: { type: 'boolean' } } });
+  const managerToken = values.acceptance ? required('WORKFORCE_SMOKE_MANAGER_TOKEN') : undefined;
   const gateway = new URL(required('WORKFORCE_SMOKE_GATEWAY'));
   assert.equal(gateway.protocol, 'http:');
   assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(gateway.hostname));
@@ -85,7 +192,7 @@ async function main() {
     status: 201,
     body: staffInput,
   });
-  await call('/workforce/work-shifts', {
+  const homeShift = await call('/workforce/work-shifts', {
     method: 'POST',
     token: ownerToken,
     status: 201,
@@ -94,9 +201,12 @@ async function main() {
       branchId,
       date,
       startAt: `${date}T02:00:00Z`,
-      endAt: `${date}T11:00:00Z`,
+      endAt: `${date}T${managerToken ? '06:00:00' : '11:00:00'}Z`,
     },
   });
+  const dispatch = managerToken
+    ? await checkDispatch(call, homeShift, tenantId, staffToken, managerToken)
+    : undefined;
 
   const items = [{ serviceId, staffId: profile.id }];
   const slotsPath = `/booking/public/tenants/${tenantId}/branches/${branchId}/available-slots?date=${date}`;
@@ -109,6 +219,16 @@ async function main() {
     body: { date },
   });
   assert.equal(published.revision, 1);
+  if (dispatch) {
+    const blocked = await call(`/workforce/work-shifts/${dispatch.dispatch.id}`, {
+      method: 'PUT',
+      token: managerToken,
+      status: 409,
+      body: { ...dispatch.dispatchInput, endAt: `${date}T10:30:00Z` },
+    });
+    assert.equal(blocked.code, 'PLANNING_DAY_PUBLISHED');
+    console.log('PASS Công bố A1 khóa cả ca điều động của KTV đã có trong snapshot');
+  }
   await call(`/workforce/staff/${profile.id}`, {
     method: 'PUT',
     token: ownerToken,
@@ -168,6 +288,7 @@ async function main() {
       return jobs.find((job) => job.name === eventType && job.data.aggregateId === item.id);
     });
     assert.equal(event.data.tenantId, tenantId);
+    assert.equal(event.data.payload.appointmentId, appointment.id);
     assert.equal(event.data.payload.item.staffCommissionRate, 0.1);
     const payPeriod = clock.format(new Date(event.data.payload.completedAt)).slice(0, 7);
     async function commissions() {
@@ -194,6 +315,32 @@ async function main() {
     await replay.waitUntilFinished(events, 10_000);
     assert.deepEqual(await commissions(), records);
     console.log('PASS Replay cùng envelope qua job mới giữ nguyên một dòng hoa hồng');
+    if (dispatch) {
+      const invoiceId = await checkInvoice(call, booking, branchId, appointment.id, counterToken);
+      assert.deepEqual(await commissions(), records);
+      const correction = await checkCorrections(
+        call,
+        workforce,
+        original,
+        commissions,
+        managerToken,
+      );
+      console.log(
+        JSON.stringify({
+          date,
+          homeShiftId: homeShift.id,
+          dispatchShiftId: dispatch.dispatch.id,
+          appointmentId: appointment.id,
+          appointmentItemId: item.id,
+          completedEventId: event.data.eventId,
+          completedRequestId: event.data.requestId,
+          commissionId: original.id,
+          ...correction,
+          invoiceId,
+          payPeriod,
+        }),
+      );
+    }
   } finally {
     await Promise.all([events.close(), queue.close()]);
   }

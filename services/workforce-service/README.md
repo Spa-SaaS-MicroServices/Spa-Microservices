@@ -98,3 +98,19 @@ Smoke tạo hồ sơ và ca từ tài khoản seed, kiểm Booking trả 409 khi
 Stack cô lập dùng Workforce và Booking từ `develop` sau PR #62, Catalog từ PR #58 tại `b98a2da` và Identity thật. Identity hiện trên `develop` phát token thiếu `iss` và `aud`, nên Workforce trả 401. Lần kiểm tra bản sửa ADR09 chỉ thêm `issuer: 'spa-identity'` và `audience: 'spa-api'` vào `JwtTokens.sign` trong image Docker tạm. Token login gọi được Workforce với HTTP 200, và smoke pass cả ba tiêu chí bằng token do Identity phát qua refresh.
 
 Sau khi owner tích hợp chuỗi Catalog #46 → #57 → #58 và thay đổi phát JWT vào `develop`, chạy lại smoke trên stack dựng từ `develop` để nghiệm thu #20.
+
+## Nghiệm thu Workforce ngày 7
+
+Chạy trên stack dùng một lần như smoke #20, thêm Payment đã migrate và biến `WORKFORCE_SMOKE_MANAGER_TOKEN` là access token của BM A1. Catalog seed cần có A1 và A2. Mỗi lượt bắt đầu từ DB mới vì script ghi dữ liệu nghiệp vụ qua API.
+
+```powershell
+node services/workforce-service/test/booking-smoke.mjs --acceptance
+```
+
+- IT03 và IT10. BM A1 điều động KTV sang A2 từ 13:30 đến 18:00 sau ca A1 từ 09:00 đến 13:00 theo giờ Việt Nam. Ca chồng bị từ chối với `SHIFT_OVERLAP`. KTV thấy cả hai ca. Sau khi A1 công bố, sửa ca A2 của cùng KTV bị từ chối với `PLANNING_DAY_PUBLISHED`. Suite PostgreSQL kiểm thêm race hai ca chỉ một ca thắng, RLS và quyền runtime.
+- IT07 và F21. Item DONE giá 500.000 ₫ dùng tỷ lệ KTV 10% từ snapshot để ghi 50.000 ₫. Replay giữ nguyên dòng gốc. Dòng giảm 10.000 ₫ đưa số dư xuống 40.000 ₫. Dòng hoàn đưa số dư về 50.000 ₫. Lần hoàn thứ hai trả 409. Suite PostgreSQL kiểm thêm ghi song song và audit của thao tác hoàn.
+- F22 đối soát với Payment. Sau checkout, Payment tạo một hóa đơn với subtotal 500.000 ₫, VAT 40.000 ₫ theo tỷ lệ 8%, cọc 0 ₫ và số phải trả 540.000 ₫. Script đọc số tiền qua API Payment và xác nhận checkout giữ nguyên dòng hoa hồng ghi từ DONE.
+
+Dòng JSON cuối nối ID hai ca, lịch hẹn, item, event DONE, request ID, dòng gốc, dòng giảm, dòng hoàn, hóa đơn và kỳ hoa hồng. Dùng `completedRequestId` tìm bản ghi audit tạo hoa hồng, dùng các ID dòng giảm và hoàn tìm audit điều chỉnh. Đối chiếu công thức với [BR14–BR16 của baseline](../../docs/01-business-baseline.md#5-quy-tắc-nghiệp-vụ-được-giữ-hoặc-điều-chỉnh) và [test tính hóa đơn của Payment](../payment-service/test/invoice-calculation.test.cjs).
+
+Smoke ngày 7 đã pass trên stack cô lập dùng Catalog PR #58, bản thử Identity ADR09 và Payment từ `develop`. Phần nghiệm thu trên `develop` tiếp tục theo điều kiện của #20.
