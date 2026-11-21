@@ -62,7 +62,10 @@ try {
     GRANT CONNECT ON DATABASE ${database} TO catalog_migrator;
     GRANT USAGE, CREATE ON SCHEMA public TO catalog_migrator;
     ALTER DEFAULT PRIVILEGES FOR ROLE catalog_migrator IN SCHEMA public
-      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO catalog_app;`;
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO catalog_app;
+    -- Another service's database (IT10): catalog_app must not be able to connect.
+    CREATE DATABASE booking_isolation_db;
+    REVOKE CONNECT ON DATABASE booking_isolation_db FROM PUBLIC;`;
   for (let i = 0; i < 20; i++) {
     const r = spawnSync(
       'docker',
@@ -93,6 +96,7 @@ try {
     'test/integration.test.cjs',
     'test/http.test.cjs',
     'test/planning.test.cjs',
+    'test/contract.test.cjs',
   ]) {
     const result = spawnSync(process.execPath, ['--test', file], { stdio: 'inherit', env });
     if (result.error) throw result.error;

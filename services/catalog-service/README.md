@@ -55,3 +55,20 @@ Seed (idempotent, chỉ INSERT … ON CONFLICT DO NOTHING) theo fixture docs/04:
 
 - `pnpm --filter @spa/catalog-service test` — unit domain (giờ/nghỉ/giá/requirements/snapshot) và cấu hình DB.
 - `pnpm --filter @spa/catalog-service test:integration` — cần Docker; chạy `integration.test.cjs` (schema) rồi `http.test.cjs` và `planning.test.cjs` (HTTP thật với identity giả, JWT ký thật: RBAC/scope, idempotency, validation, lịch sử giá, requirements, suspended, audit; publish song song một row, IT02 giá đổi sau publish, internal/public); tạo PostgreSQL 16 dùng bỏ được, mô phỏng init role `catalog_app` NOBYPASSRLS, chạy CLI migrate→revert→migrate, seed hai lần, kiểm RLS bằng runtime role, FK chéo tenant, EXCLUDE giá, append-only grants và down bị chặn khi có dữ liệu; tự xóa container.
+
+## Bằng chứng kiểm thử cách ly và hợp đồng (issue #12, T-M2-D5)
+
+`test:integration` chạy bốn suite tuần tự trên PostgreSQL 16 dùng bỏ được: `integration` (schema/RLS/grants), `http` (master), `planning` (publish/internal/public), `contract` (hợp đồng + IT10).
+
+| Yêu cầu                    | Bằng chứng (test)                                                                                                                                                                                                                         |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IT02 catalog               | `planning`: đổi giá sau publish → snapshot ngày đã publish y nguyên, ngày publish sau dùng giá mới; ngày nghỉ openAt/closeAt null; publish song song 1 row                                                                                |
+| IT10 catalog               | `contract`: CU/ST/RC/BM/TO tenant A gọi 17 thao tác + 2 internal với ID tenant B → 403/404, checksum toàn bộ dữ liệu tenant B không đổi, list hai tenant không giao nhau; `integration`: `catalog_app` không connect được DB service khác |
+| Snapshot đủ cho booking    | `contract`: snapshot internal khớp schema `CatalogPlanning`; định mức nhiều loại/số lượng vào snapshot và mỗi loại có tài nguyên cùng branch                                                                                              |
+| Response đúng contract     | `contract`: response thật (2xx và lỗi 400/401/403/404/409) của mọi endpoint đã cài khớp JSON Schema OpenAPI (additionalProperties=false, UUID, date-time UTC `Z`)                                                                         |
+| Migration fresh / recovery | `integration`: CLI migrate → revert (DB rỗng, lossless) → migrate bằng migration role NOSUPERUSER NOBYPASSRLS; `show` không pending; down bị chặn khi có dữ liệu                                                                          |
+| Upgrade DB có fixture      | Không áp dụng: catalog mới có một migration khởi tạo, chưa có schema cũ để nâng cấp. Migration sau phải bổ sung test upgrade theo ADR13                                                                                                   |
+| Grants/RLS runtime         | `integration`: không tenant context thấy 0 row; WITH CHECK chặn ghi chéo tenant; FK composite; snapshot/lịch sử giá/audit append-only; không DDL                                                                                          |
+| Seed idempotent            | `integration`: seed hai lần không đổi số row                                                                                                                                                                                              |
+
+Không phát sinh DB2/DB3 mới trong issue này. UI dùng mock/fake adapter có test riêng trong `apps/*/src/features/catalog/*.test.ts(x)`.
