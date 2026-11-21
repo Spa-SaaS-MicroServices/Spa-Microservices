@@ -75,4 +75,26 @@ Runtime đọc `JWT_SECRET`, `INTERNAL_TOKEN`, `DB_*`, `REDIS_HOST`, `REDIS_PORT
 | IT10   | Workforce xác thực JWT và quyền tenant, chi nhánh, KTV. RLS ngăn đọc/ghi chéo tenant và runtime role bị PostgreSQL từ chối khi kết nối sang DB kiểm thử khác. Suite gateway kiểm chặn `/internal`.                                                                        |
 | ADR13  | Kiểm migration fresh, chạy lại sau rollback trên DB trống và nâng cấp từ fixture có inbox cũ. Seed fixture hai lần vẫn giữ đúng một hồ sơ mỗi KTV. Kiểm grant runtime, dòng lịch sử bất biến và từ chối down khi có dữ liệu cần bảo toàn.                                 |
 
-Phạm vi #18 và #19 chỉ thêm UI và bằng chứng hồi quy, không phát sinh migration DB2/DB3. Ca nghiệm thu xuyên dịch vụ #20 trên `develop` cần token Identity đúng ADR09 và API Catalog đã triển khai.
+Phạm vi #18 và #19 chỉ thêm UI và bằng chứng hồi quy, không phát sinh migration DB2/DB3.
+
+## Smoke xuyên dịch vụ #20
+
+Chạy [booking-smoke.mjs](test/booking-smoke.mjs) trên một stack mới dùng một lần gồm Gateway, Identity, Catalog, Workforce, Booking, PostgreSQL và Redis. Dùng migration role riêng và seed demo của Identity/Catalog. Fixture cần ngày mai theo giờ Việt Nam đã được Catalog công bố, dịch vụ massage 500.000 ₫ và hồ sơ Workforce của KTV demo chưa được tạo.
+
+| Biến môi trường                 | Giá trị                                 |
+| ------------------------------- | --------------------------------------- |
+| `WORKFORCE_SMOKE_GATEWAY`       | URL HTTP loopback của Gateway test      |
+| `WORKFORCE_SMOKE_REDIS_PORT`    | Cổng loopback của Redis test cùng stack |
+| `WORKFORCE_SMOKE_OWNER_TOKEN`   | Access token tài khoản TO tenant A      |
+| `WORKFORCE_SMOKE_COUNTER_TOKEN` | Access token tài khoản lễ tân A1        |
+| `WORKFORCE_SMOKE_STAFF_TOKEN`   | Access token tài khoản KTV Lan A1       |
+
+```powershell
+node services/workforce-service/test/booking-smoke.mjs
+```
+
+Smoke tạo hồ sơ và ca từ tài khoản seed, kiểm Booking trả 409 khi thiếu snapshot Workforce, rồi tìm được slot sau công bố. Sửa tỷ lệ hồ sơ từ 10% lên 20% sau công bố. Lễ tân đặt lịch và check-in, KTV hoàn tất item qua API cá nhân. Worker ghi đúng một dòng hoa hồng 50.000 ₫ theo snapshot 10%, kỳ tính theo `completedAt` tại Việt Nam. Phát lại envelope Booking với job ID khác và chờ worker xử lý, dòng gốc giữ nguyên. Gateway trả 404 cho route snapshot nội bộ.
+
+Stack cô lập dùng Workforce và Booking từ `develop` sau PR #62, Catalog từ PR #58 tại `b98a2da` và Identity thật. Identity hiện trên `develop` phát token thiếu `iss` và `aud`, nên Workforce trả 401. Lần kiểm tra bản sửa ADR09 chỉ thêm `issuer: 'spa-identity'` và `audience: 'spa-api'` vào `JwtTokens.sign` trong image Docker tạm. Token login gọi được Workforce với HTTP 200, và smoke pass cả ba tiêu chí bằng token do Identity phát qua refresh.
+
+Sau khi owner tích hợp chuỗi Catalog #46 → #57 → #58 và thay đổi phát JWT vào `develop`, chạy lại smoke trên stack dựng từ `develop` để nghiệm thu #20.
