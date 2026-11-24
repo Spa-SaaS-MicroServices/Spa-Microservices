@@ -2,6 +2,19 @@
 
 Phạm vi P0 của booking: FR-BOOK-01/02/03/04/06/07/08/11/12/13, FR-RES-03/04/05, liên quan FR-CUST-04. Nền tảng D1 (issue #22) chuẩn bị **quy tắc chọn chỗ, trạng thái lịch, authority chiếm chỗ, schema/CLI migration riêng service và dữ liệu mock** theo baseline 1.0.1 đã đóng băng. D2 (issue #23) đưa runtime sang mode `business` với luồng tìm slot → giữ chỗ → xác nhận và lễ tân đặt hộ. D3 (issue #24) bổ sung toàn bộ lifecycle/history, API tra cứu/walk-in và dispatcher outbox → BullMQ theo contract hiện hành. D4 (issue #25) bổ sung giao diện đặt lịch cho khách và vận hành lịch tại quầy ở hai web. Màn lịch KTV của Workforce đã sử dụng API Booking. Catalog trên `develop` hiện mới có healthcheck.
 
+## D5 — Tranh chỗ, hết hạn, đổi lịch và quyền truy cập (T-M4-D5, issue #26)
+
+FR-BOOK-01/02/04/07/12/13, liên quan FR-RES-03/04/05; BR09–BR13, ADR13/14. Tiếp tục dùng API/event 1.0.1 và migration D1; không thêm schema hoặc thay đổi ownership dữ liệu.
+
+- Sau khi chờ khóa ngày/lịch, lấy giờ thực của PostgreSQL bằng `clock_timestamp()` để kiểm TTL và cửa sổ tự thao tác 2 giờ. Hold nhận đủ 10 phút từ lúc được tạo sau khóa; lưu `created_at` tương ứng để giữ CHECK TTL của schema hiện có. Bước consume kiểm lại hạn ngay trong UPDATE, hết hạn trả 409 `SLOT_HOLD_EXPIRED` và rollback mọi ghi.
+- Nhả occupancy hết hạn sau khi khóa ngày và ngay trước INSERT. Bước thứ hai xử lý hold hết hạn trong lúc lập lịch, tránh việc planner thấy chỗ trống nhưng EXCLUDE vẫn gặp dòng stale. Không phụ thuộc cleanup worker.
+- Thời điểm history/audit và `updated_at` của mutation dùng giờ câu lệnh sau khóa, tránh ghi thời gian bắt đầu transaction trước khi chờ.
+- `d5-contention.test.cjs`: thêm 100 cặp race, tách từng nút nghẽn phòng số lượng 2, giường, thiết bị và KTV xuyên branch; EXCLUDE kiểm từng resource/KTV; hold stale nhiều tài nguyên; snapshot giá/rate với staff rate 0.
+- `d5-clock.test.cjs`: chờ advisory lock thật để kiểm TTL, hết hạn trong lúc xác nhận, cửa sổ 2 giờ cho đổi/hủy và thời điểm history/audit.
+- `d5-migrations.test.cjs`: triển khai lặp trên DB có fixture lịch sử giữ nguyên giá/rate/event, populated down thất bại atomic và giữ RLS/grants, hold hết hạn giữa chuẩn bị ngày và lập lịch. Không có migration mới nên đây là kiểm tra triển khai trên schema hiện có, không phải bằng chứng backfill.
+
+Lệnh và kết quả thực tế, ma trận IT04/05/10/11 và giới hạn nằm tại [báo cáo D5](D5-TEST-REPORT.md). Booking không có seed master; giữ fixture mock ngày tương đối và tạo lịch qua nghiệp vụ, không thêm seed lịch giả.
+
 ## D4 — Giao diện đặt lịch và vận hành quầy (T-M4-D4, issue #25)
 
 FR-BOOK-01/03/04/06/08, liên quan FR-CUST-01 và luồng item FR-STAFF-04; BR08–BR13, ADR10/ADR14, `docs/03-web-apps.md` mục 2–4. Chỉ sửa `apps/web-{admin,client}/src/features/booking/**`; không đổi OpenAPI/event, shell/router, `lib/**`, `components/**`, package hay lockfile.
@@ -178,7 +191,7 @@ Theo mô hình booking ở `docs/02-architecture.md` §3 cùng cột chung §2; 
 
 ### Authority chiếm chỗ (BR09)
 
-`OccupancyStore.transaction` đặt context bằng `set_config(..., true)`, rồi theo đúng thứ tự: `prepareDays(ngày)` lấy `pg_advisory_xact_lock` tenant+ngày tăng dần (đổi lịch khóa cả ngày cũ lẫn mới) và nhả occupancy của hold đã hết hạn trong các ngày đó → `blocking()` → domain planner → `insert()`. Store tự chặn ghi/nhả ngoài ngày đã khóa và chỉ cho `prepareDays` một lần mỗi giao dịch. Vi phạm EXCLUDE (lớp chặn cuối) được trả 409 `SLOT_TAKEN`. Giữ READ COMMITTED để mỗi câu lệnh sau khóa thấy dữ liệu mới nhất; dùng `now()` của giao dịch DB cho planner, TTL và bước nhả. Snapshot remote lấy trước giao dịch, không gọi HTTP khi đang giữ khóa. Hold hết hạn không chặn chỗ kể cả khi job dọn dẹp không chạy.
+`OccupancyStore.transaction` đặt context bằng `set_config(..., true)`, rồi theo đúng thứ tự: `prepareDays(ngày)` lấy `pg_advisory_xact_lock` tenant+ngày tăng dần (đổi lịch khóa cả ngày cũ lẫn mới) và nhả occupancy của hold đã hết hạn trong các ngày đó → `blocking()` → domain planner → `insert()` (nhả thêm hold vừa hết hạn trước khi kiểm EXCLUDE). Store tự chặn ghi/nhả ngoài ngày đã khóa và chỉ cho `prepareDays` một lần mỗi giao dịch. Vi phạm EXCLUDE (lớp chặn cuối) được trả 409 `SLOT_TAKEN`. Giữ READ COMMITTED để mỗi câu lệnh sau khóa thấy dữ liệu mới nhất; planner/TTL lấy giờ DB hiện tại sau khóa bằng `clock_timestamp()`, các câu UPDATE dùng `statement_timestamp()` thay vì mốc bắt đầu transaction của `now()`. Snapshot remote lấy trước giao dịch, không gọi HTTP khi đang giữ khóa. Hold hết hạn không chặn chỗ kể cả khi job dọn dẹp không chạy.
 
 ### Recovery
 
@@ -216,5 +229,5 @@ Lịch tương đối: D = hôm nay (VN) + 1 và D+1 mở 09:00–18:00; D+2 là
 ## Kiểm chứng
 
 - `pnpm --filter @spa/booking-service test` — domain, cấu hình DB, mock theo JSON Schema contract, DTO không lộ dữ liệu nội bộ; D2: revalidate phương án đã giữ, payload event theo events.md, validate body request, JWT + access-context, adapter HTTP nội bộ (timeout/retry/redirect/map lỗi) với server HTTP tạm (Node test runner, ajv/yaml từ devDependencies root như `scripts/check-contracts.mjs`).
-- `pnpm --filter @spa/booking-service test:integration` — cần Docker; tạo PostgreSQL 16 và Redis 7 dùng một lần, mô phỏng init role `booking_app` NOBYPASSRLS + migrator riêng không superuser. Chạy tuần tự `integration.test.cjs` (CLI migrate → revert → migrate, so record với schema, grant/RLS/trigger/CHECK, race 100 cặp ở tầng store, hold hết hạn, outbox dispatcher, down bị chặn khi có dữ liệu) rồi `booking-flow.test.cjs` (D2), `lifecycle.test.cjs` (D3 qua HTTP thật/runtime role), `outbox-integration.test.cjs` (lease/fencing và BullMQ/Redis thật); tự xóa container.
+- `pnpm --filter @spa/booking-service test:integration` — cần Docker; tạo PostgreSQL 16 và Redis 7 dùng một lần, mô phỏng init role `booking_app` NOBYPASSRLS + migrator riêng không superuser. Chạy tuần tự `integration.test.cjs` (CLI migrate → revert → migrate, so record với schema, grant/RLS/trigger/CHECK, race 100 cặp ở tầng store, hold hết hạn, outbox dispatcher, down bị chặn khi có dữ liệu) rồi `booking-flow.test.cjs` (D2), `lifecycle.test.cjs` (D3 qua HTTP thật/runtime role), `outbox-integration.test.cjs` (lease/fencing và BullMQ/Redis thật), `d5-contention.test.cjs`, `d5-clock.test.cjs`, `d5-migrations.test.cjs`; tự xóa container dùng một lần. Runner kiểm engine trước khi tạo fixture và có timeout khi Docker không phản hồi.
 - Web: `pnpm --filter @spa/web-admin test`, `pnpm --filter @spa/web-client test` gồm test adapter và test component màn hình booking D4 (vitest + Testing Library đã có trong app).
