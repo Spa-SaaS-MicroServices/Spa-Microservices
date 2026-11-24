@@ -1,9 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as auth from '../../lib/auth';
 import { ApiError } from '../../lib/session';
 import { bookingApi, bookingCatalogApi } from './api';
 import { MyAppointmentDetail } from './my-appointment-detail';
 import { MyAppointments } from './my-appointments';
+import { routes } from './routes';
 import { APPOINTMENT, appointment, branch, item, MASSAGE, page, SKIN } from './test-fixtures';
 
 afterEach(() => {
@@ -20,6 +22,34 @@ const preview = (canSelfCancel: boolean, hoursUntilStart = 26.5) => ({
 });
 
 describe('my appointments (FR-BOOK-04)', () => {
+  it('discards appointments from the previous customer when the session changes on the same route', async () => {
+    const account = {
+      id: '90000000-0000-4000-8000-000000000001',
+      email: 'a@example.com',
+      role: 'CUSTOMER' as const,
+      tenantId: null,
+      branchId: null,
+      customerId: appointment().customerId,
+      tokenVersion: 1,
+    };
+    const session = vi
+      .spyOn(auth, 'useAuth')
+      .mockReturnValue({ user: account, loading: false, error: '' });
+    vi.spyOn(bookingApi, 'myAppointments')
+      .mockResolvedValueOnce(page([appointment()]))
+      .mockResolvedValueOnce(page([]));
+    const route = routes.find(({ path }) => path === '/booking/appointments')!;
+    const view = render(route.render({}));
+    expect(await screen.findByText('Mã lịch APT-20261123-0001')).toBeTruthy();
+    session.mockReturnValue({
+      user: { ...account, id: '90000000-0000-4000-8000-000000000002' },
+      loading: false,
+      error: '',
+    });
+    view.rerender(route.render({}));
+    expect(screen.queryByText('Mã lịch APT-20261123-0001')).toBeNull();
+    expect(await screen.findByText('Bạn chưa có lịch hẹn nào.')).toBeTruthy();
+  });
   it('lists own appointments with pagination and links to details', async () => {
     const list = vi
       .spyOn(bookingApi, 'myAppointments')
@@ -53,6 +83,31 @@ describe('my appointment detail', () => {
       .spyOn(bookingApi, 'cancellationPreview')
       .mockResolvedValue(preview(canSelfCancel, hours));
   }
+
+  it('links completed appointments to the customer’s own invoices', async () => {
+    vi.spyOn(bookingApi, 'myAppointment').mockResolvedValue(appointment({ status: 'COMPLETED' }));
+    vi.spyOn(bookingCatalogApi, 'branches').mockResolvedValue(page([branch()]));
+    render(<MyAppointmentDetail appointmentId={APPOINTMENT} />);
+    const invoice = await screen.findByRole('link', { name: 'Xem hóa đơn của tôi' });
+    expect(invoice.getAttribute('href')).toBe(`/checkout/invoices?appointmentId=${APPOINTMENT}`);
+  });
+
+  it('lets the customer retry a cancellation in progress with the same reason and key', async () => {
+    mockDetail(true);
+    const cancel = vi
+      .spyOn(bookingApi, 'cancel')
+      .mockRejectedValueOnce(new ApiError(409, 'REQUEST_IN_PROGRESS', ''))
+      .mockResolvedValue(appointment({ status: 'CANCELLED', version: 2 }));
+    render(<MyAppointmentDetail appointmentId={APPOINTMENT} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Hủy lịch' }));
+    fireEvent.change(screen.getByLabelText('Lý do hủy'), { target: { value: 'Có việc bận' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận hủy lịch' }));
+    expect(await screen.findByText(/Yêu cầu trước đó đang được xử lý/)).toBeTruthy();
+    expect(screen.getByDisplayValue('Có việc bận')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận hủy lịch' }));
+    expect(await screen.findByText('Đã hủy lịch hẹn.')).toBeTruthy();
+    expect(cancel.mock.calls[1]).toEqual(cancel.mock.calls[0]);
+  });
 
   it('blocks self-service under the cancellation window and points to the branch', async () => {
     mockDetail(false, 1.98);

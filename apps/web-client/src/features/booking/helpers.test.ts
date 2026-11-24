@@ -101,6 +101,18 @@ describe('contract error mapping', () => {
 });
 
 describe('loadAllPages', () => {
+  it('keeps entries beyond the tenth page available for selection', async () => {
+    const pages = await loadAllPages(async (page) => ({
+      items: [page],
+      page,
+      pageSize: 1,
+      total: 11,
+    }));
+    expect(pages.items).toHaveLength(11);
+    expect(pages.items[10]).toBe(11);
+    expect(pages.truncated).toBe(false);
+  });
+
   it('reads pages until total and flags truncation at the page cap', async () => {
     const pages = [
       { items: [1, 2], page: 1, pageSize: 2, total: 5 },

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { Alert } from '../../components/ui/alert';
 import { useAuth } from '../../lib/auth';
@@ -26,7 +26,11 @@ function WithCounter({
         <span>Tài khoản chưa được gắn với chi nhánh nên chưa thể vận hành lịch hẹn.</span>
       </Alert>
     );
-  return <>{children({ tenantId: user.tenantId, branchId: user.branchId, role: user.role })}</>;
+  return (
+    <Fragment key={`${user.id}/${user.tenantId}/${user.branchId}/${user.role}`}>
+      {children({ tenantId: user.tenantId, branchId: user.branchId, role: user.role })}
+    </Fragment>
+  );
 }
 
 export const routes: readonly FeatureRoute[] = [

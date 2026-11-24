@@ -50,21 +50,21 @@ interface Page<T> {
 }
 
 /**
- * Đọc lần lượt các trang (pageSize tối đa 100 theo contract) tới khi đủ `total` hoặc chạm
- * `maxPages`; `truncated` cho UI báo đang hiển thị chưa đủ thay vì im lặng cắt bớt.
+ * Số trang lấy từ phản hồi đầu, để kết thúc cả khi dữ liệu tiếp tục tăng trong lúc đọc.
  */
 export async function loadAllPages<T>(
   loadPage: (page: number) => Promise<Page<T>>,
-  maxPages = 10,
+  maxPages = Infinity,
 ): Promise<{ items: T[]; total: number; truncated: boolean }> {
-  const items: T[] = [];
-  let total = 0;
-  for (let page = 1; page <= maxPages; page++) {
+  const first = await loadPage(1);
+  const items = [...first.items];
+  let total = first.total;
+  const lastPage = Math.min(maxPages, Math.ceil(total / first.pageSize));
+  for (let page = 2; page <= lastPage && items.length < total; page++) {
     const result = await loadPage(page);
     items.push(...result.items);
     total = result.total;
-    if (result.items.length === 0 || items.length >= total)
-      return { items, total, truncated: false };
+    if (result.items.length === 0) break;
   }
   return { items, total, truncated: items.length < total };
 }

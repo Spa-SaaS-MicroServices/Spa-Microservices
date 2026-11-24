@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { CircleCheck, Play } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import type { Appointment, ItemStatus } from './api';
-import { errorText, isConflict } from './errors';
+import { errorText, hasCode, isConflict, isRetryable } from './errors';
 import { useIdempotencyKeys } from './idempotency';
 import type { AppointmentStatus, ItemStatus as AnyItemStatus } from './labels';
 
@@ -65,7 +65,8 @@ export function ItemStatusControl({
       onChanged(appointment);
     } catch (cause) {
       setError(errorText(cause));
-      if (isConflict(cause)) onConflict?.();
+      if (hasCode(cause, 'IDEMPOTENCY_CONFLICT')) keys.reset();
+      if (isConflict(cause) && !isRetryable(cause)) await onConflict?.();
     } finally {
       busy.current = false;
       setPending(false);

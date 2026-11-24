@@ -46,7 +46,7 @@ describe('front-desk appointment detail', () => {
     expect(screen.getByText('Đã xác nhận')).toBeTruthy();
     expect(screen.getByText('500.000 đ')).toBeTruthy();
     expect(await screen.findByText('Tạo mới → Đã xác nhận')).toBeTruthy();
-    expect(loadHistory).toHaveBeenCalledWith(BRANCH, APPOINTMENT, { pageSize: 50 });
+    expect(loadHistory).toHaveBeenCalledWith(BRANCH, APPOINTMENT, { page: 1, pageSize: 50 });
     // Chưa tới giờ hẹn: không cho đánh dấu no-show.
     expect(screen.getByRole('button', { name: /Khách không đến/ }).hasAttribute('disabled')).toBe(
       true,
@@ -125,6 +125,86 @@ describe('front-desk appointment detail', () => {
       expect(noShow).toHaveBeenCalledWith(BRANCH, APPOINTMENT, expect.any(String)),
     );
     expect(await screen.findByText('Đã ghi nhận khách không đến.')).toBeTruthy();
+  });
+
+  it('enables no-show when the open detail reaches the appointment start', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date('2026-11-23T01:59:59Z'));
+    vi.spyOn(bookingAdminApi, 'appointment').mockResolvedValue(appointment());
+    vi.spyOn(bookingAdminApi, 'history').mockResolvedValue(historyPage());
+    await act(async () => {
+      render(<AppointmentDetail branchId={BRANCH} appointmentId={APPOINTMENT} />);
+    });
+    const button = screen.getByRole('button', { name: 'Khách không đến' });
+    expect(button.hasAttribute('disabled')).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(button.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('preserves the cancellation draft when a 409 reloads a newer confirmed appointment', async () => {
+    vi.spyOn(bookingAdminApi, 'appointment')
+      .mockResolvedValueOnce(appointment())
+      .mockResolvedValue(appointment({ version: 2 }));
+    vi.spyOn(bookingAdminApi, 'history').mockResolvedValue(historyPage());
+    vi.spyOn(bookingAdminApi, 'cancel').mockRejectedValue(
+      new ApiError(409, 'CONFLICT', 'Lịch vừa được đổi giờ.'),
+    );
+    render(<AppointmentDetail branchId={BRANCH} appointmentId={APPOINTMENT} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Hủy lịch' }));
+    fireEvent.click(screen.getByLabelText('Do chi nhánh'));
+    fireEvent.change(screen.getByLabelText('Lý do'), { target: { value: 'KTV nghỉ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận hủy lịch' }));
+    expect(await screen.findByText('Lịch vừa được đổi giờ.')).toBeTruthy();
+    await waitFor(() => expect(bookingAdminApi.history).toHaveBeenCalledTimes(2));
+    expect((screen.getByLabelText('Lý do') as HTMLTextAreaElement).value).toBe('KTV nghỉ');
+    expect((screen.getByLabelText('Do chi nhánh') as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('keeps the latest item revision when a refresh returns after the item mutation', async () => {
+    const working = appointment({
+      status: 'IN_PROGRESS',
+      version: 2,
+      items: [item({ status: 'IN_PROGRESS' })],
+    });
+    const done = appointment({
+      status: 'IN_PROGRESS',
+      version: 3,
+      items: [item({ status: 'DONE' })],
+    });
+    let finishRefresh!: (value: typeof working) => void;
+    vi.spyOn(bookingAdminApi, 'appointment')
+      .mockResolvedValueOnce(working)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishRefresh = resolve;
+          }),
+      );
+    vi.spyOn(bookingAdminApi, 'history').mockResolvedValue(historyPage());
+    vi.spyOn(bookingAdminApi, 'setItemStatus').mockResolvedValue(done);
+    render(<AppointmentDetail branchId={BRANCH} appointmentId={APPOINTMENT} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tải lại chi tiết lịch hẹn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hoàn tất Massage thư giãn' }));
+    expect(await screen.findByText('Đã xong')).toBeTruthy();
+    await act(async () => finishRefresh(working));
+    expect(screen.getByText('Đã xong')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Hoàn tất và chuyển thu ngân' }).hasAttribute('disabled'),
+    ).toBe(false);
+  });
+
+  it('can read history beyond its first page', async () => {
+    vi.spyOn(bookingAdminApi, 'appointment').mockResolvedValue(appointment());
+    const history = vi
+      .spyOn(bookingAdminApi, 'history')
+      .mockResolvedValueOnce(page(historyPage(50).items, 51, 1, 50))
+      .mockResolvedValueOnce(
+        page([{ ...historyPage().items[0], reason: 'Đổi lịch lần cuối' }], 51, 2, 50),
+      );
+    render(<AppointmentDetail branchId={BRANCH} appointmentId={APPOINTMENT} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
+    expect(await screen.findByText('Lý do: Đổi lịch lần cuối')).toBeTruthy();
+    expect(history).toHaveBeenLastCalledWith(BRANCH, APPOINTMENT, { page: 2, pageSize: 50 });
   });
 
   it('moves items through PENDING → IN_PROGRESS → DONE, then checks out to the cashier deep link', async () => {

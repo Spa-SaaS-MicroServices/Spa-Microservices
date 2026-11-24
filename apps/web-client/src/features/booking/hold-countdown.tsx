@@ -7,16 +7,21 @@ export const HOLD_TTL_MS = 10 * 60_000;
 
 /**
  * Hạn giữ chỗ quy về đồng hồ máy khách (docs/03 mục 4): đếm theo `expiresAt` của server và bù
- * lệch đồng hồ bằng giờ server lúc nhận phản hồi. Lib http dùng chung chưa trả header Date
- * (serverNow là P1) nên mặc định ước lượng serverNow = expiresAt − 10 phút (hold vừa tạo).
+ * lệch đồng hồ bằng giờ server lúc nhận phản hồi. Khi thiếu header Date, hold của key mới
+ * được tạo lúc expiresAt − TTL, sớm nhất khi gửi lần đầu. Tính cả thời gian chờ/retry của
+ * cùng key để không cộng lại 10 phút khi server trả hold cũ.
  * Server vẫn là authority: xác nhận sau hạn thật trả 409 SLOT_HOLD_EXPIRED và UI quay về chọn giờ.
  */
 export function holdDeadline(
   expiresAt: string,
+  firstSentAt: number,
   receivedAt: number,
-  serverNowAtReceipt = Date.parse(expiresAt) - HOLD_TTL_MS,
+  serverNowAtReceipt?: number,
 ): number {
-  const remaining = Date.parse(expiresAt) - serverNowAtReceipt;
+  const remaining =
+    serverNowAtReceipt === undefined
+      ? HOLD_TTL_MS - (receivedAt - firstSentAt)
+      : Date.parse(expiresAt) - serverNowAtReceipt;
   return receivedAt + Math.max(0, Math.min(remaining, HOLD_TTL_MS));
 }
 

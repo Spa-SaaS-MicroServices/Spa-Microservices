@@ -24,7 +24,7 @@ export const bookingStaffApi = {
   /** PATCH /booking/me/appointment-items/{itemId}/status với Idempotency-Key của caller. */
   setMyItemStatus: (itemId: string, status: ItemStatus, idempotencyKey: string) =>
     bookingAdminApi.setMyItemStatus(itemId, status, idempotencyKey),
-  /** Đọc mọi trang trong khoảng ngày (tối đa 10 trang × 100 item). */
+  /** Đọc các trang trong khoảng ngày đã chọn, mỗi request tối đa 100 item. */
   loadMyItems: (from: string, to: string) =>
     loadAllPages((page) => bookingAdminApi.myItems({ from, to, page, pageSize: 100 })),
 };

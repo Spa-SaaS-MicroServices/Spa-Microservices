@@ -5,8 +5,7 @@ import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Label } from '../../components/ui/label';
 import type { Appointment, Reschedule, SlotList } from './api';
-import { describeError, errorText, hasCode, isConflict } from './errors';
-import { ApiError } from '../../lib/session';
+import { describeError, errorText, hasCode } from './errors';
 import { formatClock, formatDayLabel, todayVn, vnDate } from './format';
 import { useIdempotencyKeys } from './idempotency';
 import {
@@ -41,7 +40,7 @@ export function ReschedulePanel({
   onCancel: () => void;
   /** Lỗi trạng thái (không phải slot): nơi dùng tải lại lịch hẹn. */
   onConflict?: () => void;
-  /** 403 (ví dụ khách còn dưới 2 giờ — CANCELLATION_WINDOW_CLOSED): nơi dùng tải lại điều kiện. */
+  /** Khách vừa qua cửa sổ tự thao tác: nơi dùng tải lại preview. */
   onForbidden?: () => void;
   today?: string;
 }) {
@@ -89,8 +88,9 @@ export function ReschedulePanel({
       if (hasCode(error, 'SLOT_TAKEN', 'PLANNING_DAY_NOT_PUBLISHED')) {
         setStartAt(null);
         slots.reload();
-      } else if (isConflict(error)) onConflict?.();
-      else if (error instanceof ApiError && error.status === 403) onForbidden?.();
+      } else if (hasCode(error, 'APPOINTMENT_INVALID_TRANSITION')) onConflict?.();
+      else if (hasCode(error, 'CANCELLATION_WINDOW_CLOSED')) onForbidden?.();
+      else if (hasCode(error, 'IDEMPOTENCY_CONFLICT')) keys.reset();
     } finally {
       busy.current = false;
       setPending(false);
@@ -116,6 +116,7 @@ export function ReschedulePanel({
       <SlotGrid
         slots={slots.state.data.items}
         selected={startAt}
+        disabled={pending}
         onSelect={(value) => {
           setFailure('');
           setStartAt(value);
@@ -143,6 +144,7 @@ export function ReschedulePanel({
         id={`reschedule-date-${appointment.id}`}
         value={date}
         min={today}
+        disabled={pending}
         onChange={setDate}
       />
       {slotView}
@@ -153,6 +155,7 @@ export function ReschedulePanel({
           rows={2}
           maxLength={500}
           value={reason}
+          disabled={pending}
           onChange={(event) => setReason(event.target.value)}
           className={textAreaClass}
           aria-invalid={reasonError ? true : undefined}
@@ -174,7 +177,7 @@ export function ReschedulePanel({
               ? `Đổi sang ${formatClock(startAt)}`
               : 'Chọn giờ mới'}
         </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
           Đóng
         </Button>
       </div>

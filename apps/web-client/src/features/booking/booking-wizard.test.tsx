@@ -153,7 +153,13 @@ describe('customer booking wizard (FR-BOOK-01, 4 bước)', () => {
         ],
       }),
     );
-    const release = vi.spyOn(bookingApi, 'releaseHold').mockResolvedValue(undefined);
+    let finishRelease!: () => void;
+    const release = vi.spyOn(bookingApi, 'releaseHold').mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishRelease = resolve;
+        }),
+    );
     render(<BookingWizard signedIn today={TODAY} />);
 
     // Sau đăng nhập quay lại thẳng bước 2 với giờ đã chọn.
@@ -183,8 +189,113 @@ describe('customer booking wizard (FR-BOOK-01, 4 bước)', () => {
     const before = slots.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: /Quay lại chọn giờ/ }));
     expect(release).toHaveBeenCalledWith(HOLD, expect.any(String));
+    expect(slots.mock.calls.length).toBe(before);
+    await act(async () => finishRelease());
     await waitFor(() => expect(slots.mock.calls.length).toBe(before + 1));
     expect(screen.getByRole('listitem', { current: 'step' }).textContent).toContain('Ngày & giờ');
+  });
+
+  it('requires a current available slot after the customer returns from login', async () => {
+    history.replaceState(null, '', `${deepLink}&startAt=${SLOT_9.startAt}`);
+    vi.spyOn(bookingApi, 'availableSlots').mockResolvedValue({ items: [SLOT_10] });
+    const createHold = vi.spyOn(bookingApi, 'createHold').mockResolvedValue(hold());
+    render(<BookingWizard signedIn today={TODAY} />);
+    const available = await screen.findByRole('button', { name: '10:00' });
+    const submit = screen.getByRole('button', { name: 'Giữ chỗ' });
+    expect(submit.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(submit);
+    expect(createHold).not.toHaveBeenCalled();
+    fireEvent.click(available);
+    expect(submit.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('keeps the slot and replays the same hold request while the first request is processing', async () => {
+    history.replaceState(null, '', `${deepLink}&startAt=${SLOT_9.startAt}`);
+    vi.spyOn(bookingApi, 'availableSlots').mockResolvedValue({ items: [SLOT_9] });
+    const create = vi
+      .spyOn(bookingApi, 'createHold')
+      .mockRejectedValueOnce(new ApiError(409, 'REQUEST_IN_PROGRESS', ''))
+      .mockResolvedValue(hold());
+    vi.spyOn(bookingApi, 'releaseHold').mockResolvedValue(undefined);
+    render(<BookingWizard signedIn today={TODAY} />);
+    await screen.findByRole('button', { name: '09:00' });
+    fireEvent.click(screen.getByRole('button', { name: 'Giữ chỗ' }));
+    expect(await screen.findByText(/Yêu cầu trước đó đang được xử lý/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Giữ chỗ' }));
+    expect(await screen.findByText(/Đang giữ chỗ cho bạn/)).toBeTruthy();
+    expect(create.mock.calls[1]).toEqual(create.mock.calls[0]);
+  });
+
+  it.each([-15, 15])(
+    'counts only the remaining hold time after a retry with %i minutes of clock skew',
+    async (skew) => {
+      const minute = 60_000;
+      const serverStart = Date.parse('2026-11-23T01:00:00Z');
+      const clientStart = serverStart + skew * minute;
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(clientStart);
+      history.replaceState(null, '', `${deepLink}&startAt=${SLOT_9.startAt}`);
+      vi.spyOn(bookingApi, 'availableSlots').mockResolvedValue({ items: [SLOT_9] });
+      const create = vi
+        .spyOn(bookingApi, 'createHold')
+        .mockRejectedValueOnce(new ApiError(503, 'DEPENDENCY_UNAVAILABLE', ''))
+        .mockResolvedValue(hold({ expiresAt: new Date(serverStart + HOLD_TTL_MS).toISOString() }));
+      vi.spyOn(bookingApi, 'releaseHold').mockResolvedValue(undefined);
+      render(<BookingWizard signedIn today={TODAY} />);
+      await screen.findByRole('button', { name: '09:00' });
+      fireEvent.click(screen.getByRole('button', { name: 'Giữ chỗ' }));
+      await screen.findByText(/Hệ thống tạm thời chưa phản hồi/);
+
+      vi.setSystemTime(clientStart + 4 * minute);
+      fireEvent.click(screen.getByRole('button', { name: 'Giữ chỗ' }));
+      expect(await screen.findByText('06:00')).toBeTruthy();
+      expect(create.mock.calls[1]).toEqual(create.mock.calls[0]);
+    },
+  );
+
+  it('releases a newly acquired hold if the customer left during the request', async () => {
+    history.replaceState(null, '', `${deepLink}&startAt=${SLOT_9.startAt}`);
+    vi.spyOn(bookingApi, 'availableSlots').mockResolvedValue({ items: [SLOT_9] });
+    let resolveHold!: (value: ReturnType<typeof hold>) => void;
+    vi.spyOn(bookingApi, 'createHold').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveHold = resolve;
+        }),
+    );
+    const release = vi.spyOn(bookingApi, 'releaseHold').mockResolvedValue(undefined);
+    const view = render(<BookingWizard signedIn today={TODAY} />);
+    await screen.findByRole('button', { name: '09:00' });
+    fireEvent.click(screen.getByRole('button', { name: 'Giữ chỗ' }));
+    view.unmount();
+    await act(async () => resolveHold(hold()));
+    expect(release).toHaveBeenCalledWith(HOLD, expect.any(String));
+  });
+
+  it('uses the server expiry when a later retry creates a fresh hold', async () => {
+    const serverStart = Date.parse('2026-11-23T01:00:00Z');
+    const clientStart = serverStart + 15 * 60_000;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(clientStart);
+    history.replaceState(null, '', `${deepLink}&startAt=${SLOT_9.startAt}`);
+    vi.spyOn(bookingApi, 'availableSlots').mockResolvedValue({ items: [SLOT_9] });
+    vi.spyOn(bookingApi, 'releaseHold').mockResolvedValue(undefined);
+    vi.spyOn(bookingApi, 'createHold')
+      .mockResolvedValueOnce(hold({ expiresAt: '2026-11-23T01:10:00Z' }))
+      .mockRejectedValueOnce(new ApiError(503, 'DEPENDENCY_UNAVAILABLE', ''))
+      .mockResolvedValueOnce(
+        hold({ id: '10000000-0000-4000-8000-000000000099', expiresAt: '2026-11-23T01:14:00Z' }),
+      );
+    render(<BookingWizard signedIn today={TODAY} />);
+    await screen.findByRole('button', { name: '09:00' });
+    fireEvent.click(screen.getByRole('button', { name: 'Giữ chỗ' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Quay lại chọn giờ' }));
+    fireEvent.click(await screen.findByRole('button', { name: '09:00' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Giữ chỗ' }));
+    await screen.findByText(/Hệ thống tạm thời chưa phản hồi/);
+    vi.setSystemTime(clientStart + 4 * 60_000);
+    fireEvent.click(screen.getByRole('button', { name: 'Giữ chỗ' }));
+    expect(await screen.findByText('10:00')).toBeTruthy();
   });
 
   it('keeps services/date on 409 SLOT_TAKEN, reloads slots and asks for another time', async () => {
@@ -242,11 +353,43 @@ describe('customer booking wizard (FR-BOOK-01, 4 bước)', () => {
     const release = vi.spyOn(bookingApi, 'releaseHold').mockResolvedValue(undefined);
     render(<BookingWizard signedIn today={TODAY} />);
     fireEvent.click(await screen.findByRole('button', { name: /Giữ chỗ/ }));
+    fireEvent.change(await screen.findByLabelText('Ghi chú cho spa (không bắt buộc)'), {
+      target: { value: 'Vui lòng gọi trước' },
+    });
     fireEvent.click(await screen.findByRole('button', { name: /Xác nhận đặt lịch/ }));
     expect(await screen.findByText(/Thời gian giữ chỗ đã hết/)).toBeTruthy();
     expect(screen.getByRole('listitem', { current: 'step' }).textContent).toContain('Ngày & giờ');
     await waitFor(() => expect(slots).toHaveBeenCalledTimes(2));
     expect(release).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: '09:00' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Giữ chỗ' }));
+    expect(await screen.findByDisplayValue('Vui lòng gọi trước')).toBeTruthy();
+  });
+
+  it('replays an unacknowledged confirmation with its original key even after the countdown expires', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-23T01:00:00Z'));
+    history.replaceState(null, '', `${deepLink}&startAt=${SLOT_9.startAt}`);
+    vi.spyOn(bookingApi, 'availableSlots').mockResolvedValue({ items: [SLOT_9] });
+    const create = vi
+      .spyOn(bookingApi, 'createHold')
+      .mockResolvedValue(hold({ expiresAt: '2026-11-23T01:10:00Z' }));
+    const book = vi
+      .spyOn(bookingApi, 'bookHold')
+      .mockRejectedValueOnce(new ApiError(503, 'DEPENDENCY_UNAVAILABLE', ''))
+      .mockResolvedValue(appointment());
+    render(<BookingWizard signedIn today={TODAY} />);
+    await screen.findByRole('button', { name: '09:00' });
+    fireEvent.click(screen.getByRole('button', { name: 'Giữ chỗ' }));
+    expect(await screen.findByText('10:00')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt lịch' }));
+    expect(await screen.findByRole('link', { name: 'Kiểm tra lịch hẹn của tôi' })).toBeTruthy();
+    vi.setSystemTime(new Date('2026-11-23T01:10:01Z'));
+    expect(await screen.findByText('Đã hết thời gian giữ chỗ.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại xác nhận' }));
+    expect(await screen.findByText('Đặt lịch thành công')).toBeTruthy();
+    expect(book.mock.calls[1]).toEqual(book.mock.calls[0]);
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
   it('releases a still-active hold when confirmation loses the slot (409 SLOT_TAKEN)', async () => {
@@ -289,16 +432,19 @@ describe('customer booking wizard (FR-BOOK-01, 4 bước)', () => {
 describe('hold countdown', () => {
   it('compensates client clock skew from the server hold and clamps to the 10-minute TTL', () => {
     const receivedAt = Date.parse('2026-11-23T01:00:00Z');
-    // Đồng hồ máy chậm 3 phút so với server: expiresAt theo giờ server.
-    const expiresAt = '2026-11-23T01:13:00Z';
-    expect(holdDeadline(expiresAt, receivedAt)).toBe(receivedAt + HOLD_TTL_MS);
-    // Khi có giờ server thật (Date header/serverNow P1) dùng đúng phần còn lại.
-    expect(holdDeadline(expiresAt, receivedAt, Date.parse('2026-11-23T01:07:00Z'))).toBe(
-      receivedAt + 6 * 60_000,
-    );
-    expect(holdDeadline(expiresAt, receivedAt, Date.parse('2026-11-23T01:20:00Z'))).toBe(
+    expect(holdDeadline('2026-11-23T00:59:00Z', receivedAt - HOLD_TTL_MS, receivedAt)).toBe(
       receivedAt,
     );
+    // Đồng hồ máy chậm 3 phút so với server: expiresAt theo giờ server.
+    const expiresAt = '2026-11-23T01:13:00Z';
+    expect(holdDeadline(expiresAt, receivedAt, receivedAt)).toBe(receivedAt + HOLD_TTL_MS);
+    // Khi có giờ server thật (Date header/serverNow P1) dùng đúng phần còn lại.
+    expect(
+      holdDeadline(expiresAt, receivedAt, receivedAt, Date.parse('2026-11-23T01:07:00Z')),
+    ).toBe(receivedAt + 6 * 60_000);
+    expect(
+      holdDeadline(expiresAt, receivedAt, receivedAt, Date.parse('2026-11-23T01:20:00Z')),
+    ).toBe(receivedAt);
     expect(formatRemaining(599_001)).toBe('10:00');
     expect(formatRemaining(61_000)).toBe('01:01');
     expect(formatRemaining(-5)).toBe('00:00');

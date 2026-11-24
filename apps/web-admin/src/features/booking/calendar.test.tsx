@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../lib/session';
 import { bookingAdminApi } from './api';
+import { AppointmentDetail } from './appointment-detail';
 import { BookingCalendar } from './calendar';
 import { COUNTER_ROLES, FRONT_DESK_BOOKING_ROLES, routes } from './routes';
 import { appointment, BRANCH, item, page } from './test-fixtures';
@@ -108,6 +109,65 @@ describe('branch calendar (FR-BOOK-08)', () => {
       page: 2,
       pageSize: 100,
     });
+  });
+
+  it('returns from appointment details to the selected day of the weekly calendar', async () => {
+    const from = '/booking/calendar?view=week&date=2026-11-25';
+    history.replaceState(null, '', from);
+    const booked = appointment();
+    vi.spyOn(bookingAdminApi, 'calendar').mockResolvedValue(page([booked]));
+    vi.spyOn(bookingAdminApi, 'appointment').mockResolvedValue(booked);
+    vi.spyOn(bookingAdminApi, 'history').mockResolvedValue(page([]));
+    const screenView = render(<BookingCalendar branchId={BRANCH} canBook today={TODAY} />);
+    fireEvent.click(await screen.findByRole('link', { name: /Nguyễn An/ }));
+    expect(location.pathname).toBe(`/booking/appointments/${booked.id}`);
+    screenView.rerender(<AppointmentDetail branchId={BRANCH} appointmentId={booked.id} />);
+    fireEvent.click(await screen.findByRole('link', { name: 'Lịch hẹn chi nhánh' }));
+    expect(location.pathname + location.search).toBe(from);
+  });
+
+  it('uses only the overlapping lanes and leaves consecutive quarter-hour items selectable', async () => {
+    const later = item({
+      id: 'later-item',
+      startAt: '2026-11-23T04:00:00Z',
+      endAt: '2026-11-23T04:15:00Z',
+    });
+    vi.spyOn(bookingAdminApi, 'calendar').mockResolvedValue(
+      page([
+        appointment(),
+        appointment({
+          id: 'cancelled-visit',
+          status: 'CANCELLED',
+          items: [item({ id: 'cancelled-item', status: 'CANCELLED' })],
+        }),
+        appointment({ id: 'later-visit', items: [later] }),
+        appointment({
+          id: 'next-visit',
+          items: [item({ id: 'next-item', startAt: later.endAt, endAt: '2026-11-23T04:30:00Z' })],
+        }),
+      ]),
+    );
+    render(<BookingCalendar branchId={BRANCH} canBook={false} today={TODAY} />);
+    const grid = await screen.findByRole('region', { name: 'Lưới lịch theo KTV' });
+    const links = within(grid).getAllByRole<HTMLAnchorElement>('link');
+    expect(links[0].style.width).toContain('50%');
+    expect(links[1].style.width).toContain('50%');
+    expect(links[2].style.width).toContain('100%');
+    expect(parseFloat(links[2].style.top) + parseFloat(links[2].style.height)).toBeLessThanOrEqual(
+      parseFloat(links[3].style.top),
+    );
+  });
+
+  it('distinguishes a filtered calendar from an unbooked day', async () => {
+    vi.spyOn(bookingAdminApi, 'calendar').mockResolvedValue(
+      page([appointment({ status: 'CANCELLED' })]),
+    );
+    render(<BookingCalendar branchId={BRANCH} canBook today={TODAY} />);
+    await screen.findAllByText('Nguyễn An');
+    fireEvent.click(screen.getByLabelText('Ẩn lịch đã hủy và khách không đến'));
+    expect(screen.queryByText('Chưa có lịch hẹn trong ngày này.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Hiện tất cả lịch hẹn' }));
+    expect(screen.getAllByText('Nguyễn An').length).toBeGreaterThan(0);
   });
 
   it('shows the empty state with a booking shortcut only for receptionists', async () => {

@@ -13,9 +13,8 @@ import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Label } from '../../components/ui/label';
 import { Skeleton } from '../../components/ui/skeleton';
-import { ApiError } from '../../lib/session';
 import { bookingApi, bookingCatalogApi, type Appointment, type PublicBranch } from './api';
-import { errorText, isConflict } from './errors';
+import { errorText, hasCode, isConflict } from './errors';
 import { formatDayLabel, formatTimeRange, formatVnd, isUuid, todayVn, vnDate } from './format';
 import { useIdempotencyKeys } from './idempotency';
 import { ReschedulePanel } from './reschedule-panel';
@@ -143,13 +142,17 @@ function DetailView({ appointmentId }: { appointmentId: string }) {
           onNotice={setNotice}
           onConflict={reload}
         />
+      ) : current.status === 'COMPLETED' ? (
+        <Button asChild variant="outline">
+          <AppLink href={`/checkout/invoices?appointmentId=${encodeURIComponent(current.id)}`}>
+            Xem hóa đơn của tôi
+          </AppLink>
+        </Button>
       ) : (
         <p className="text-sm text-muted-foreground">
           {current.status === 'IN_PROGRESS'
             ? 'Lịch hẹn đang được phục vụ tại spa.'
-            : current.status === 'COMPLETED'
-              ? 'Lịch hẹn đã hoàn tất. Hóa đơn xem tại mục Hóa đơn của tôi.'
-              : 'Lịch hẹn đã kết thúc, không còn thao tác.'}
+            : 'Lịch hẹn đã kết thúc, không còn thao tác.'}
         </p>
       )}
     </div>
@@ -211,14 +214,16 @@ function SelfService({
   else
     body = (
       <div className="space-y-4">
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setPanel('reschedule')}>
-            <CalendarClock /> Đổi giờ
-          </Button>
-          <Button variant="outline" onClick={() => setPanel('cancel')}>
-            <Ban /> Hủy lịch
-          </Button>
-        </div>
+        {panel === null && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setPanel('reschedule')}>
+              <CalendarClock /> Đổi giờ
+            </Button>
+            <Button variant="outline" onClick={() => setPanel('cancel')}>
+              <Ban /> Hủy lịch
+            </Button>
+          </div>
+        )}
         <p className="text-xs text-muted-foreground">
           Phí hủy {formatVnd(preview.state.data.feeAmount)} · Hoàn{' '}
           {formatVnd(preview.state.data.refundAmount)}. Đổi giờ giữ nguyên dịch vụ và giá đã đặt.
@@ -295,8 +300,9 @@ function CancelMine({
       keys.reset();
       onDone(next);
     } catch (failure) {
-      const forbidden = failure instanceof ApiError && failure.status === 403;
-      if (forbidden || isConflict(failure)) onRejected(errorText(failure), isConflict(failure));
+      if (hasCode(failure, 'IDEMPOTENCY_CONFLICT')) keys.reset();
+      if (hasCode(failure, 'APPOINTMENT_INVALID_TRANSITION', 'CANCELLATION_WINDOW_CLOSED'))
+        onRejected(errorText(failure), isConflict(failure));
       else setError(errorText(failure));
     } finally {
       busy.current = false;
@@ -317,6 +323,7 @@ function CancelMine({
           rows={2}
           maxLength={500}
           value={reason}
+          disabled={pending}
           onChange={(event) => setReason(event.target.value)}
           className={textAreaClass}
           aria-invalid={error ? true : undefined}
@@ -328,7 +335,7 @@ function CancelMine({
         <Button type="submit" variant="destructive" disabled={pending}>
           {pending ? 'Đang hủy…' : 'Xác nhận hủy lịch'}
         </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
           Giữ lịch
         </Button>
       </div>

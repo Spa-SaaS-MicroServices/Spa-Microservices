@@ -114,13 +114,28 @@ export function BookingCalendar({
         {state.data.truncated && (
           <Alert>
             <TriangleAlert />
-            <span>
-              Đang hiển thị {state.data.items.length}/{state.data.total} lịch hẹn đầu tiên. Hãy xem
-              theo ngày để thấy đầy đủ.
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span>
+                Danh sách vừa thay đổi. Đã tải {state.data.items.length}/{state.data.total} lịch
+                hẹn.
+              </span>
+              <Button variant="outline" size="sm" onClick={reload}>
+                Tải lại lịch
+              </Button>
+            </div>
           </Alert>
         )}
-        {visible.length === 0 ? (
+        {visible.length === 0 && inRange.length > 0 ? (
+          <EmptyBlock
+            action={
+              <Button variant="outline" size="sm" onClick={() => setHideInactive(false)}>
+                Hiện tất cả lịch hẹn
+              </Button>
+            }
+          >
+            Các lịch hẹn trong khoảng này đều đã hủy hoặc khách không đến.
+          </EmptyBlock>
+        ) : visible.length === 0 ? (
           <EmptyBlock
             action={
               canBook ? (
@@ -146,7 +161,7 @@ export function BookingCalendar({
             </section>
           </>
         ) : (
-          <WeekBoard days={days} appointments={visible} today={today} />
+          <WeekBoard days={days} appointments={visible} today={today} date={query.date} />
         )}
       </div>
     );
@@ -286,13 +301,17 @@ function serviceSummary(appointment: Appointment) {
   return names.length > 1 ? `${names[0]} +${names.length - 1}` : (names[0] ?? '');
 }
 
+function detailsHref(appointment: Appointment, view: View, date = vnDate(appointment.startAt)) {
+  return `${appointmentHref(appointment.id)}?view=${view}&date=${date}`;
+}
+
 function DayAgenda({ appointments }: { appointments: Appointment[] }) {
   return (
     <ol className="space-y-2">
       {sortByStart(appointments).map((appointment) => (
         <li key={appointment.id}>
           <AppLink
-            href={appointmentHref(appointment.id)}
+            href={detailsHref(appointment, 'day')}
             className={cn(
               'block rounded-[10px] border border-border bg-white p-3 no-underline transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               !isActiveStatus(appointment.status) && 'opacity-60',
@@ -329,6 +348,16 @@ interface Block {
   lanes: number;
 }
 
+function layoutOverlaps(blocks: Block[]) {
+  const laneEnds: number[] = [];
+  for (const block of blocks) {
+    const free = laneEnds.findIndex((end) => end <= block.start);
+    block.lane = free === -1 ? laneEnds.length : free;
+    laneEnds[block.lane] = block.end;
+  }
+  for (const block of blocks) block.lanes = laneEnds.length;
+}
+
 /** Xếp item theo cột KTV; item chồng giờ (chỉ xảy ra khi hiện lịch đã hủy) chia làn. */
 function layoutColumns(date: string, appointments: Appointment[]) {
   const columns = new Map<string, { label: string; blocks: Block[] }>();
@@ -346,13 +375,17 @@ function layoutColumns(date: string, appointments: Appointment[]) {
     }
   for (const column of columns.values()) {
     column.blocks.sort((a, b) => a.start - b.start || a.end - b.end);
-    const laneEnds: number[] = [];
+    let group: Block[] = [];
+    let groupEnd = 0;
     for (const block of column.blocks) {
-      const free = laneEnds.findIndex((end) => end <= block.start);
-      block.lane = free === -1 ? laneEnds.length : free;
-      laneEnds[block.lane] = block.end;
+      if (block.start >= groupEnd) {
+        layoutOverlaps(group);
+        group = [];
+      }
+      group.push(block);
+      groupEnd = Math.max(groupEnd, block.end);
     }
-    for (const block of column.blocks) block.lanes = Math.max(1, laneEnds.length);
+    layoutOverlaps(group);
   }
   return [...columns.entries()]
     .map(([staffId, column]) => ({ staffId, ...column }))
@@ -424,16 +457,17 @@ function DayGrid({
               {column.blocks.map((block) => (
                 <AppLink
                   key={block.item.id}
-                  href={appointmentHref(block.appointment.id)}
-                  title={`${block.appointment.code} · ${appointmentStatusLabels[block.appointment.status]}`}
+                  href={detailsHref(block.appointment, 'day', date)}
+                  title={`${formatTimeRange(block.item.startAt, block.item.endAt)} · ${block.appointment.customerName} · ${block.item.serviceName} · ${block.appointment.code} · ${appointmentStatusLabels[block.appointment.status]}`}
                   className={cn(
-                    'absolute overflow-hidden rounded-[8px] border border-white/70 px-2 py-1 text-[11px] leading-tight no-underline shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'absolute overflow-hidden rounded-[8px] border border-white/70 px-2 text-[11px] leading-none no-underline shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    block.end - block.start >= 30 && 'py-1 leading-tight',
                     appointmentStatusTone[block.appointment.status],
                     !isActiveStatus(block.appointment.status) && 'line-through opacity-60',
                   )}
                   style={{
                     top: (block.start - firstHour * 60) * MINUTE + 1,
-                    height: Math.max(26, (block.end - block.start) * MINUTE - 2),
+                    height: (block.end - block.start) * MINUTE - 2,
                     left: `calc(${(100 / block.lanes) * block.lane}% + 2px)`,
                     width: `calc(${100 / block.lanes}% - 4px)`,
                   }}
@@ -466,10 +500,12 @@ function WeekBoard({
   days,
   appointments,
   today,
+  date,
 }: {
   days: string[];
   appointments: Appointment[];
   today: string;
+  date: string;
 }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7 lg:gap-2">
@@ -495,7 +531,7 @@ function WeekBoard({
                 {list.map((appointment) => (
                   <li key={appointment.id}>
                     <AppLink
-                      href={appointmentHref(appointment.id)}
+                      href={detailsHref(appointment, 'week', date)}
                       className={cn(
                         'block rounded-[8px] border border-border bg-white px-2 py-1.5 text-xs no-underline transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                         !isActiveStatus(appointment.status) && 'opacity-60',

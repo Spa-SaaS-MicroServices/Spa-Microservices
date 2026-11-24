@@ -87,9 +87,9 @@ describe('staff API exported for Member-3', () => {
   it('lists assigned items across pages and updates them through /booking/me', async () => {
     const list = vi
       .spyOn(bookingAdminApi, 'myItems')
-      .mockResolvedValueOnce(page([assigned()], 2, 1, 100))
+      .mockResolvedValueOnce(page([assigned()], 2, 1, 1))
       .mockResolvedValueOnce(
-        page([assigned({ id: '70000000-0000-4000-8000-000000000006' })], 2, 2, 100),
+        page([assigned({ id: '70000000-0000-4000-8000-000000000006' })], 2, 2, 1),
       );
     const result = await bookingStaffApi.loadMyItems('2026-11-23', '2026-11-29');
     expect(result.items).toHaveLength(2);

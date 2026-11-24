@@ -202,8 +202,9 @@ export function CounterBooking({
       keys.reset();
       navigate(`${appointmentHref(appointment.id)}?created=1`);
     } catch (error) {
-      if (isConflict(error)) {
-        // 409: giữ khách/dịch vụ/ngày/ghi chú, bỏ giờ đã mất và tải lại slot.
+      if (hasCode(error, 'IDEMPOTENCY_CONFLICT')) {
+        keys.reset();
+      } else if (isConflict(error) && !hasCode(error, 'REQUEST_IN_PROGRESS')) {
         setStartAt(null);
         slots.reload();
       }
@@ -219,7 +220,12 @@ export function CounterBooking({
   }
 
   return (
-    <div className="space-y-6">
+    <fieldset
+      disabled={pending}
+      aria-busy={pending}
+      aria-label="Đặt lịch tại quầy"
+      className="min-w-0 space-y-6"
+    >
       <PageHeading
         title="Đặt lịch cho khách"
         description="Lịch do lễ tân đặt được xác nhận ngay. Hệ thống chỉ hiển thị giờ còn đủ KTV và tài nguyên."
@@ -267,7 +273,7 @@ export function CounterBooking({
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <label className="sr-only" htmlFor={`staff-${selection.serviceId}`}>
                       KTV cho {service?.name ?? 'dịch vụ'}
                     </label>
@@ -275,7 +281,7 @@ export function CounterBooking({
                       id={`staff-${selection.serviceId}`}
                       value={selection.staffId ?? ''}
                       onChange={(event) => setStaff(index, event.target.value)}
-                      className="min-w-[12rem]"
+                      className="min-w-0 sm:w-auto"
                     >
                       <option value="">Để hệ thống chọn KTV</option>
                       {eligible.map((s) => (
@@ -320,13 +326,18 @@ export function CounterBooking({
           </ol>
         )}
         {staff.state.status === 'error' && (
-          <Alert className="mt-4">
-            <Info />
-            <span>
-              Chưa tải được danh sách KTV ({describeError(staff.state.error).message}). Bạn vẫn có
-              thể đặt lịch, hệ thống sẽ tự xếp KTV phù hợp.
-            </span>
-          </Alert>
+          <div className="mt-4 space-y-2">
+            <Alert>
+              <Info />
+              <span>
+                Chưa tải được danh sách KTV ({describeError(staff.state.error).message}). Bạn vẫn có
+                thể đặt lịch, hệ thống sẽ tự xếp KTV phù hợp.
+              </span>
+            </Alert>
+            <Button variant="outline" size="sm" onClick={staff.reload}>
+              Tải lại danh sách KTV
+            </Button>
+          </div>
         )}
       </Step>
 
@@ -411,7 +422,7 @@ export function CounterBooking({
           </Button>
         </div>
       </Step>
-    </div>
+    </fieldset>
   );
 }
 

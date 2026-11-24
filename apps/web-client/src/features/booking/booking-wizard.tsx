@@ -27,7 +27,7 @@ import {
   type PublicService,
   type PublicTenant,
 } from './api';
-import { describeError, errorText, hasCode, isConflict } from './errors';
+import { describeError, errorText, hasCode, isRetryable } from './errors';
 import {
   formatDayLabel,
   formatDuration,
@@ -38,7 +38,7 @@ import {
   todayVn,
   vnDate,
 } from './format';
-import { HoldCountdown, holdDeadline, useRemaining } from './hold-countdown';
+import { HOLD_TTL_MS, HoldCountdown, holdDeadline, useRemaining } from './hold-countdown';
 import { useIdempotencyKeys } from './idempotency';
 import {
   AppLink,
@@ -110,7 +110,7 @@ export function selectionUrl(selection: Selection): string {
 /** Route công khai: guest xem chi nhánh/dịch vụ/giờ trống, đăng nhập khi giữ chỗ rồi quay lại. */
 export function BookingNew() {
   const { user } = useAuth();
-  return <BookingWizard signedIn={user?.role === 'CUSTOMER'} />;
+  return <BookingWizard key={user?.id ?? 'guest'} signedIn={user?.role === 'CUSTOMER'} />;
 }
 
 /** FR-BOOK-01 / NFR-06: khách đặt lịch trong 4 bước, P0 không cọc → CONFIRMED ngay. */
@@ -125,14 +125,19 @@ export function BookingWizard({
   const [step, setStep] = useState<Step>(() =>
     selection.tenantId && selection.branchId && selection.serviceIds.length ? 2 : 1,
   );
-  const [held, setHeld] = useState<{ hold: Hold; receivedAt: number } | null>(null);
+  const [held, setHeld] = useState<{ hold: Hold; deadline: number } | null>(null);
   const [appointment, setAppointment] = useState<Appointment | null>(null);
+  const [note, setNote] = useState('');
   const [slotMessage, setSlotMessage] = useState('');
   const [slotsRound, setSlotsRound] = useState(0);
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   const activeHold = useRef<string | null>(null);
+  const mounted = useRef(false);
+  const releasing = useRef<Promise<void> | null>(null);
   const holdKeys = useIdempotencyKeys();
+  const holdAttempt = useRef<{ key: string; firstSentAt: number } | null>(null);
+  const serverOffset = useRef<number | null>(null);
   const releaseKeys = useIdempotencyKeys();
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -150,23 +155,27 @@ export function BookingWizard({
     }
     heading.current?.focus();
   }, [step]);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       // Rời màn khi đang giữ chỗ: nhả sớm (best effort); không dựa vào unload, TTL server lo phần còn lại.
       if (activeHold.current)
         void bookingApi.releaseHold(activeHold.current, crypto.randomUUID()).catch(() => undefined);
-    },
-    [],
-  );
+    };
+  }, []);
 
   function update(next: Partial<Selection>) {
     setSlotMessage('');
+    if (next.tenantId !== undefined && next.tenantId !== selection.tenantId) setNote('');
     setSelection((current) => ({ ...current, ...next }));
   }
 
   function release(holdId: string) {
     activeHold.current = null;
-    void bookingApi.releaseHold(holdId, releaseKeys.keyFor({ holdId })).catch(() => undefined);
+    releasing.current = bookingApi
+      .releaseHold(holdId, releaseKeys.keyFor({ holdId }))
+      .catch(() => undefined);
   }
 
   /** Quay lại bước chọn giờ: nhả hold (nếu còn) và tải lại slot, giữ nguyên dịch vụ/ngày. */
@@ -190,26 +199,44 @@ export function BookingWizard({
       return;
     }
     const input: HoldInput = { tenantId, branchId, date, startAt, items };
+    const key = holdKeys.keyFor(input);
+    const attempt = holdAttempt.current;
+    const retry = attempt?.key === key;
+    const firstSentAt = retry ? attempt.firstSentAt : Date.now();
+    holdAttempt.current = { key, firstSentAt };
     busy.current = true;
     setPending(true);
     setSlotMessage('');
     try {
-      const hold = await bookingApi.createHold(input, holdKeys.keyFor(input));
+      const hold = await bookingApi.createHold(input, key);
+      if (!mounted.current) {
+        release(hold.id);
+        return;
+      }
       // Hold mới cho lần sau dù cùng giờ: không nhận lại phản hồi của hold đã nhả.
       holdKeys.reset();
       activeHold.current = hold.id;
-      setHeld({ hold, receivedAt: Date.now() });
+      const receivedAt = Date.now();
+      if (!retry) {
+        // Hold mới được tạo giữa lúc gửi và nhận. Dùng mốc gửi để ước lượng bảo thủ độ lệch giờ.
+        serverOffset.current = Date.parse(hold.expiresAt) - HOLD_TTL_MS - firstSentAt;
+      }
+      const serverNow =
+        serverOffset.current === null ? undefined : receivedAt + serverOffset.current;
+      setHeld({ hold, deadline: holdDeadline(hold.expiresAt, firstSentAt, receivedAt, serverNow) });
       setStep(3);
     } catch (error) {
+      if (!mounted.current) return;
       if (error instanceof ApiError && error.status === 401) {
         navigate(`/login?returnTo=${encodeURIComponent(selectionUrl(selection))}`);
         return;
       }
-      if (isConflict(error)) {
+      if (hasCode(error, 'SLOT_TAKEN', 'PLANNING_DAY_NOT_PUBLISHED')) {
         // 409 giữ lựa chọn dịch vụ/ngày, bỏ giờ vừa mất và tải lại slot.
         setSelection((current) => ({ ...current, startAt: null }));
         setSlotsRound((value) => value + 1);
       }
+      if (hasCode(error, 'IDEMPOTENCY_CONFLICT')) holdKeys.reset();
       setSlotMessage(errorText(error));
     } finally {
       busy.current = false;
@@ -230,6 +257,7 @@ export function BookingWizard({
         startAt={selection.startAt}
         today={today}
         round={slotsRound}
+        releasing={releasing.current}
         message={slotMessage}
         signedIn={signedIn}
         pending={pending}
@@ -244,9 +272,11 @@ export function BookingWizard({
       <ConfirmHold
         key={held.hold.id}
         hold={held.hold}
-        receivedAt={held.receivedAt}
+        deadline={held.deadline}
+        note={note}
+        onNote={setNote}
         onBack={() => backToSlots()}
-        onExpired={() => backToSlots('Thời gian giữ chỗ đã hết. Vui lòng chọn lại giờ.', false)}
+        onExpired={() => backToSlots('Thời gian giữ chỗ đã hết. Vui lòng chọn lại giờ.')}
         onConflict={(message, holdStillActive) => backToSlots(message, holdStillActive)}
         onBooked={(booked) => {
           activeHold.current = null;
@@ -612,6 +642,7 @@ function ChooseSlot({
   startAt,
   today,
   round,
+  releasing,
   message,
   signedIn,
   pending,
@@ -627,6 +658,7 @@ function ChooseSlot({
   startAt: string | null;
   today: string;
   round: number;
+  releasing: Promise<void> | null;
   message: string;
   signedIn: boolean;
   pending: boolean;
@@ -636,9 +668,16 @@ function ChooseSlot({
   onHold: () => void;
 }) {
   const slots = useLoad(
-    () => bookingApi.availableSlots(tenantId, branchId, date, items),
+    async () => {
+      // Đọc lại sau khi server nhả hold cũ để có thể chọn lại cùng giờ.
+      if (releasing) await releasing;
+      return bookingApi.availableSlots(tenantId, branchId, date, items);
+    },
     `${tenantId}/${branchId}/${date}/${JSON.stringify(items)}/${round}`,
   );
+  const selectedAvailable =
+    slots.state.status === 'ready' &&
+    slots.state.data.items.some((slot) => slot.startAt === startAt);
   let body: ReactNode;
   if (slots.state.status === 'loading' || slots.state.status === 'idle')
     body = <LoadingBlock label="Đang tìm giờ trống…" rows={2} />;
@@ -677,6 +716,12 @@ function ChooseSlot({
           />
         </Section>
         <Section title="Giờ bắt đầu">{body}</Section>
+        {startAt && slots.state.status === 'ready' && !selectedAvailable && (
+          <Alert>
+            <Info />
+            <span>Giờ đã chọn hiện không còn trống. Vui lòng chọn giờ khác.</span>
+          </Alert>
+        )}
         {message && (
           <Alert variant="destructive">
             <CircleAlert />
@@ -695,7 +740,7 @@ function ChooseSlot({
           <Button variant="ghost" onClick={onBack} disabled={pending}>
             <ArrowLeft /> Đổi dịch vụ
           </Button>
-          <Button onClick={onHold} disabled={!startAt || pending}>
+          <Button onClick={onHold} disabled={!selectedAvailable || pending}>
             {signedIn ? <CalendarCheck /> : <LogIn />}
             {pending ? 'Đang giữ chỗ…' : signedIn ? 'Giữ chỗ' : 'Đăng nhập để giữ chỗ'}
           </Button>
@@ -707,30 +752,34 @@ function ChooseSlot({
 
 function ConfirmHold({
   hold,
-  receivedAt,
+  deadline,
+  note,
+  onNote,
   onBack,
   onExpired,
   onConflict,
   onBooked,
 }: {
   hold: Hold;
-  receivedAt: number;
+  deadline: number;
+  note: string;
+  onNote: (note: string) => void;
   onBack: () => void;
   onExpired: () => void;
-  /** `holdStillActive`: SLOT_TAKEN khi revalidate — hold còn hiệu lực nên nhả sớm. */
+  /** Khi phương án giữ chỗ không còn khả dụng, nhả hold còn hiệu lực trước khi tải lại giờ. */
   onConflict: (message: string, holdStillActive: boolean) => void;
   onBooked: (appointment: Appointment) => void;
 }) {
-  const remaining = useRemaining(holdDeadline(hold.expiresAt, receivedAt));
-  const [note, setNote] = useState('');
+  const remaining = useRemaining(deadline);
   const [failure, setFailure] = useState('');
+  const [unresolved, setUnresolved] = useState(false);
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   const keys = useIdempotencyKeys();
   const expired = remaining <= 0;
 
   async function confirm() {
-    if (busy.current || expired) return;
+    if (busy.current || (Date.now() >= deadline && !unresolved)) return;
     const body = note.trim() ? { holdId: hold.id, note: note.trim() } : { holdId: hold.id };
     busy.current = true;
     setPending(true);
@@ -740,14 +789,18 @@ function ConfirmHold({
       keys.reset();
       onBooked(appointment);
     } catch (error) {
+      setUnresolved(isRetryable(error));
       if (hasCode(error, 'NOT_FOUND'))
         onConflict(
           'Không còn tìm thấy chỗ đã giữ (có thể đã hết hạn). Vui lòng chọn lại giờ.',
           false,
         );
-      else if (hasCode(error, 'SLOT_HOLD_EXPIRED', 'SLOT_TAKEN'))
-        onConflict(errorText(error), hasCode(error, 'SLOT_TAKEN'));
-      else setFailure(errorText(error));
+      else if (hasCode(error, 'SLOT_HOLD_EXPIRED', 'SLOT_TAKEN', 'PLANNING_DAY_NOT_PUBLISHED'))
+        onConflict(errorText(error), !hasCode(error, 'SLOT_HOLD_EXPIRED'));
+      else {
+        if (hasCode(error, 'IDEMPOTENCY_CONFLICT')) keys.reset();
+        setFailure(errorText(error));
+      }
     } finally {
       busy.current = false;
       setPending(false);
@@ -796,9 +849,9 @@ function ConfirmHold({
             rows={3}
             maxLength={1000}
             value={note}
-            onChange={(event) => setNote(event.target.value)}
+            onChange={(event) => onNote(event.target.value)}
             className={textAreaClass}
-            disabled={expired}
+            disabled={expired || pending || unresolved}
           />
         </div>
         {failure && (
@@ -808,11 +861,18 @@ function ConfirmHold({
           </Alert>
         )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-          <Button variant="ghost" onClick={expired ? onExpired : onBack} disabled={pending}>
-            <ArrowLeft /> {expired ? 'Chọn lại giờ' : 'Quay lại chọn giờ'}
-          </Button>
-          <Button onClick={confirm} disabled={pending || expired}>
-            <CalendarCheck /> {pending ? 'Đang xác nhận…' : 'Xác nhận đặt lịch'}
+          {unresolved ? (
+            <Button variant="ghost" asChild>
+              <AppLink href="/booking/appointments">Kiểm tra lịch hẹn của tôi</AppLink>
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={expired ? onExpired : onBack} disabled={pending}>
+              <ArrowLeft /> {expired ? 'Chọn lại giờ' : 'Quay lại chọn giờ'}
+            </Button>
+          )}
+          <Button onClick={confirm} disabled={pending || (expired && !unresolved)}>
+            <CalendarCheck />{' '}
+            {pending ? 'Đang xác nhận…' : unresolved ? 'Thử lại xác nhận' : 'Xác nhận đặt lịch'}
           </Button>
         </div>
       </CardContent>

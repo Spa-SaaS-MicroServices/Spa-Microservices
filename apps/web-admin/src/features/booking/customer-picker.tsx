@@ -5,8 +5,7 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { bookingAdminApi, normalizePhone, type Customer } from './api';
-import { errorText } from './errors';
-import { shortId } from './format';
+import { errorText, hasCode } from './errors';
 import { useIdempotencyKeys } from './idempotency';
 import { EmptyBlock, ErrorBlock, FieldError, LoadingBlock, Pager } from './ui';
 import { useLoad } from './use-async';
@@ -43,9 +42,7 @@ export function CustomerSummary({ customer }: { customer: Customer }) {
     <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
       <div>
         <dt className="text-xs text-muted-foreground">Mã hồ sơ</dt>
-        <dd className="font-mono font-semibold" title={customer.id}>
-          {shortId(customer.id)}
-        </dd>
+        <dd className="break-all font-mono font-semibold">{customer.id}</dd>
       </div>
       <div>
         <dt className="text-xs text-muted-foreground">Họ tên</dt>
@@ -132,11 +129,24 @@ function CustomerSearch({
       return;
     }
     setInputError('');
-    setWalkInOpen(false);
-    setQuery({ q: prepared.q, page: 1 });
+    if (query?.q === prepared.q && query.page === 1) reload();
+    else setQuery({ q: prepared.q, page: 1 });
   }
   const searchedPhone = query && /^0\d+$/.test(query.q) ? query.q : '';
   const searchedName = query && !searchedPhone ? query.q : '';
+
+  if (walkInOpen)
+    return (
+      <WalkInForm
+        branchId={branchId}
+        initialName={searchedName}
+        initialPhone={searchedPhone}
+        onCancel={() => setWalkInOpen(false)}
+        onCreated={(customer) =>
+          onSelect(customer, `Đã tạo hồ sơ khách vãng lai mới mã ${customer.id}.`)
+        }
+      />
+    );
 
   let results = null;
   if (state.status === 'loading') results = <LoadingBlock label="Đang tìm khách…" rows={2} />;
@@ -153,11 +163,9 @@ function CustomerSearch({
       page.items.length === 0 ? (
         <EmptyBlock
           action={
-            !walkInOpen && (
-              <Button size="sm" variant="secondary" onClick={() => setWalkInOpen(true)}>
-                <UserPlus /> Tạo khách vãng lai
-              </Button>
-            )
+            <Button size="sm" variant="secondary" onClick={() => setWalkInOpen(true)}>
+              <UserPlus /> Tạo khách vãng lai
+            </Button>
           }
         >
           {searchedPhone
@@ -189,7 +197,7 @@ function CustomerSearch({
                   size="sm"
                   variant="outline"
                   onClick={() => onSelect(customer)}
-                  aria-label={`Chọn khách ${customer.fullName} mã ${shortId(customer.id)}`}
+                  aria-label={`Chọn khách ${customer.fullName} mã ${customer.id}`}
                 >
                   <UserRound /> Chọn
                 </Button>
@@ -202,11 +210,9 @@ function CustomerSearch({
             total={page.total}
             onPage={(next) => setQuery((current) => current && { ...current, page: next })}
           />
-          {!walkInOpen && (
-            <Button size="sm" variant="ghost" onClick={() => setWalkInOpen(true)}>
-              <UserPlus /> Không đúng khách? Tạo khách vãng lai mới
-            </Button>
-          )}
+          <Button size="sm" variant="ghost" onClick={() => setWalkInOpen(true)}>
+            <UserPlus /> Không đúng khách? Tạo khách vãng lai mới
+          </Button>
         </div>
       );
   }
@@ -219,7 +225,11 @@ function CustomerSearch({
           <Input
             id="customer-query"
             value={input}
-            onChange={(event) => setInput(event.target.value)}
+            onChange={(event) => {
+              setInput(event.target.value);
+              setInputError('');
+              setQuery(null);
+            }}
             placeholder="Ví dụ: 0901 234 567 hoặc Nguyễn An"
             autoComplete="off"
             aria-invalid={inputError ? true : undefined}
@@ -238,19 +248,8 @@ function CustomerSearch({
           <Search /> Tìm khách
         </Button>
       </form>
-      {results}
-      {walkInOpen && (
-        <WalkInForm
-          branchId={branchId}
-          initialName={searchedName}
-          initialPhone={searchedPhone}
-          onCancel={() => setWalkInOpen(false)}
-          onCreated={(customer) =>
-            onSelect(customer, `Đã tạo hồ sơ khách vãng lai mới mã ${shortId(customer.id)}.`)
-          }
-        />
-      )}
-      {!query && !walkInOpen && (
+      {query && results}
+      {!query && (
         <Button size="sm" variant="ghost" onClick={() => setWalkInOpen(true)}>
           <UserPlus /> Khách mới chưa có hồ sơ? Tạo khách vãng lai
         </Button>
@@ -300,6 +299,7 @@ function WalkInForm({
       keys.reset();
       onCreated(customer);
     } catch (error) {
+      if (hasCode(error, 'IDEMPOTENCY_CONFLICT')) keys.reset();
       setFailure(errorText(error));
     } finally {
       busy.current = false;
@@ -310,6 +310,7 @@ function WalkInForm({
     <form
       onSubmit={submit}
       noValidate
+      aria-busy={pending}
       aria-label="Tạo khách vãng lai"
       className="space-y-4 rounded-[10px] border border-dashed border-primary/40 bg-white p-4"
     >
@@ -328,6 +329,7 @@ function WalkInForm({
           <Input
             id="walkin-name"
             value={fullName}
+            disabled={pending}
             maxLength={120}
             onChange={(event) => setFullName(event.target.value)}
             aria-invalid={errors.fullName ? true : undefined}
@@ -341,6 +343,7 @@ function WalkInForm({
             id="walkin-phone"
             inputMode="tel"
             value={phone}
+            disabled={pending}
             onChange={(event) => setPhone(event.target.value)}
             aria-invalid={errors.phone ? true : undefined}
             aria-describedby={errors.phone ? 'walkin-phone-error' : undefined}
@@ -357,7 +360,7 @@ function WalkInForm({
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? 'Đang tạo…' : 'Tạo hồ sơ và chọn'}
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+        <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={onCancel}>
           Hủy
         </Button>
       </div>

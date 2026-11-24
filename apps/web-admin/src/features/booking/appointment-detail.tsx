@@ -8,6 +8,7 @@ import {
   History as HistoryIcon,
   LogIn,
   ReceiptText,
+  RotateCw,
   UserX,
 } from 'lucide-react';
 import { Alert } from '../../components/ui/alert';
@@ -17,12 +18,13 @@ import { Label } from '../../components/ui/label';
 import { Skeleton } from '../../components/ui/skeleton';
 import { navigate } from '../../lib/auth';
 import { bookingAdminApi, type Appointment, type Cancellation } from './api';
-import { errorText, isConflict } from './errors';
+import { describeError, errorText, hasCode, isConflict, isRetryable } from './errors';
 import {
   formatDateTime,
   formatDayLabel,
   formatTimeRange,
   formatVnd,
+  isDateKey,
   isUuid,
   shortId,
   todayVn,
@@ -39,6 +41,7 @@ import {
   FieldError,
   ItemStatusBadge,
   LoadingBlock,
+  Pager,
   StatusBadge,
   tableHeadClass,
   textAreaClass,
@@ -81,7 +84,13 @@ export function AppointmentDetail({
         </span>
       </Alert>
     );
-  return <AppointmentView branchId={branchId} appointmentId={appointmentId} />;
+  return (
+    <AppointmentView
+      key={`${branchId}/${appointmentId}`}
+      branchId={branchId}
+      appointmentId={appointmentId}
+    />
+  );
 }
 
 function AppointmentView({ branchId, appointmentId }: { branchId: string; appointmentId: string }) {
@@ -90,6 +99,8 @@ function AppointmentView({ branchId, appointmentId }: { branchId: string; appoin
     `${branchId}/${appointmentId}`,
   );
   const [historyRound, setHistoryRound] = useState(0);
+  const latestVersion = useRef(0);
+  const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<Notice>(() =>
     readCreated() ? { tone: 'success', text: 'Đã đặt lịch và xác nhận cho khách.' } : null,
   );
@@ -114,16 +125,23 @@ function AppointmentView({ branchId, appointmentId }: { branchId: string; appoin
     );
   const appointment = state.data;
   function changed(next: Appointment, message?: string) {
+    // Hai KTV có thể hoàn tất hai item cùng lúc; thứ tự HTTP trả về có thể khác thứ tự commit.
+    if (next.version < Math.max(appointment.version, latestVersion.current)) return;
+    latestVersion.current = next.version;
     setData(next);
     setHistoryRound((value) => value + 1);
     if (message) setNotice({ tone: 'success', text: message });
   }
   async function refresh() {
+    setRefreshing(true);
     try {
-      setData(await bookingAdminApi.appointment(branchId, appointmentId));
-      setHistoryRound((value) => value + 1);
-    } catch {
-      reload();
+      changed(await bookingAdminApi.appointment(branchId, appointmentId));
+    } catch (error) {
+      const { status, message } = describeError(error);
+      if (status === 401 || status === 403 || status === 404) reload();
+      else setNotice({ tone: 'error', text: message });
+    } finally {
+      setRefreshing(false);
     }
   }
   return (
@@ -142,7 +160,21 @@ function AppointmentView({ branchId, appointmentId }: { branchId: string; appoin
             {formatTimeRange(appointment.startAt, appointment.endAt)}
           </p>
         </div>
-        <StatusBadge status={appointment.status} className="self-start px-3 py-1 text-xs" />
+        <div className="flex items-center gap-2">
+          <StatusBadge status={appointment.status} className="px-3 py-1 text-xs" />
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={refreshing}
+            onClick={() => {
+              setNotice(null);
+              void refresh();
+            }}
+            aria-label="Tải lại chi tiết lịch hẹn"
+          >
+            <RotateCw aria-hidden />
+          </Button>
+        </div>
       </header>
       {notice && (
         <Alert variant={notice.tone === 'success' ? 'success' : 'destructive'}>
@@ -151,7 +183,7 @@ function AppointmentView({ branchId, appointmentId }: { branchId: string; appoin
         </Alert>
       )}
       <Lifecycle
-        key={appointment.version}
+        key={appointment.status}
         branchId={branchId}
         appointment={appointment}
         onChanged={changed}
@@ -199,6 +231,7 @@ function AppointmentView({ branchId, appointmentId }: { branchId: string; appoin
                     </td>
                     <td className="px-3 py-3">
                       <ItemStatusControl
+                        key={item.status}
                         item={item}
                         appointmentStatus={appointment.status}
                         send={(status, key) =>
@@ -237,9 +270,14 @@ function AppointmentView({ branchId, appointmentId }: { branchId: string; appoin
 }
 
 function BackLink({ date }: { date?: string }) {
+  const origin = new URLSearchParams(location.search);
+  const originDate = origin.get('date');
+  const hasOrigin = isDateKey(originDate);
+  const day = hasOrigin ? originDate : date;
+  const view = hasOrigin && origin.get('view') === 'week' ? 'week' : 'day';
   return (
     <AppLink
-      href={date ? `/booking/calendar?view=day&date=${date}` : '/booking/calendar'}
+      href={day ? `/booking/calendar?view=${view}&date=${day}` : '/booking/calendar'}
       className="inline-flex items-center gap-1 text-sm font-medium text-primary"
     >
       <ArrowLeft className="size-4" aria-hidden /> Lịch hẹn chi nhánh
@@ -257,14 +295,21 @@ function Lifecycle({
   branchId: string;
   appointment: Appointment;
   onChanged: (appointment: Appointment, message?: string) => void;
-  onConflict: () => void;
+  onConflict: () => Promise<void>;
   onNotice: (notice: Notice) => void;
 }) {
   const keys = useIdempotencyKeys();
   const busy = useRef(false);
   const [running, setRunning] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
-  const reference = { id: appointment.id, version: appointment.version };
+  const reference = { id: appointment.id, branchId };
+  const started = useStartReached(appointment.startAt);
+
+  async function reportError(error: unknown) {
+    onNotice({ tone: 'error', text: errorText(error) });
+    if (hasCode(error, 'IDEMPOTENCY_CONFLICT')) keys.reset();
+    if (isConflict(error) && !isRetryable(error)) await onConflict();
+  }
 
   async function run(
     name: string,
@@ -282,8 +327,7 @@ function Lifecycle({
       onChanged(next, success);
       return true;
     } catch (error) {
-      onNotice({ tone: 'error', text: errorText(error) });
-      if (isConflict(error)) onConflict();
+      await reportError(error);
       return false;
     } finally {
       busy.current = false;
@@ -306,15 +350,13 @@ function Lifecycle({
       // 202: hóa đơn tạo bất đồng bộ; màn thu ngân poll theo appointmentId (Member-5).
       navigate(checkoutHref(appointment.id));
     } catch (error) {
-      onNotice({ tone: 'error', text: errorText(error) });
-      if (isConflict(error)) onConflict();
+      await reportError(error);
     } finally {
       busy.current = false;
       setRunning(null);
     }
   }
 
-  const started = Date.now() >= new Date(appointment.startAt).getTime();
   let actions: ReactNode = null;
   if (appointment.status === 'CONFIRMED')
     actions = (
@@ -389,7 +431,7 @@ function Lifecycle({
         <CardTitle className="text-lg">Thao tác</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex flex-wrap gap-2">{actions}</div>
+        {!panel && <div className="flex flex-wrap gap-2">{actions}</div>}
         {panel === 'reschedule' && appointment.status === 'CONFIRMED' && (
           <ReschedulePanel
             appointment={appointment}
@@ -446,7 +488,7 @@ function Lifecycle({
               >
                 {running === 'no-show' ? 'Đang lưu…' : 'Xác nhận khách không đến'}
               </Button>
-              <Button variant="ghost" onClick={() => setPanel(null)}>
+              <Button variant="ghost" disabled={running !== null} onClick={() => setPanel(null)}>
                 Thôi
               </Button>
             </div>
@@ -455,6 +497,19 @@ function Lifecycle({
       </CardContent>
     </Card>
   );
+}
+
+function useStartReached(startAt: string) {
+  const [now, setNow] = useState(Date.now);
+  const remaining = Date.parse(startAt) - now;
+  useEffect(() => {
+    if (remaining <= 0) return;
+    // Kiểm tra lại sau tối đa một ngày để không vượt giới hạn timer của trình duyệt.
+    const delay = Math.min(Math.max(0, Date.parse(startAt) - Date.now()), 86_400_000);
+    const timer = window.setTimeout(() => setNow(Date.now()), delay);
+    return () => window.clearTimeout(timer);
+  }, [startAt, remaining]);
+  return remaining <= 0;
 }
 
 function CancelForm({
@@ -488,6 +543,7 @@ function CancelForm({
       className="space-y-4 rounded-[10px] border border-rose-200 bg-rose-50/60 p-4"
     >
       <fieldset
+        disabled={pending}
         className="space-y-2"
         aria-describedby={errors.cause ? 'cancel-cause-error' : undefined}
       >
@@ -520,6 +576,7 @@ function CancelForm({
           id="cancel-reason"
           rows={2}
           maxLength={500}
+          disabled={pending}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
           className={textAreaClass}
@@ -535,7 +592,7 @@ function CancelForm({
         <Button type="submit" variant="destructive" disabled={pending}>
           {pending ? 'Đang hủy…' : 'Xác nhận hủy lịch'}
         </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="ghost" disabled={pending} onClick={onCancel}>
           Thôi
         </Button>
       </div>
@@ -552,9 +609,10 @@ function HistorySection({
   appointmentId: string;
   round: number;
 }) {
+  const [page, setPage] = useState(1);
   const { state, reload } = useLoad(
-    () => bookingAdminApi.history(branchId, appointmentId, { pageSize: 50 }),
-    `${branchId}/${appointmentId}/${round}`,
+    () => bookingAdminApi.history(branchId, appointmentId, { page, pageSize: 50 }),
+    `${branchId}/${appointmentId}/${round}/${page}`,
   );
   let body;
   if (state.status === 'loading' || state.status === 'idle')
@@ -591,7 +649,17 @@ function HistorySection({
           <HistoryIcon className="size-5 text-primary" aria-hidden /> Lịch sử trạng thái
         </CardTitle>
       </CardHeader>
-      <CardContent>{body}</CardContent>
+      <CardContent>
+        {body}
+        {state.status === 'ready' && (
+          <Pager
+            page={state.data.page}
+            pageSize={state.data.pageSize}
+            total={state.data.total}
+            onPage={setPage}
+          />
+        )}
+      </CardContent>
     </Card>
   );
 }

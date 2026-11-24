@@ -1,7 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../lib/session';
-import { bookingAdminApi, counterReferenceApi, type CatalogService, type Staff } from './api';
+import {
+  bookingAdminApi,
+  counterReferenceApi,
+  type CatalogService,
+  type Customer,
+  type Staff,
+} from './api';
 import { CounterBooking } from './counter-booking';
 import { prepareCustomerQuery } from './customer-picker';
 import {
@@ -104,21 +110,42 @@ describe('counter customer lookup (ADR14)', () => {
 
   it('lists every profile sharing a phone without auto-selecting and shows only code/name/phone', async () => {
     mockReferences();
-    vi.spyOn(bookingAdminApi, 'searchCustomers').mockResolvedValue(page([customerAn, walkIn]));
+    const other = {
+      ...customerAn,
+      id: '39000000-0000-4000-8000-000000000001',
+      email: 'private@example.invalid',
+      healthNotes: 'Ghi chú riêng tư',
+    };
+    vi.spyOn(bookingAdminApi, 'searchCustomers').mockResolvedValue(page([customerAn, other]));
     render(<CounterBooking tenantId={TENANT} branchId={BRANCH} today={TODAY} />);
     await findCustomer('0901234567');
 
     const list = within(await screen.findByRole('list', { name: 'Kết quả tra cứu khách' }));
     expect(screen.getByText(/Có nhiều hồ sơ trùng số điện thoại/)).toBeTruthy();
-    expect(list.getByText('00000001')).toBeTruthy();
-    expect(list.getByText('00000002')).toBeTruthy();
+    expect(list.getByText(customerAn.id)).toBeTruthy();
+    expect(list.getByText(other.id)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Đổi khách' })).toBeNull();
-    expect(document.body.textContent).not.toMatch(/@/);
+    expect(document.body.textContent).not.toMatch(/@|Ghi chú riêng tư/);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Chọn khách Khách vãng lai mã 00000002' }));
+    fireEvent.click(screen.getByRole('button', { name: `Chọn khách Nguyễn An mã ${other.id}` }));
     expect(screen.getByRole('button', { name: 'Đổi khách' })).toBeTruthy();
-    expect(screen.getAllByText('Khách vãng lai').length).toBeGreaterThan(0);
+    expect(screen.getByText(other.id)).toBeTruthy();
+    expect(screen.queryByText(customerAn.id)).toBeNull();
     expect(screen.getAllByText('0901 234 567').length).toBeGreaterThan(0);
+  });
+
+  it('removes the previous matches as soon as the receptionist edits the query', async () => {
+    mockReferences();
+    const search = vi
+      .spyOn(bookingAdminApi, 'searchCustomers')
+      .mockResolvedValue(page([customerAn]));
+    render(<CounterBooking tenantId={TENANT} branchId={BRANCH} today={TODAY} />);
+    await findCustomer(customerAn.phone);
+    await screen.findByRole('button', { name: /Chọn khách Nguyễn An/ });
+    await findCustomer('0901');
+    expect(screen.queryByRole('list', { name: 'Kết quả tra cứu khách' })).toBeNull();
+    expect(screen.getByText(/không dùng \+84/)).toBeTruthy();
+    expect(search).toHaveBeenCalledTimes(1);
   });
 
   it('creates a new walk-in profile (never merged by phone) and selects it', async () => {
@@ -137,12 +164,37 @@ describe('counter customer lookup (ADR14)', () => {
 
     fireEvent.change(form.getByLabelText('Họ tên'), { target: { value: '  Khách vãng lai ' } });
     fireEvent.click(form.getByRole('button', { name: 'Tạo hồ sơ và chọn' }));
-    expect(await screen.findByText(/Đã tạo hồ sơ khách vãng lai mới mã 00000002/)).toBeTruthy();
+    expect(
+      await screen.findByText(`Đã tạo hồ sơ khách vãng lai mới mã ${walkIn.id}.`),
+    ).toBeTruthy();
     expect(create).toHaveBeenCalledWith(
       BRANCH,
       { fullName: 'Khách vãng lai', phone: '0901234567' },
       expect.any(String),
     );
+  });
+
+  it('keeps the chosen walk-in identity fixed while creation is pending', async () => {
+    mockReferences();
+    vi.spyOn(bookingAdminApi, 'searchCustomers').mockResolvedValue(page([customerAn]));
+    let finish!: (customer: Customer) => void;
+    const create = vi.spyOn(bookingAdminApi, 'createWalkIn').mockReturnValue(
+      new Promise<Customer>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<CounterBooking tenantId={TENANT} branchId={BRANCH} today={TODAY} />);
+    await findCustomer(customerAn.phone);
+    fireEvent.click(await screen.findByRole('button', { name: /Không đúng khách/ }));
+    const form = within(screen.getByRole('form', { name: 'Tạo khách vãng lai' }));
+    fireEvent.change(form.getByLabelText('Họ tên'), { target: { value: walkIn.fullName } });
+    fireEvent.click(form.getByRole('button', { name: 'Tạo hồ sơ và chọn' }));
+    expect(form.getByRole('button', { name: 'Hủy' }).matches(':disabled')).toBe(true);
+    expect(form.getByLabelText('Số điện thoại').matches(':disabled')).toBe(true);
+    expect(screen.queryByRole('button', { name: /Chọn khách Nguyễn An/ })).toBeNull();
+    expect(create).toHaveBeenCalledTimes(1);
+    await act(async () => finish(walkIn));
+    expect(screen.getByText(walkIn.id)).toBeTruthy();
   });
 });
 
@@ -239,6 +291,25 @@ describe('front-desk booking (FR-BOOK-03)', () => {
     await waitFor(() => expect(book).toHaveBeenCalledTimes(3));
     expect(book.mock.calls[2][1]).toMatchObject({ startAt: SLOT_10.startAt });
     expect(book.mock.calls[2][2]).not.toBe(book.mock.calls[1][2]);
+  });
+
+  it('retries an in-progress booking with the same slot and key even when it is already occupied', async () => {
+    const { slots } = await prepareBooking();
+    const book = vi
+      .spyOn(bookingAdminApi, 'book')
+      .mockRejectedValueOnce(new ApiError(409, 'REQUEST_IN_PROGRESS', ''))
+      .mockResolvedValueOnce(appointment());
+    const before = slots.mock.calls.length;
+    slots.mockResolvedValue({ items: [] });
+    const submit = screen.getByRole('button', { name: /Đặt lịch cho khách/ });
+    fireEvent.click(submit);
+    await screen.findByText(/Yêu cầu trước đó đang được xử lý/);
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(location.pathname).toBe(`/booking/appointments/${appointment().id}`),
+    );
+    expect(slots.mock.calls.length).toBe(before);
+    expect(book.mock.calls[1]).toEqual(book.mock.calls[0]);
   });
 
   it('caps a visit at five different services', async () => {
