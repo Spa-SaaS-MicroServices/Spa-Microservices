@@ -74,7 +74,8 @@ export class PgOccupancyTransaction implements OccupancyTransaction {
   ) {}
 
   async now(): Promise<Date> {
-    const [row] = await this.manager.query('SELECT now() AS now');
+    // now() is the transaction start, which can precede a long advisory/row-lock wait.
+    const [row] = await this.manager.query('SELECT clock_timestamp() AS now');
     return new Date(row.now);
   }
 
@@ -89,21 +90,27 @@ export class PgOccupancyTransaction implements OccupancyTransaction {
       ]);
     this.prepared = new Set(locks.map((lock) => lock.date));
     // Hold hết hạn không còn chiếm chỗ kể cả khi job dọn dẹp chưa chạy (BR09).
+    return { releasedExpired: await this.expireDays(locks.map((lock) => lock.date)) };
+  }
+
+  /** Chỉ nhả hạn trong những ngày đã khóa; có thể gọi lại khi thời gian tiếp tục trôi. */
+  protected async expireDays(dates: readonly LocalDate[]): Promise<number> {
+    this.assertPrepared(dates);
     const [released] = await this.manager.query(
-      `UPDATE occupancy SET released_at = now(), updated_at = now(), version = version + 1
-       WHERE tenant_id = $1 AND released_at IS NULL AND expires_at IS NOT NULL AND expires_at <= now()
+      `UPDATE occupancy SET released_at = statement_timestamp(), updated_at = statement_timestamp(), version = version + 1
+       WHERE tenant_id = $1 AND released_at IS NULL AND expires_at IS NOT NULL AND expires_at <= statement_timestamp()
          AND tstzrange(start_at, end_at, '[)') && ANY($2::tstzrange[])
        RETURNING id`,
-      [this.tenantId, locks.map((lock) => rangeLiteral(lock.date))],
+      [this.tenantId, [...new Set(dates)].map(rangeLiteral)],
     );
-    return { releasedExpired: released.length };
+    return released.length;
   }
 
   async blocking(query: OccupancyQuery): Promise<OccupancyRow[]> {
     const rows: RawOccupancy[] = await this.manager.query(
       `SELECT id, kind, subject_id, branch_id, start_at, end_at, hold_id, item_id, expires_at, released_at
        FROM occupancy
-       WHERE tenant_id = $1 AND released_at IS NULL AND (expires_at IS NULL OR expires_at > now())
+       WHERE tenant_id = $1 AND released_at IS NULL AND (expires_at IS NULL OR expires_at > statement_timestamp())
          AND tstzrange(start_at, end_at, '[)') && tstzrange($2::timestamptz, $3::timestamptz, '[)')
          AND ((kind = 'STAFF' AND subject_id = ANY($4::uuid[]))
            OR (kind = 'RESOURCE' AND subject_id = ANY($5::uuid[])))
@@ -126,7 +133,11 @@ export class PgOccupancyTransaction implements OccupancyTransaction {
 
   async insert(drafts: readonly OccupancyDraft[]): Promise<string[]> {
     if (!drafts.length) return [];
-    this.assertPrepared(drafts.flatMap((draft) => datesOf(draft.startAt, draft.endAt)));
+    const dates = drafts.flatMap((draft) => datesOf(draft.startAt, draft.endAt));
+    this.assertPrepared(dates);
+    // Một hold có thể hết hạn sau prepareDays nhưng trước blocking(). Lần nhả này loại mọi
+    // dòng vừa hết hạn mà planner đã bỏ qua, trước khi EXCLUDE kiểm các dòng chưa nhả.
+    await this.expireDays(dates);
     const column = <T>(pick: (draft: OccupancyDraft) => T) => drafts.map(pick);
     try {
       const rows: { id: string }[] = await this.manager.query(
@@ -161,7 +172,7 @@ export class PgOccupancyTransaction implements OccupancyTransaction {
     const holdId = 'holdId' in owner ? owner.holdId : null;
     const itemIds = 'itemIds' in owner ? [...owner.itemIds] : [];
     const [rows] = (await this.manager.query(
-      `UPDATE occupancy SET released_at = now(), updated_at = now(), version = version + 1
+      `UPDATE occupancy SET released_at = statement_timestamp(), updated_at = statement_timestamp(), version = version + 1
        WHERE tenant_id = $1 AND released_at IS NULL AND (hold_id = $2::uuid OR item_id = ANY($3::uuid[]))
        RETURNING start_at, end_at`,
       [this.tenantId, holdId, itemIds],
