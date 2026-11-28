@@ -1,4 +1,22 @@
 const RATE_SCALE = 10_000;
+export type RateSource = 'STAFF' | 'SERVICE';
+
+export interface Commission {
+  id: string;
+  appointmentItemId: string;
+  staffId: string;
+  branchId: string;
+  baseAmount: number;
+  appliedRate: number;
+  rateSource: RateSource;
+  amount: number;
+  payPeriod: string;
+  isAdjustment: boolean;
+  originalId: string | null;
+  reversesRecordId: string | null;
+  note: string | null;
+}
+
 const vietnamMonth = new Intl.DateTimeFormat('en', {
   timeZone: 'Asia/Ho_Chi_Minh',
   year: 'numeric',

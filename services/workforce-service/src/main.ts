@@ -1,20 +1,19 @@
-import 'reflect-metadata';
-import { Controller, Get, Module } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { createWorkforceApp } from './presentation/app';
 
-// Infrastructure scaffold only. Business endpoints are specified in docs/contracts.
-@Controller('health')
-class HealthController {
-  @Get()
-  health() {
-    return { status: 'ok', service: 'workforce-service', mode: 'scaffold' };
+async function bootstrap() {
+  const app = await createWorkforceApp();
+  try {
+    await app.listen(Number(process.env.PORT ?? 3103), '0.0.0.0');
+  } catch (error) {
+    await app.close();
+    throw error;
   }
 }
-@Module({ controllers: [HealthController] })
-class AppModule {}
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.enableShutdownHooks();
-  await app.listen(Number(process.env.PORT ?? 3103), '0.0.0.0');
-}
-void bootstrap();
+
+void bootstrap().catch((error: unknown) => {
+  console.error(
+    'Không thể khởi động Workforce:',
+    error instanceof Error ? error.message : 'lỗi hệ thống',
+  );
+  process.exitCode = 1;
+});

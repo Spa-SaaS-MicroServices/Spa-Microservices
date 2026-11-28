@@ -153,7 +153,7 @@ export interface OccupancyQuery {
  */
 export interface OccupancyTransaction {
   readonly tenantId: string;
-  /** Giờ của giao dịch DB: một nguồn thời gian cho planner, TTL hold và bước nhả hết hạn. */
+  /** Giờ DB hiện tại tại lúc gọi, kể cả sau khi chờ khóa; không dùng mốc bắt đầu transaction. */
   now(): Promise<Date>;
   /** Gọi đúng một lần mỗi giao dịch, với MỌI ngày cần ghi/nhả (ví dụ ngày cũ + mới khi đổi lịch). */
   prepareDays(dates: readonly LocalDate[]): Promise<{ readonly releasedExpired: number }>;

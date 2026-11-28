@@ -1,4 +1,6 @@
 import type { components, operations } from '@spa/contracts/booking';
+import type { operations as CatalogOperations } from '@spa/contracts/catalog';
+import type { operations as WorkforceOperations } from '@spa/contracts/workforce';
 import { http } from '../../lib/http';
 
 // Typed booking adapter cho web admin: BM/RC vận hành quầy theo branch trong JWT, KTV cập nhật
@@ -33,6 +35,13 @@ export type CustomerPage = Success<'branchCustomers'>;
 export type AppointmentPage = Success<'branchAppointments'>;
 export type HistoryPage = Success<'appointmentHistory'>;
 export type AssignedItemPage = Success<'myAppointmentItems'>;
+type Ok<Op> = Op extends { responses: { 200: infer S } } ? Json<S> : never;
+/** catalog GET /services (TO/BM/RC): RC đọc dịch vụ để đặt hộ. */
+export type ServicePage = Ok<CatalogOperations['listServices']>;
+export type CatalogService = ServicePage['items'][number];
+/** workforce GET /staff: RC nhận staff tối thiểu phục vụ đặt hộ (commissionRate=null). */
+export type StaffPage = Ok<WorkforceOperations['listStaff']>;
+export type Staff = StaffPage['items'][number];
 interface PageQuery {
   page?: number;
   pageSize?: number;
@@ -126,4 +135,15 @@ export const bookingAdminApi = {
       `/booking/me/appointment-items/${id(itemId)}/status`,
       json('PATCH', { status }, key),
     ),
+};
+
+/**
+ * Dữ liệu tham chiếu cho form đặt hộ, đọc qua contract của service sở hữu (catalog/workforce)
+ * bằng phiên BM/RC; chỉ đọc, không suy diễn quy tắc slot ở client.
+ */
+export const counterReferenceApi = {
+  services: (branchId: string, page = 1) =>
+    http<ServicePage>(withQuery('/catalog/services', { branchId, page, pageSize: 100 })),
+  staff: (branchId: string, page = 1) =>
+    http<StaffPage>(withQuery('/workforce/staff', { branchId, page, pageSize: 100 })),
 };
