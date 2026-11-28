@@ -3,7 +3,11 @@ import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import Redis from 'ioredis';
 import type { Passwords, Tokens, LoginThrottle } from '../application/ports';
-import { fail, roles, type User } from '../domain/identity';
+import { fail, publicUser, roles, type User } from '../domain/identity';
+
+/** docs/02 "JWT/session đích": issuer/audience fixed; other services verify both. */
+export const JWT_ISSUER = 'spa-identity';
+export const JWT_AUDIENCE = 'spa-api';
 
 export const passwords: Passwords = {
   hash: (value) => argon2.hash(value, { type: argon2.argon2id }),
@@ -16,12 +20,19 @@ export class JwtTokens implements Tokens {
     this.jwt = new JwtService({ secret });
   }
   sign(user: User) {
-    return this.jwt.sign({ ...user, sub: user.id }, { algorithm: 'HS256', expiresIn: 900 });
+    // Whitelist the public claims: callers may pass an Account (password hash, isActive), and
+    // anything spread here would be readable by every client holding the token.
+    return this.jwt.sign(
+      { ...publicUser(user), sub: user.id },
+      { algorithm: 'HS256', expiresIn: 900, issuer: JWT_ISSUER, audience: JWT_AUDIENCE },
+    );
   }
   verify(value: string): User {
     try {
       const payload = this.jwt.verify<User & { sub: string; exp: number }>(value, {
         algorithms: ['HS256'],
+        issuer: JWT_ISSUER,
+        audience: JWT_AUDIENCE,
       });
       if (
         !payload.sub ||

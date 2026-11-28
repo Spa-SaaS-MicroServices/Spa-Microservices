@@ -141,6 +141,23 @@ test('identity PostgreSQL/Redis and HTTP contract acceptance', { timeout: 120000
       );
       const payload = JSON.parse(Buffer.from(customer.accessToken.split('.')[1], 'base64url'));
       assert.equal(payload.exp - payload.iat, 900);
+      // Only public claims travel in the token (docs/02 JWT/session): no hash/flags.
+      assert.deepEqual(Object.keys(payload).sort(), [
+        'aud',
+        'branchId',
+        'customerId',
+        'email',
+        'exp',
+        'iat',
+        'id',
+        'iss',
+        'role',
+        'sub',
+        'tenantId',
+        'tokenVersion',
+      ]);
+      assert.equal(payload.iss, 'spa-identity');
+      assert.equal(payload.aud, 'spa-api');
       const rows = await admin.getRepository(RefreshRecord).findBy({ userId: customer.user.id });
       assert(
         rows.every((row) => row.tokenHash !== customer.refreshToken && row.tokenHash.length === 64),
