@@ -15,11 +15,20 @@ function docker(args) {
   const result = spawnSync('docker', args, {
     encoding: 'utf8',
     env: { ...process.env, POSTGRES_PASSWORD: adminPassword },
+    timeout: 120_000,
   });
+  if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(result.stderr || 'Docker command failed');
   return result.stdout.trim();
 }
 try {
+  // Fail promptly if Desktop is open but the engine is unreachable, before creating fixtures.
+  const engine = spawnSync('docker', ['version', '--format', '{{.Server.Version}}'], {
+    encoding: 'utf8',
+    timeout: 15_000,
+  });
+  if (engine.error || engine.status !== 0)
+    throw new Error('Docker engine chưa sẵn sàng; hãy kiểm tra Docker Desktop rồi chạy lại');
   docker([
     'run',
     '-d',
@@ -115,6 +124,9 @@ try {
     'test/booking-flow.test.cjs',
     'test/lifecycle.test.cjs',
     'test/outbox-integration.test.cjs',
+    'test/d5-contention.test.cjs',
+    'test/d5-clock.test.cjs',
+    'test/d5-migrations.test.cjs',
   ]) {
     const result = spawnSync(process.execPath, ['--test', file], { stdio: 'inherit', env });
     if (result.error) throw result.error;
@@ -127,6 +139,6 @@ try {
   console.error(error.message);
   process.exitCode = 1;
 } finally {
-  spawnSync('docker', ['rm', '-f', container], { stdio: 'ignore' });
-  spawnSync('docker', ['rm', '-f', redisContainer], { stdio: 'ignore' });
+  spawnSync('docker', ['rm', '-f', container], { stdio: 'ignore', timeout: 10_000 });
+  spawnSync('docker', ['rm', '-f', redisContainer], { stdio: 'ignore', timeout: 10_000 });
 }
