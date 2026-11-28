@@ -119,7 +119,12 @@ export class CatalogService {
   // ---------- Branch (FR-BRANCH-01/03) ----------
   listBranches(actor: Actor, filter: ListFilter) {
     const staff = this.staff(actor, TO_BM);
-    return this.read(staff, (tx) => tx.listBranches(this.scopedBranchFilter(staff, filter)));
+    return this.read(staff, async (tx) => {
+      const scoped = this.scopedBranchFilter(staff, filter);
+      // Unknown/foreign branchId → 404 like the other list filters (no silent empty page).
+      if (filter.branchId) await this.assertBranchVisible(tx, staff, scoped.branchId);
+      return tx.listBranches(scoped);
+    });
   }
   createBranch(actor: Actor, input: BranchConfig, meta: MutationMeta) {
     const staff = this.writer(actor, TO);
