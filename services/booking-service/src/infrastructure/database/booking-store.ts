@@ -18,6 +18,7 @@ import type {
 } from '../../application/ports';
 import type { CustomerQuery } from '../../domain/customer';
 import { fail } from '../../domain/errors';
+import { HOLD_TTL_MINUTES } from '../../domain/hold';
 import type { AppointmentSnapshot, HistoryEntry, HoldItem, HoldSnapshot } from '../../domain/model';
 import type { PlanningDay } from '../../domain/planning';
 import { toIsoUtc, vnDateOf, type Interval, type LocalDate } from '../../domain/time';
@@ -198,8 +199,8 @@ class PgBookingTransaction extends PgOccupancyTransaction implements BookingTran
     this.assertPrepared([hold.date]);
     await this.manager.query(
       `INSERT INTO slot_hold (id, tenant_id, customer_id, branch_id, local_date, start_at, end_at,
-         expires_at, planned_items, catalog_revision, workforce_revision, tax_rate)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12)`,
+         expires_at, planned_items, catalog_revision, workforce_revision, tax_rate, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12, $13, $13)`,
       [
         hold.id,
         this.tenantId,
@@ -213,6 +214,8 @@ class PgBookingTransaction extends PgOccupancyTransaction implements BookingTran
         hold.catalogRevision,
         hold.workforceRevision,
         hold.taxRate,
+        // TTL begins after the day lock, rather than at the transaction's earlier start.
+        new Date(hold.expiresAt.getTime() - HOLD_TTL_MINUTES * 60_000).toISOString(),
       ],
     );
   }
@@ -236,11 +239,17 @@ class PgBookingTransaction extends PgOccupancyTransaction implements BookingTran
 
   async consumeHold(holdId: string): Promise<void> {
     const [rows] = (await this.manager.query(
-      `UPDATE slot_hold SET consumed_at = now(), updated_at = now(), version = version + 1
-       WHERE tenant_id = $1 AND id = $2 AND consumed_at IS NULL RETURNING id`,
+      `UPDATE slot_hold SET consumed_at = statement_timestamp(), updated_at = statement_timestamp(), version = version + 1
+       WHERE tenant_id = $1 AND id = $2 AND consumed_at IS NULL
+         AND expires_at > statement_timestamp() RETURNING id`,
       [this.tenantId, holdId],
     )) as [{ id: string }[], number];
-    if (rows.length !== 1) throw new Error('Hold không còn ở trạng thái consume được');
+    if (rows.length !== 1)
+      fail(
+        409,
+        'SLOT_HOLD_EXPIRED',
+        'Giữ chỗ đã hết hạn hoặc đã được sử dụng, vui lòng chọn lại giờ',
+      );
   }
 
   async nextAppointmentSequence(date: LocalDate): Promise<number> {
@@ -346,7 +355,7 @@ class PgBookingTransaction extends PgOccupancyTransaction implements BookingTran
     this.assertPrepared([vnDateOf(appointment.startAt)]);
     const [rows] = await this.manager.query(
       `UPDATE appointment SET status = $3, start_at = $4, end_at = $5,
-      cancellation_cause = $6, cancel_reason = $7, cancelled_by = $8, version = $9, updated_at = now()
+      cancellation_cause = $6, cancel_reason = $7, cancelled_by = $8, version = $9, updated_at = statement_timestamp()
       WHERE tenant_id = $1 AND id = $2 AND version = $10 RETURNING id`,
       [
         this.tenantId,
@@ -365,7 +374,7 @@ class PgBookingTransaction extends PgOccupancyTransaction implements BookingTran
     for (const item of appointment.items) {
       await this.manager.query(
         `UPDATE appointment_item SET status = $4, staff_id = $5, staff_name = $6,
-        staff_commission_rate = $7, start_at = $8, end_at = $9, version = $10, updated_at = now()
+        staff_commission_rate = $7, start_at = $8, end_at = $9, version = $10, updated_at = statement_timestamp()
         WHERE tenant_id = $1 AND appointment_id = $2 AND id = $3`,
         [
           this.tenantId,
@@ -404,8 +413,8 @@ class PgBookingTransaction extends PgOccupancyTransaction implements BookingTran
   async appendHistory(entry: HistoryDraft): Promise<void> {
     await this.manager.query(
       `INSERT INTO appointment_status_history (tenant_id, appointment_id, from_status, to_status,
-         change_kind, actor_id, reason)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+         change_kind, actor_id, reason, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, statement_timestamp())`,
       [
         this.tenantId,
         entry.appointmentId,
@@ -441,8 +450,8 @@ class PgBookingTransaction extends PgOccupancyTransaction implements BookingTran
   async appendAudit(entry: AuditEntry): Promise<void> {
     await this.manager.query(
       `INSERT INTO audit_log (tenant_id, actor_id, action, entity_type, entity_id, before_data,
-         after_data, reason, request_id)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9)`,
+         after_data, reason, request_id, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9, statement_timestamp())`,
       [
         this.tenantId,
         entry.actorId,
