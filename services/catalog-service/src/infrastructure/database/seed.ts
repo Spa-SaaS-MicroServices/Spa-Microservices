@@ -191,7 +191,10 @@ async function main() {
   const source = new DataSource(databaseOptions('migration'));
   await source.initialize();
   try {
-    const fixture = await seedCatalog(source);
+    // SEED_NOW (ISO) pins "today" so a harness and its tests agree across midnight (VN).
+    const now = process.env.SEED_NOW ? new Date(process.env.SEED_NOW) : new Date();
+    if (Number.isNaN(now.getTime())) throw new Error('SEED_NOW không hợp lệ');
+    const fixture = await seedCatalog(source, now);
     console.log(`Catalog demo seed hoàn tất; đã publish ${fixture.publishDates.join(', ')}`);
   } finally {
     await source.destroy();
