@@ -1,11 +1,13 @@
 // Cross-service acceptance for catalog (#13): run through `pnpm --filter @spa/catalog-service test:stack`.
+// Tests run in file order and share state: login → workforce setup → IT04 → IT02 → holiday → quantities.
+// Running one test alone (--test-name-pattern) is not supported.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { Client } = require('pg');
 const { addDays, vietnamToday, vietnamTimeToUtc } = require('../dist/domain/catalog');
 
-for (const key of ['IDENTITY_URL', 'CATALOG_URL', 'WORKFORCE_URL', 'BOOKING_URL'])
+for (const key of ['IDENTITY_URL', 'CATALOG_URL', 'WORKFORCE_URL', 'BOOKING_URL', 'STACK_NOW'])
   if (!process.env[key]) throw new Error(`Chạy qua test:stack (thiếu ${key})`);
 const URLS = {
   identity: process.env.IDENTITY_URL,
@@ -21,14 +23,21 @@ const MASSAGE = id('40', 1);
 const SKIN = id('40', 2);
 const ROOM = id('60', 1);
 const DEVICE = id('60', 2);
-const D = addDays(vietnamToday(), 1);
+const ROOM_TYPE = id('61', 1);
+const DEVICE_TYPE = id('61', 2);
+// Same instant the harness passed to the catalog seed (seed published D, D+1; holiday D+2).
+const D = addDays(vietnamToday(new Date(process.env.STACK_NOW)), 1);
+const HOLIDAY = addDays(D, 2);
 const D3 = addDays(D, 3);
+const D4 = addDays(D, 4);
+const at = (date, time) => vietnamTimeToUtc(date, time);
 const tokens = {};
 const state = {};
 
 async function call(service, method, path, { as, body, key = randomUUID() } = {}) {
   const response = await fetch(`${URLS[service]}${path}`, {
     method,
+    signal: AbortSignal.timeout(15_000),
     headers: {
       ...(as ? { authorization: `Bearer ${tokens[as]}` } : {}),
       ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
@@ -39,13 +48,40 @@ async function call(service, method, path, { as, body, key = randomUUID() } = {}
   const text = await response.text();
   return { status: response.status, body: text ? JSON.parse(text) : null };
 }
+const internal = (service, path) =>
+  fetch(`${URLS[service]}${path}`, {
+    signal: AbortSignal.timeout(15_000),
+    headers: { 'x-internal-token': process.env.INTERNAL_TOKEN },
+  }).then(async (r) => ({ status: r.status, body: await r.json() }));
 const ok = (response, status, label) =>
   assert.equal(response.status, status, `${label}: ${JSON.stringify(response.body)}`);
-const shift = (date) => ({
-  date,
-  startAt: vietnamTimeToUtc(date, '09:00'),
-  endAt: vietnamTimeToUtc(date, '18:00'),
-});
+const slots = async (date, serviceId) => {
+  const response = await call(
+    'booking',
+    'POST',
+    `/public/tenants/${TENANT}/branches/${A1}/available-slots?date=${date}`,
+    { body: { items: [{ serviceId }] } },
+  );
+  ok(response, 200, `slots ${serviceId} ${date}`);
+  return response.body.items.map((s) => s.startAt);
+};
+async function addShift(staffId, branchId, date) {
+  ok(
+    await call('workforce', 'POST', '/work-shifts', {
+      as: 'TO',
+      body: { staffId, branchId, date, startAt: at(date, '09:00'), endAt: at(date, '18:00') },
+    }),
+    201,
+    `shift ${branchId} ${date}`,
+  );
+}
+async function publish(service, branchId, date, as = 'TO') {
+  ok(
+    await call(service, 'POST', `/branches/${branchId}/planning-days`, { as, body: { date } }),
+    201,
+    `publish ${service} ${branchId} ${date}`,
+  );
+}
 
 test.before(async () => {
   const accounts = {
@@ -79,83 +115,65 @@ test('real identity JWT is accepted by catalog with live access-context and RBAC
 });
 
 test('IT03 wiring: workforce staff/shift/publish validate branches through real catalog', async () => {
-  const staff = await call('workforce', 'POST', '/staff', {
-    as: 'TO',
-    body: {
-      userId: id('90', 5),
-      branchId: A1,
-      fullName: 'KTV Lan',
-      phone: '0901234561',
-      serviceIds: [MASSAGE, SKIN],
-      commissionRate: 0.1,
-    },
-  });
-  ok(staff, 201, 'staff A1');
-  const dispatch = await call('workforce', 'POST', '/staff', {
-    as: 'TO',
-    body: {
-      userId: id('90', 8),
-      branchId: A1,
-      fullName: 'KTV Điều động',
-      phone: '0901234562',
-      serviceIds: [MASSAGE, SKIN],
-      commissionRate: null,
-    },
-  });
-  ok(dispatch, 201, 'staff dispatch');
-  state.lan = staff.body.id;
-  state.dispatch = dispatch.body.id;
-  for (const [staffId, branchId, date] of [
-    [state.lan, A1, D],
-    [state.dispatch, A1, D],
-    [state.lan, A1, D3],
-    // Dispatch to A2 the next day: workforce checks A2 via catalog /internal/branches with the TO JWT.
-    [state.dispatch, A2, addDays(D, 1)],
-  ])
-    ok(
-      await call('workforce', 'POST', '/work-shifts', {
-        as: 'TO',
-        body: { staffId, branchId, ...shift(date) },
-      }),
-      201,
-      `shift ${branchId} ${date}`,
-    );
-  // A branch unknown to catalog is rejected by workforce (real catalog 404 propagated).
+  for (const [key, userId, name, phone, rate] of [
+    ['lan', id('90', 5), 'KTV Lan', '0901234561', 0.1],
+    ['dispatch', id('90', 8), 'KTV Điều động', '0901234562', null],
+  ]) {
+    const staff = await call('workforce', 'POST', '/staff', {
+      as: 'TO',
+      body: {
+        userId,
+        branchId: A1,
+        fullName: name,
+        phone,
+        serviceIds: [MASSAGE, SKIN],
+        commissionRate: rate,
+      },
+    });
+    ok(staff, 201, `staff ${key}`);
+    state[key] = staff.body.id;
+  }
+  await addShift(state.lan, A1, D);
+  await addShift(state.dispatch, A1, D);
+  await addShift(state.lan, A1, D3);
+  await addShift(state.lan, A1, HOLIDAY);
+  // Dispatch to A2: workforce checks A2 through catalog /internal/branches with the TO JWT.
+  await addShift(state.dispatch, A2, addDays(D, 1));
+  // A branch catalog does not know: catalog 404 propagated by workforce.
   const ghost = await call('workforce', 'POST', '/work-shifts', {
     as: 'TO',
-    body: { staffId: state.lan, branchId: id('20', 9), ...shift(addDays(D, 2)) },
+    body: {
+      staffId: state.lan,
+      branchId: id('20', 9),
+      date: D4,
+      startAt: at(D4, '09:00'),
+      endAt: at(D4, '18:00'),
+    },
   });
-  assert.ok([400, 404].includes(ghost.status), `ghost branch → ${ghost.status}`);
-  for (const [branchId, date] of [
-    [A1, D],
-    [A2, addDays(D, 1)],
-  ])
-    ok(
-      await call('workforce', 'POST', `/branches/${branchId}/planning-days`, {
-        as: 'TO',
-        body: { date },
-      }),
-      201,
-      `publish workforce ${branchId} ${date}`,
-    );
+  assert.deepEqual([ghost.status, ghost.body.code], [404, 'NOT_FOUND']);
+  await publish('workforce', A1, D);
+  await publish('workforce', A2, addDays(D, 1));
+  const day = await internal(
+    'workforce',
+    `/internal/branches/${A1}/planning-days/${D}?tenantId=${TENANT}`,
+  );
+  ok(day, 200, 'workforce snapshot D');
+  assert.deepEqual(day.body.staff.map((s) => s.id).sort(), [state.lan, state.dispatch].sort());
 });
 
-test('IT04: booking plans with catalog types/quantities; shared room blocks a second booking', async () => {
-  const slots = await call(
-    'booking',
-    'POST',
-    `/public/tenants/${TENANT}/branches/${A1}/available-slots?date=${D}`,
-    {
-      body: { items: [{ serviceId: SKIN }] },
-    },
-  );
-  ok(slots, 200, 'slots skin care');
-  assert.ok(slots.body.items.length > 0, 'skin care (room + device) has slots');
-  const start = slots.body.items[0].startAt;
-  assert.equal(start, vietnamTimeToUtc(D, '09:00'));
+test('IT04: booking plans from catalog types; the single room is the only thing blocking 09:00', async () => {
+  // Positive control: both services are bookable at 09:00 before anything is held.
+  assert.ok((await slots(D, MASSAGE)).includes(at(D, '09:00')));
+  assert.ok((await slots(D, SKIN)).includes(at(D, '09:00')));
   const hold = await call('booking', 'POST', '/me/slot-holds', {
     as: 'CU',
-    body: { tenantId: TENANT, branchId: A1, date: D, startAt: start, items: [{ serviceId: SKIN }] },
+    body: {
+      tenantId: TENANT,
+      branchId: A1,
+      date: D,
+      startAt: at(D, '09:00'),
+      items: [{ serviceId: SKIN }],
+    },
   });
   ok(hold, 201, 'hold skin care');
   const item = hold.body.items[0];
@@ -165,104 +183,84 @@ test('IT04: booking plans with catalog types/quantities; shared room blocks a se
     'room + device from catalog snapshot',
   );
   assert.equal(item.unitPrice, 300000);
-  state.hold = hold.body.id;
-  // Two staff are free at 09:00 but only one room exists: a massage at the same time must fail.
-  const after = await call(
-    'booking',
-    'POST',
-    `/public/tenants/${TENANT}/branches/${A1}/available-slots?date=${D}`,
-    {
-      body: { items: [{ serviceId: MASSAGE }] },
-    },
-  );
-  ok(after, 200, 'slots massage after hold');
-  assert.ok(
-    !after.body.items.some((s) => s.startAt === start),
-    'room occupied by hold is not offered',
-  );
+  // A second staff member is still free at 09:00, so only the occupied room can remove it;
+  // 10:00 (after the 45-minute skin care) must still be offered.
+  const after = await slots(D, MASSAGE);
+  assert.ok(!after.includes(at(D, '09:00')), 'room occupied by hold is not offered');
+  assert.ok(after.includes(at(D, '10:00')), 'massage bookable again once the room is free');
   const counter = await call('booking', 'POST', `/branches/${A1}/appointments`, {
     as: 'RC',
     body: {
       customerId: id('30', 2),
       customerPhone: '0901234567',
       date: D,
-      startAt: start,
-      items: [{ serviceId: MASSAGE }],
+      startAt: at(D, '09:00'),
+      items: [
+        { serviceId: MASSAGE, staffId: item.staffId === state.lan ? state.dispatch : state.lan },
+      ],
     },
   });
-  ok(counter, 409, 'counter booking on occupied room');
+  ok(counter, 409, 'counter booking with a free staff member on the occupied room');
   assert.equal(counter.body.code, 'SLOT_TAKEN');
   const confirmed = await call('booking', 'POST', '/me/appointments', {
     as: 'CU',
-    body: { holdId: state.hold },
+    body: { holdId: hold.body.id },
   });
   ok(confirmed, 201, 'confirm hold');
   assert.equal(confirmed.body.status, 'CONFIRMED');
 });
 
-test('IT02: price change after publish keeps booked/published price; newly published day uses new price', async () => {
-  const service = await call('catalog', 'GET', '/services?q=Massage', { as: 'TO' });
-  const massage = service.body.items.find((s) => s.id === MASSAGE);
-  const update = await call('catalog', 'PUT', `/services/${MASSAGE}`, {
-    as: 'TO',
-    body: {
-      categoryId: massage.categoryId,
-      name: massage.name,
-      description: massage.description,
-      durationMinutes: massage.durationMinutes,
-      basePrice: 550000,
-      commissionRate: massage.commissionRate,
-      imageUrl: massage.imageUrl,
-    },
-  });
-  ok(update, 200, 'price change');
-  // D was published before the change: booking still quotes the snapshot price.
+test('IT02: price change after publish keeps the published price; newly published day uses new price', async () => {
+  const listed = await call('catalog', 'GET', '/services?q=Massage', { as: 'TO' });
+  const massage = listed.body.items.find((s) => s.id === MASSAGE);
+  ok(
+    await call('catalog', 'PUT', `/services/${MASSAGE}`, {
+      as: 'TO',
+      body: {
+        categoryId: massage.categoryId,
+        name: massage.name,
+        description: massage.description,
+        durationMinutes: massage.durationMinutes,
+        basePrice: 550000,
+        commissionRate: massage.commissionRate,
+        imageUrl: massage.imageUrl,
+      },
+    }),
+    200,
+    'price change',
+  );
   const oldDay = await call('booking', 'POST', '/me/slot-holds', {
     as: 'CU',
     body: {
       tenantId: TENANT,
       branchId: A1,
       date: D,
-      startAt: vietnamTimeToUtc(D, '14:00'),
+      startAt: at(D, '14:00'),
       items: [{ serviceId: MASSAGE }],
     },
   });
-  ok(oldDay, 201, 'hold on published day');
+  ok(oldDay, 201, 'hold on day published before the change');
   assert.equal(oldDay.body.items[0].unitPrice, 500000);
-  // D+3 is not published yet in catalog: booking refuses instead of guessing.
+  // Workforce D+3 published first, so this 409 can only come from catalog.
+  await publish('workforce', A1, D3);
   const unpublished = await call(
     'booking',
     'POST',
     `/public/tenants/${TENANT}/branches/${A1}/available-slots?date=${D3}`,
-    {
-      body: { items: [{ serviceId: MASSAGE }] },
-    },
+    { body: { items: [{ serviceId: MASSAGE }] } },
   );
-  ok(unpublished, 409, 'unpublished day');
-  assert.equal(unpublished.body.code, 'PLANNING_DAY_NOT_PUBLISHED');
-  ok(
-    await call('catalog', 'POST', `/branches/${A1}/planning-days`, {
-      as: 'BM',
-      body: { date: D3 },
-    }),
-    201,
-    'catalog publish D+3',
+  assert.deepEqual(
+    [unpublished.status, unpublished.body.code],
+    [409, 'PLANNING_DAY_NOT_PUBLISHED'],
   );
-  ok(
-    await call('workforce', 'POST', `/branches/${A1}/planning-days`, {
-      as: 'TO',
-      body: { date: D3 },
-    }),
-    201,
-    'workforce publish D+3',
-  );
+  await publish('catalog', A1, D3, 'BM');
   const newDay = await call('booking', 'POST', '/me/slot-holds', {
     as: 'CU',
     body: {
       tenantId: TENANT,
       branchId: A1,
       date: D3,
-      startAt: vietnamTimeToUtc(D3, '10:00'),
+      startAt: at(D3, '10:00'),
       items: [{ serviceId: MASSAGE }],
     },
   });
@@ -270,39 +268,32 @@ test('IT02: price change after publish keeps booked/published price; newly publi
   assert.equal(newDay.body.items[0].unitPrice, 550000);
 });
 
-test('holiday published by catalog yields no slots in booking; snapshots stay revision 1', async () => {
-  const holiday = addDays(D, 2);
-  ok(
-    await call('catalog', 'POST', `/branches/${A1}/planning-days`, {
-      as: 'TO',
-      body: { date: holiday },
-    }),
-    201,
-    'catalog holiday',
+test('catalog holiday closes the day even though a staff member has a shift', async () => {
+  await publish('catalog', A1, HOLIDAY);
+  await publish('workforce', A1, HOLIDAY);
+  const snapshot = await internal(
+    'catalog',
+    `/internal/branches/${A1}/planning-days/${HOLIDAY}?tenantId=${TENANT}`,
   );
-  ok(
-    await call('workforce', 'POST', `/branches/${A1}/planning-days`, {
-      as: 'TO',
-      body: { date: holiday },
-    }),
-    201,
-    'workforce holiday',
+  ok(snapshot, 200, 'catalog holiday snapshot');
+  assert.deepEqual([snapshot.body.openAt, snapshot.body.closeAt], [null, null]);
+  const staffed = await internal(
+    'workforce',
+    `/internal/branches/${A1}/planning-days/${HOLIDAY}?tenantId=${TENANT}`,
   );
-  const slots = await call(
-    'booking',
-    'POST',
-    `/public/tenants/${TENANT}/branches/${A1}/available-slots?date=${holiday}`,
-    {
-      body: { items: [{ serviceId: MASSAGE }] },
-    },
+  assert.ok(
+    staffed.body.staff.some((s) => s.id === state.lan && s.shifts.length === 1),
+    'Lan works that day',
   );
-  ok(slots, 200, 'holiday slots');
-  assert.deepEqual(slots.body.items, []);
+  assert.deepEqual(await slots(HOLIDAY, MASSAGE), []);
   const days = await call('catalog', 'GET', `/branches/${A1}/planning-days?from=${D}&to=${D3}`, {
     as: 'TO',
   });
-  assert.ok(days.body.items.every((d) => d.revision === 1));
-  // Seeded catalog data is deterministic: fixed IDs, same snapshot JSON as booking stored.
+  assert.deepEqual(
+    days.body.items.map((d) => [d.date, d.revision]).sort(),
+    [D, addDays(D, 1), HOLIDAY, D3].map((date) => [date, 1]),
+  );
+  // Booking keeps a lossless copy of the catalog snapshot; D is unchanged by the price edit.
   const db = new Client({
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
@@ -312,22 +303,82 @@ test('holiday published by catalog yields no slots in booking; snapshots stay re
   });
   await db.connect();
   try {
-    const [stored] = (
-      await db.query(
-        `SELECT catalog_data FROM planning_snapshot WHERE branch_id = $1 AND local_date = $2`,
-        [A1, D],
-      )
-    ).rows;
-    const live = await fetch(
-      `${URLS.catalog}/internal/branches/${A1}/planning-days/${D}?tenantId=${TENANT}`,
-      { headers: { 'x-internal-token': process.env.INTERNAL_TOKEN } },
-    ).then((r) => r.json());
-    assert.deepEqual(
-      stored.catalog_data,
-      live,
-      'booking stored the immutable catalog snapshot verbatim',
+    const { rows } = await db.query(
+      `SELECT catalog_data FROM planning_snapshot WHERE branch_id = $1 AND local_date = $2`,
+      [A1, D],
     );
+    const live = await internal(
+      'catalog',
+      `/internal/branches/${A1}/planning-days/${D}?tenantId=${TENANT}`,
+    );
+    assert.deepEqual(rows[0].catalog_data, live.body);
+    assert.equal(live.body.services.find((s) => s.id === MASSAGE).unitPrice, 500000);
   } finally {
     await db.end();
+  }
+});
+
+test('IT04 quantities: a service needing 2 rooms takes both and blocks the second staff member', async () => {
+  const requirements = (roomQuantity) => ({
+    items: [{ resourceTypeId: ROOM_TYPE, quantity: roomQuantity }],
+  });
+  ok(
+    await call('catalog', 'PUT', `/services/${MASSAGE}/resource-requirements`, {
+      as: 'TO',
+      body: requirements(2),
+    }),
+    200,
+    'massage needs 2 rooms',
+  );
+  const room2 = await call('catalog', 'POST', '/resources', {
+    as: 'BM',
+    body: { branchId: A1, typeId: ROOM_TYPE, name: 'Phòng 102' },
+  });
+  ok(room2, 201, 'second room');
+  try {
+    await addShift(state.lan, A1, D4);
+    await addShift(state.dispatch, A1, D4);
+    await publish('catalog', A1, D4);
+    await publish('workforce', A1, D4);
+    const snapshot = await internal(
+      'catalog',
+      `/internal/branches/${A1}/planning-days/${D4}?tenantId=${TENANT}`,
+    );
+    assert.deepEqual(snapshot.body.services.find((s) => s.id === MASSAGE).requirements, [
+      { resourceTypeId: ROOM_TYPE, quantity: 2 },
+    ]);
+    assert.ok((await slots(D4, MASSAGE)).includes(at(D4, '09:00')), 'bookable with two rooms');
+    const hold = await call('booking', 'POST', '/me/slot-holds', {
+      as: 'CU',
+      body: {
+        tenantId: TENANT,
+        branchId: A1,
+        date: D4,
+        startAt: at(D4, '09:00'),
+        items: [{ serviceId: MASSAGE }],
+      },
+    });
+    ok(hold, 201, 'hold massage with 2 rooms');
+    assert.deepEqual([...hold.body.items[0].resourceIds].sort(), [ROOM, room2.body.id].sort());
+    // A staff member is still free but no room is left: 09:00 disappears, counter booking 409.
+    assert.ok(!(await slots(D4, MASSAGE)).includes(at(D4, '09:00')));
+    const counter = await call('booking', 'POST', `/branches/${A1}/appointments`, {
+      as: 'RC',
+      body: {
+        customerId: id('30', 2),
+        customerPhone: '0901234567',
+        date: D4,
+        startAt: at(D4, '09:00'),
+        items: [{ serviceId: SKIN }],
+      },
+    });
+    assert.deepEqual([counter.status, counter.body.code], [409, 'SLOT_TAKEN']);
+    // Skin care needs a room and a device; the device is free, so only the rooms block it.
+    assert.ok(snapshot.body.resources.some((r) => r.id === DEVICE && r.typeId === DEVICE_TYPE));
+  } finally {
+    await call('catalog', 'PUT', `/services/${MASSAGE}/resource-requirements`, {
+      as: 'TO',
+      body: requirements(1),
+    });
   }
 });
