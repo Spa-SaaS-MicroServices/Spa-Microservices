@@ -87,12 +87,13 @@ try {
     DB_INSPECT_USER: 'postgres',
     DB_INSPECT_PASSWORD: adminPassword,
   };
-  const result = spawnSync(process.execPath, ['--test', 'test/integration.test.cjs'], {
-    stdio: 'inherit',
-    env,
-  });
-  if (result.error) throw result.error;
-  process.exitCode = result.status ?? 1;
+  // Order matters: schema suite (migrate/revert on empty DB) first, then HTTP on seeded data.
+  process.exitCode = 0;
+  for (const file of ['test/integration.test.cjs', 'test/http.test.cjs']) {
+    const result = spawnSync(process.execPath, ['--test', file], { stdio: 'inherit', env });
+    if (result.error) throw result.error;
+    if (result.status !== 0) process.exitCode = result.status ?? 1;
+  }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
