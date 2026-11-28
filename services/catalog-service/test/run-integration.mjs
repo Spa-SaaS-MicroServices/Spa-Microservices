@@ -89,7 +89,11 @@ try {
   };
   // Order matters: schema suite (migrate/revert on empty DB) first, then HTTP on seeded data.
   process.exitCode = 0;
-  for (const file of ['test/integration.test.cjs', 'test/http.test.cjs']) {
+  for (const file of [
+    'test/integration.test.cjs',
+    'test/http.test.cjs',
+    'test/planning.test.cjs',
+  ]) {
     const result = spawnSync(process.execPath, ['--test', file], { stdio: 'inherit', env });
     if (result.error) throw result.error;
     if (result.status !== 0) process.exitCode = result.status ?? 1;

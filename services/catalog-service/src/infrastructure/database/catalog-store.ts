@@ -9,12 +9,16 @@ import type {
   NamedKind,
   Outcome,
   Page,
+  PageQuery,
+  PublishedDay,
   Service,
 } from '../../application/ports';
+import { buildSnapshotFromDatabase } from './planning-source';
 import {
   fail,
   type Branch,
   type BranchConfig,
+  type CatalogPlanning,
   type Requirement,
   type Resource,
   type ResourceStatus,
@@ -66,6 +70,12 @@ function basePrice(row: Row): number {
     throw new Error(`service ${String(row.id)} has no base price period`);
   return Number(row.base_price);
 }
+const dayDto = (row: Row): PublishedDay => ({
+  branchId: row.branch_id as string,
+  date: row.date as string,
+  revision: row.revision as number,
+  publishedAt: new Date(row.published_at as string).toISOString(),
+});
 const resourceDto = (row: Row): Resource => ({
   id: row.id as string,
   tenantId: row.tenant_id as string,
@@ -469,6 +479,65 @@ export class CatalogTransaction implements CatalogTx {
       return this.requirements(serviceId);
     });
   }
+
+  // ---------- planning day (T-M2-D3) ----------
+  async lockPlanningDay(branchId: string, date: string) {
+    await this.manager.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 1))', [
+      `catalog-planning:${this.tenantId}:${branchId}:${date}`,
+    ]);
+  }
+  async planningDay(branchId: string, date: string) {
+    const [row] = await this.manager.query(
+      `SELECT branch_id, to_char(local_date, 'YYYY-MM-DD') AS date, revision, snapshot, published_at
+       FROM catalog_planning_day WHERE tenant_id = $1 AND branch_id = $2 AND local_date = $3`,
+      [this.tenantId, branchId, date],
+    );
+    return row ? { day: dayDto(row), snapshot: row.snapshot as CatalogPlanning } : null;
+  }
+  buildSnapshot(branchId: string, date: string, revision: number, priceAt: Date) {
+    return buildSnapshotFromDatabase(this.manager, {
+      tenantId: this.tenantId,
+      branchId,
+      date,
+      revision,
+      priceAt,
+    });
+  }
+  async insertPlanningDay(snapshot: CatalogPlanning): Promise<PublishedDay> {
+    try {
+      const [row] = await this.manager.query(
+        `INSERT INTO catalog_planning_day (tenant_id, branch_id, local_date, revision, snapshot)
+         VALUES ($1, $2, $3, $4, $5::jsonb)
+         RETURNING branch_id, to_char(local_date, 'YYYY-MM-DD') AS date, revision, published_at`,
+        [
+          this.tenantId,
+          snapshot.branchId,
+          snapshot.date,
+          snapshot.revision,
+          JSON.stringify(snapshot),
+        ],
+      );
+      return dayDto(row);
+    } catch (error) {
+      const code =
+        error instanceof QueryFailedError ? (error.driverError as { code?: string }).code : null;
+      if (code === '23505')
+        fail(409, 'PLANNING_DAY_PUBLISHED', 'Ngày này đã được công bố, không thể sửa');
+      throw error;
+    }
+  }
+  listPlanningDays(branchId: string, from: string, to: string, page: PageQuery) {
+    return this.page(
+      `SELECT branch_id, local_date, to_char(local_date, 'YYYY-MM-DD') AS date, revision,
+         published_at, created_at, id
+       FROM catalog_planning_day
+       WHERE tenant_id = $1 AND branch_id = $2 AND local_date BETWEEN $3 AND $4`,
+      [this.tenantId, branchId, from, to],
+      page,
+      dayDto,
+      'created_at, id',
+    );
+  }
 }
 
 export class TypeormCatalogStore implements CatalogStore {
@@ -477,9 +546,9 @@ export class TypeormCatalogStore implements CatalogStore {
   run<T>(
     context: { tenantId: string; userId: string | null },
     work: (tx: CatalogTx) => Promise<T>,
-    options: { readOnly?: boolean } = {},
+    options: { readOnly?: boolean; isolation?: 'REPEATABLE READ' } = {},
   ): Promise<T> {
-    return this.source.transaction(async (manager) => {
+    const body = async (manager: EntityManager) => {
       if (options.readOnly) await manager.query('SET TRANSACTION READ ONLY');
       // SET LOCAL qua tham số: context chỉ sống trong transaction này (không rò qua pool).
       await manager.query(
@@ -487,6 +556,17 @@ export class TypeormCatalogStore implements CatalogStore {
         [context.tenantId, context.userId ?? ''],
       );
       return work(new CatalogTransaction(manager, context.tenantId, context.userId));
+    };
+    if (!options.isolation) return this.source.transaction(body);
+    const isolation = options.isolation;
+    // REPEATABLE READ fixes its snapshot at the first statement; a concurrent commit (same
+    // idempotency key, serialization) surfaces as 23505/40001. Retry once: the new snapshot
+    // sees the committed row and replays/409s through the normal path.
+    return this.source.transaction(isolation, body).catch((error: unknown) => {
+      const code =
+        error instanceof QueryFailedError ? (error.driverError as { code?: string }).code : null;
+      if (code === '23505' || code === '40001') return this.source.transaction(isolation, body);
+      throw error;
     });
   }
 }
