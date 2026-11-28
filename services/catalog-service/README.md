@@ -72,3 +72,17 @@ Seed (idempotent, chỉ INSERT … ON CONFLICT DO NOTHING) theo fixture docs/04:
 | Seed idempotent            | `integration`: seed hai lần không đổi số row                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 Không phát sinh DB2/DB3 mới trong issue này. UI dùng mock/fake adapter có test riêng trong `apps/*/src/features/catalog/*.test.ts(x)`.
+
+## Tích hợp với identity, workforce, booking thật (issue #13, T-M2-D6)
+
+`pnpm --filter @spa/catalog-service test:stack` (cần Docker) build workspace, tạo PostgreSQL 16 + Redis 7 dùng bỏ được, chạy `docker/postgres-init.sh` thật, migrate từng service bằng chính migration của nó, seed identity + catalog, rồi chạy identity/catalog/workforce/booking như process riêng (URL nội bộ, `INTERNAL_TOKEN`, `JWT_SECRET` chung) và `test/stack.test.cjs`:
+
+| Kịch bản                        | Kết quả kiểm                                                                                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JWT thật + RBAC                 | Token đăng nhập từ identity được catalog chấp nhận qua access-context live; CUSTOMER 403; BM chỉ thấy chi nhánh mình; public services resolve tenant qua identity directory |
+| IT03 (phần catalog)             | Workforce tạo hồ sơ/ca/publish; ca điều động sang A2 được workforce kiểm qua `catalog /internal/branches` với JWT TO; chi nhánh không tồn tại bị từ chối                    |
+| IT04 (loại/số lượng tài nguyên) | Booking lập slot từ snapshot catalog: chăm sóc da giữ đúng phòng + máy; phòng duy nhất đã giữ thì massage cùng giờ không được đề xuất và quầy đặt hộ nhận 409 `SLOT_TAKEN`  |
+| IT02                            | Đổi giá sau publish: giữ chỗ ngày đã publish vẫn 500.000; ngày chưa publish → 409 `PLANNING_DAY_NOT_PUBLISHED`; publish ngày mới → 550.000                                  |
+| Ngày nghỉ / bất biến            | Ngày nghỉ đã publish → booking không có slot; revision 1; snapshot booking lưu trùng khớp nguyên văn snapshot catalog                                                       |
+
+Kịch bản này đã phát hiện và dẫn tới bản sửa identity (#68): access token chứa `passwordHash` và thiếu `iss`/`aud` nên workforce từ chối mọi token. Suite không nằm trong `test:integration` của CI vì cần build và chạy cả bốn service.

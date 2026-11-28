@@ -13,7 +13,8 @@
     "db:sql": "pnpm build && node dist/infrastructure/database/migration-sql.js",
     "db:show": "pnpm build && typeorm migration:show -d dist/infrastructure/database/data-source.js",
     "db:migrate": "pnpm build && typeorm migration:run -d dist/infrastructure/database/data-source.js --transaction each",
-    "db:revert": "pnpm build && typeorm migration:revert -d dist/infrastructure/database/data-source.js --transaction each"
+    "db:revert": "pnpm build && typeorm migration:revert -d dist/infrastructure/database/data-source.js --transaction each",
+    "test:stack": "pnpm -w build && node test/run-stack.mjs"
   },
   "dependencies": {
     "@nestjs/common": "11.2.3",
