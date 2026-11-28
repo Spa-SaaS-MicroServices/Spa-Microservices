@@ -1,7 +1,8 @@
 import type { components, operations } from '@spa/contracts/catalog';
+import type { components as identity, operations as identityOps } from '@spa/contracts/identity';
 import { http } from '../../lib/http';
 
-// Typed catalog adapter for web-admin. Paths are gateway-relative (/api prefix in config).
+// Typed catalog adapter (same file in web-admin and web-client). Gateway-relative paths.
 type Schemas = components['schemas'];
 type Ok<Op extends keyof operations> = operations[Op]['responses'] extends {
   200: { content: { 'application/json': infer T } };
@@ -10,6 +11,7 @@ type Ok<Op extends keyof operations> = operations[Op]['responses'] extends {
   : never;
 export type Branch = Schemas['Branch'];
 export type BranchInput = Schemas['BranchInput'];
+export type OpeningWindow = Schemas['OpeningWindow'];
 export type Service = Schemas['Service'];
 export type ServiceInput = Schemas['ServiceInput'];
 export type Named = Schemas['Named'];
@@ -17,6 +19,14 @@ export type Resource = Schemas['Resource'];
 export type ResourceInput = Schemas['ResourceInput'];
 export type Requirements = Schemas['Requirements'];
 export type PublishedDay = Schemas['PublishedDay'];
+export type PublicService = Schemas['PublicService'];
+export type Tenant = identity['schemas']['Tenant'];
+export interface Page<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
 export interface ListQuery {
   page?: number;
   pageSize?: number;
@@ -39,6 +49,7 @@ const send = <T>(method: 'POST' | 'PUT' | 'PATCH', path: string, body: unknown, 
     body: JSON.stringify(body),
   });
 
+/** Staff portal (TO/BM/RC). Server re-checks every role/branch scope. */
 export const catalogApi = {
   listBranches: (query?: ListQuery) =>
     http<Ok<'listBranches'>>(withQuery('/catalog/branches', query)),
@@ -104,5 +115,24 @@ export const catalogApi = {
   ) =>
     http<Ok<'listCatalogDays'>>(
       withQuery(`/catalog/branches/${id(branchId)}/planning-days`, query),
+    ),
+};
+
+const tenantPath = (tenantId: string) => `/catalog/public/tenants/${id(tenantId)}`;
+/** Guest/CUSTOMER storefront. No commission fields exist in these schemas. */
+export const publicCatalogApi = {
+  spas: (query: { page?: number; pageSize?: number } = {}) =>
+    http<identityOps['listPublicTenants']['responses'][200]['content']['application/json']>(
+      withQuery('/identity/public/tenants', query),
+    ),
+  branches: (tenantId: string, query: { page?: number; pageSize?: number } = {}) =>
+    http<Ok<'publicBranches'>>(withQuery(`${tenantPath(tenantId)}/branches`, query)),
+  services: (
+    tenantId: string,
+    query: { branchId: string; q?: string; page?: number; pageSize?: number },
+  ) => http<Ok<'publicServices'>>(withQuery(`${tenantPath(tenantId)}/services`, query)),
+  service: (tenantId: string, serviceId: string, branchId: string) =>
+    http<PublicService>(
+      withQuery(`${tenantPath(tenantId)}/services/${id(serviceId)}`, { branchId }),
     ),
 };
