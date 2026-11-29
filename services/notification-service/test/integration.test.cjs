@@ -1,11 +1,6 @@
 // Notification acceptance on real PostgreSQL/Redis (T-M5-D3 / IT08): consumer, dispatcher, /logs.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const http = require('node:http');
-const path = require('node:path');
-const { readFileSync } = require('node:fs');
-const { createHmac } = require('node:crypto');
-const { createRequire } = require('node:module');
 const { DataSource } = require('typeorm');
 const { Queue } = require('bullmq');
 const { databaseOptions } = require('../dist/infrastructure/database/config');
@@ -14,75 +9,27 @@ const { NotificationConsumer } = require('../dist/application/notification-consu
 const { EmailDispatcher } = require('../dist/application/dispatcher');
 const { NOTIFICATION_EVENTS_QUEUE } = require('../dist/infrastructure/event-worker');
 const { createNotificationApp } = require('../dist/presentation/app');
+const {
+  A1,
+  TABLES,
+  USERS,
+  ajv,
+  at,
+  fixture,
+  identityStub,
+  memoryMail,
+  provisionRuntimeRole,
+  sign,
+  validateLogs,
+} = require('./support.cjs');
 
-const ROOT = path.resolve(__dirname, '..', '..', '..');
-const rootRequire = createRequire(path.join(ROOT, 'package.json'));
-const YAML = rootRequire('yaml');
-const Ajv = rootRequire('ajv');
-const ajv = new Ajv({ strict: false, allErrors: true });
-rootRequire('ajv-formats')(ajv);
-const spec = YAML.parse(
-  readFileSync(path.join(ROOT, 'docs', 'contracts', 'notification-service.openapi.yaml'), 'utf8'),
-);
-const logsSchema = spec.paths['/logs'].get.responses['200'].content['application/json'].schema;
-const validateLogs = ajv.compile({ ...logsSchema, components: spec.components });
-const FIXTURES = path.join(__dirname, 'fixtures', 'events');
-const fixture = (name) => JSON.parse(readFileSync(path.join(FIXTURES, name), 'utf8'));
 const cases = fixture('cases.json');
-
-const TENANT_A = '10000000-0000-4000-8000-000000000001';
-const A1 = '20000000-0000-4000-8000-000000000001';
-const A2 = '20000000-0000-4000-8000-000000000002';
-const user = (n, role, tenantId, branchId) => ({
-  id: `90000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
-  email: `u${n}@example.com`,
-  role,
-  tenantId,
-  branchId,
-  customerId: null,
-  tokenVersion: 1,
-});
-const USERS = {
-  sa: user(1, 'SUPER_ADMIN', null, null),
-  toA: user(2, 'TENANT_OWNER', TENANT_A, null),
-  bmA1: user(3, 'BRANCH_MANAGER', TENANT_A, A1),
-  bmA2: user(10, 'BRANCH_MANAGER', TENANT_A, A2),
-  rcA1: user(4, 'RECEPTIONIST', TENANT_A, A1),
-};
-const TENANT = {
-  id: TENANT_A,
-  name: 'An Nhiên',
-  subdomain: 'annhien',
-  status: 'ACTIVE',
-  taxRate: 0.08,
-  cancelWindowHours: 2,
-};
-const b64 = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
-function sign(u) {
-  const now = Math.floor(Date.now() / 1000);
-  const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ ...u, sub: u.id, iat: now, exp: now + 900 })}`;
-  return `${body}.${createHmac('sha256', process.env.JWT_SECRET).update(body).digest('base64url')}`;
-}
-const TABLES = 'notification_log, email_request, appointment_projection, inbox_event, dead_letter';
-const at = (iso) => ({ now: () => new Date(iso) });
 const EFFECT = (row) =>
   row.state === 'QUEUED'
     ? 'QUEUED'
     : row.last_error === 'NO_RECIPIENT'
       ? 'SKIPPED_NO_RECIPIENT'
       : 'SUPERSEDED_IF_NOT_SENT';
-
-function memoryMail(result = { kind: 'ACCEPTED' }) {
-  const sent = [];
-  return {
-    sent,
-    result,
-    async send(message) {
-      sent.push(message);
-      return typeof this.result === 'function' ? this.result(message) : this.result;
-    },
-  };
-}
 
 test('notification PostgreSQL/Redis/HTTP acceptance', { timeout: 180000 }, async (t) => {
   if (!/^notification_.+_test$/.test(process.env.DB_NAME ?? ''))
@@ -91,19 +38,7 @@ test('notification PostgreSQL/Redis/HTTP acceptance', { timeout: 180000 }, async
   let runtime;
   let app;
   let queue;
-  const identity = http.createServer((req, res) => {
-    const match = /^\/internal\/access-context\/([0-9a-f-]+)$/.exec(req.url);
-    const caller = match && Object.values(USERS).find((u) => u.id === match[1]);
-    const ok = caller && req.headers['x-internal-token'] === process.env.INTERNAL_TOKEN;
-    res.writeHead(ok ? 200 : 401, { 'content-type': 'application/json' });
-    res.end(
-      JSON.stringify(
-        ok
-          ? { user: caller, tenant: caller.tenantId ? TENANT : null, isActive: true }
-          : { code: 'UNAUTHENTICATED', message: 'x', requestId: USERS.sa.id },
-      ),
-    );
-  });
+  const identity = identityStub();
   t.after(async () => {
     if (queue) await queue.close();
     if (app) await app.close();
@@ -114,15 +49,7 @@ test('notification PostgreSQL/Redis/HTTP acceptance', { timeout: 180000 }, async
   });
 
   await admin.initialize();
-  const [{ sql }] = await admin.query(
-    `SELECT format('CREATE ROLE notification_app LOGIN PASSWORD %L NOSUPERUSER NOBYPASSRLS', $1::text) AS sql`,
-    [process.env.DB_PASSWORD],
-  );
-  await admin.query(sql);
-  await admin.query('GRANT USAGE ON SCHEMA public TO notification_app');
-  await admin.query(
-    'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO notification_app',
-  );
+  await provisionRuntimeRole(admin);
   await admin.runMigrations({ transaction: 'each' });
   runtime = new DataSource(databaseOptions('runtime'));
   await runtime.initialize();
