@@ -1,5 +1,6 @@
 import type { QueryRunner } from 'typeorm';
 import { InitialNotification1794896533968 } from './migrations/1794896533968-InitialNotification';
+import { PlatformNotices1795948800001 } from './migrations/1795948800001-PlatformNotices';
 // Offline preview of this initial migration. No connection or credentials needed.
 const preview = new Proxy(
   {},
@@ -14,7 +15,10 @@ const preview = new Proxy(
     },
   },
 ) as QueryRunner;
-void new InitialNotification1794896533968().up(preview).catch(() => {
+void (async () => {
+  await new InitialNotification1794896533968().up(preview);
+  await new PlatformNotices1795948800001().up(preview);
+})().catch(() => {
   console.error('Không thể tạo SQL preview');
   process.exitCode = 1;
 });

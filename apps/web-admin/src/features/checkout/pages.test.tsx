@@ -56,18 +56,14 @@ describe('checkout routes', () => {
     ]);
   });
 
-  it('registers cashier pages for BM/RC and email logs for SA/TO/BM on the admin portal', () => {
+  it('registers cashier pages for BM/RC without an email log page', () => {
     if (portal !== 'ADMIN') return;
     const byPath = Object.fromEntries(routes.map((route) => [route.path, route.roles]));
-    expect(Object.keys(byPath)).toHaveLength(4);
+    expect(Object.keys(byPath)).toHaveLength(3);
     expect(byPath['/checkout']).toEqual(['BRANCH_MANAGER', 'RECEPTIONIST']);
     expect(byPath['/checkout/invoices/:invoiceId']).toEqual(['BRANCH_MANAGER', 'RECEPTIONIST']);
     expect(byPath['/checkout/transactions']).toEqual(['BRANCH_MANAGER', 'RECEPTIONIST']);
-    expect(byPath['/checkout/notifications']).toEqual([
-      'SUPER_ADMIN',
-      'TENANT_OWNER',
-      'BRANCH_MANAGER',
-    ]);
+    expect(byPath['/checkout/notifications']).toBeUndefined();
   });
 });
 

@@ -7,7 +7,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm build && node --test test/database-config.test.cjs test/event-fixtures.test.cjs test/email-plan.test.cjs test/templates.test.cjs test/units.test.cjs test/mail-sender.test.cjs",
+    "test": "pnpm build && node --test test/database-config.test.cjs test/event-fixtures.test.cjs test/email-plan.test.cjs test/templates.test.cjs test/units.test.cjs test/mail-sender.test.cjs test/platform-notice.test.cjs",
     "db:sql": "pnpm build && node dist/infrastructure/database/migration-sql.js",
     "db:show": "pnpm build && typeorm migration:show -d dist/infrastructure/database/data-source.js",
     "db:migrate": "pnpm build && typeorm migration:run -d dist/infrastructure/database/data-source.js --transaction each",

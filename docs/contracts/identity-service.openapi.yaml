@@ -1,10 +1,10 @@
-openapi: '3.0.3'
+openapi: 3.0.3
 info:
   title: identity-service — baseline 1.0.1 [đã chốt]
-  version: '1.0.1'
+  version: 1.1.0
   description:
-    'Contract đích, chưa phải API nghiệp vụ đã chạy. Quy tắc chung: README.md. P1/P2 ngoài baseline không
-    được suy diễn endpoint.'
+    'Contract đích, chưa phải API nghiệp vụ đã chạy. Quy tắc chung: README.md. P1/P2 ngoài
+    baseline không được suy diễn endpoint.'
 servers:
   - url: http://localhost:3000/api/identity
     description: Qua gateway; /internal bị chặn tại gateway
@@ -39,7 +39,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -49,7 +49,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -59,7 +59,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -69,7 +69,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -79,7 +79,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -89,15 +89,15 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security: []
   /auth/login:
     post:
       operationId: login
       summary: Đăng nhập theo cổng
       description:
-        'Sai cổng như sai mật khẩu. C1: 5 lần/15 phút, khóa 15 phút; [đã chốt] login đúng reset đếm theo
-        code nguồn. Access 15 phút, refresh 7 ngày.'
+        'Sai cổng như sai mật khẩu. C1: 5 lần/15 phút, khóa 15 phút; [đã chốt] login đúng reset
+        đếm theo code nguồn. Access 15 phút, refresh 7 ngày.'
       x-roles:
         - PUBLIC
       x-priority: P0
@@ -113,10 +113,10 @@ paths:
                 refreshToken: mock-refresh-token
                 expiresIn: 900
                 user:
-                  id: '90000000-0000-4000-8000-000000000002'
+                  id: 90000000-0000-4000-8000-000000000002
                   email: owner@annhien.vn
                   role: TENANT_OWNER
-                  tenantId: '10000000-0000-4000-8000-000000000001'
+                  tenantId: 10000000-0000-4000-8000-000000000001
                   branchId: null
                   customerId: null
                   tokenVersion: 1
@@ -129,7 +129,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: INVALID_CREDENTIALS
           content:
@@ -139,7 +139,7 @@ paths:
               example:
                 code: INVALID_CREDENTIALS
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -149,7 +149,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -159,7 +159,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -169,17 +169,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
-        '503':
-          description: DEPENDENCY_UNAVAILABLE
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                code: DEPENDENCY_UNAVAILABLE
-                message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '429':
           description: ACCOUNT_LOCKED
           content:
@@ -189,7 +179,17 @@ paths:
               example:
                 code: ACCOUNT_LOCKED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEPENDENCY_UNAVAILABLE
+                message: Yêu cầu không thể thực hiện
+                requestId: 10000000-0000-4000-8000-000000000001
       security: []
       requestBody:
         required: true
@@ -205,8 +205,11 @@ paths:
     post:
       operationId: registerCustomer
       summary: Đăng ký khách hàng
-      description: >-
-        ADR14 / baseline 1.0.1: email mới luôn tạo user CUSTOMER và customer_profile mới, dù phone khớp 0/1/n profile đã có. Email trùng trả 409 EMAIL_EXISTS. Không claim/merge/relink hồ sơ walk-in hoặc lịch sử theo phone; không nhận claimProfileId/oldCustomerId. Phone không unique. Tài khoản chỉ đọc giao dịch customerId mới; xác minh/nối hồ sơ P1.
+      description:
+        'ADR14 / baseline 1.0.1: email mới luôn tạo user CUSTOMER và customer_profile mới, dù
+        phone khớp 0/1/n profile đã có. Email trùng trả 409 EMAIL_EXISTS. Không claim/merge/relink
+        hồ sơ walk-in hoặc lịch sử theo phone; không nhận claimProfileId/oldCustomerId. Phone không
+        unique. Tài khoản chỉ đọc giao dịch customerId mới; xác minh/nối hồ sơ P1.'
       x-roles:
         - PUBLIC
       x-priority: P0
@@ -222,12 +225,12 @@ paths:
                 refreshToken: mock-refresh-token
                 expiresIn: 900
                 user:
-                  id: '90000000-0000-4000-8000-000000000006'
+                  id: 90000000-0000-4000-8000-000000000006
                   email: khach@example.com
                   role: CUSTOMER
                   tenantId: null
                   branchId: null
-                  customerId: '30000000-0000-4000-8000-000000000001'
+                  customerId: 30000000-0000-4000-8000-000000000001
                   tokenVersion: 1
         '400':
           description: VALIDATION_ERROR
@@ -238,7 +241,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -248,7 +251,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -258,7 +261,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -268,7 +271,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: EMAIL_EXISTS
           content:
@@ -278,7 +281,7 @@ paths:
               example:
                 code: EMAIL_EXISTS
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -288,7 +291,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security: []
       requestBody:
         required: true
@@ -321,10 +324,10 @@ paths:
                 refreshToken: mock-refresh-token
                 expiresIn: 900
                 user:
-                  id: '90000000-0000-4000-8000-000000000002'
+                  id: 90000000-0000-4000-8000-000000000002
                   email: owner@annhien.vn
                   role: TENANT_OWNER
-                  tenantId: '10000000-0000-4000-8000-000000000001'
+                  tenantId: 10000000-0000-4000-8000-000000000001
                   branchId: null
                   customerId: null
                   tokenVersion: 1
@@ -337,7 +340,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: REFRESH_TOKEN_INVALID
           content:
@@ -347,7 +350,7 @@ paths:
               example:
                 code: REFRESH_TOKEN_INVALID
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -357,7 +360,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -367,7 +370,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -377,7 +380,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -387,7 +390,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security: []
       requestBody:
         required: true
@@ -402,7 +405,7 @@ paths:
       operationId: logout
       summary: Thu hồi refresh token
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: &id001
+      x-roles: &a1
         - SUPER_ADMIN
         - TENANT_OWNER
         - BRANCH_MANAGER
@@ -422,7 +425,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -432,7 +435,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -442,7 +445,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -452,7 +455,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -462,7 +465,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -472,7 +475,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: Idempotency-Key
           in: header
@@ -482,8 +485,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -497,7 +500,7 @@ paths:
       operationId: getMe
       summary: Danh tính phiên hiện tại
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: *id001
+      x-roles: *a1
       x-priority: P0
       responses:
         '200':
@@ -507,10 +510,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/User'
               example:
-                id: '90000000-0000-4000-8000-000000000002'
+                id: 90000000-0000-4000-8000-000000000002
                 email: owner@annhien.vn
                 role: TENANT_OWNER
-                tenantId: '10000000-0000-4000-8000-000000000001'
+                tenantId: 10000000-0000-4000-8000-000000000001
                 branchId: null
                 customerId: null
                 tokenVersion: 1
@@ -523,7 +526,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -533,7 +536,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -543,7 +546,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -553,7 +556,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -563,7 +566,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -573,7 +576,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
   /me/profile:
     get:
       operationId: getProfile
@@ -590,7 +593,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Profile'
               example:
-                id: '10000000-0000-4000-8000-000000000001'
+                id: 10000000-0000-4000-8000-000000000001
                 fullName: example-value
                 phone: '0901234567'
                 healthNotes: example-value
@@ -603,7 +606,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -613,7 +616,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -623,7 +626,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -633,7 +636,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -643,7 +646,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -653,7 +656,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
     put:
       operationId: updateProfile
       summary: Cập nhật hồ sơ khách
@@ -669,7 +672,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Profile'
               example:
-                id: '10000000-0000-4000-8000-000000000001'
+                id: 10000000-0000-4000-8000-000000000001
                 fullName: example-value
                 phone: '0901234567'
                 healthNotes: example-value
@@ -682,7 +685,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -692,7 +695,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -702,7 +705,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -712,7 +715,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -722,7 +725,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -732,7 +735,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: Idempotency-Key
           in: header
@@ -742,8 +745,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -791,7 +794,7 @@ paths:
                     minimum: 0
               example:
                 items:
-                  - id: '10000000-0000-4000-8000-000000000001'
+                  - id: 10000000-0000-4000-8000-000000000001
                     name: An Nhiên
                     subdomain: an-nhien
                     status: ACTIVE
@@ -809,7 +812,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -819,7 +822,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -829,7 +832,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -839,7 +842,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -849,7 +852,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -859,10 +862,10 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security: []
       parameters:
-        - &id002
+        - &a2
           name: page
           in: query
           required: false
@@ -870,7 +873,7 @@ paths:
             type: integer
             minimum: 1
             default: 1
-        - &id003
+        - &a3
           name: pageSize
           in: query
           required: false
@@ -895,7 +898,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Tenant'
               example:
-                id: '10000000-0000-4000-8000-000000000001'
+                id: 10000000-0000-4000-8000-000000000001
                 name: An Nhiên
                 subdomain: an-nhien
                 status: ACTIVE
@@ -910,7 +913,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -920,7 +923,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -930,7 +933,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -940,7 +943,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -950,7 +953,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -960,7 +963,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security: []
       parameters:
         - name: subdomain
@@ -973,9 +976,9 @@ paths:
       operationId: getAccessContext
       summary: Kiểm tra tài khoản và tenant mới nhất
       description:
-        'AUTHORIZATION (default): userId=JWT.sub, kiểm caller JWT và users DB local, không gọi đệ quy
-        access-context. STAFF_LOOKUP: chỉ TO/BM + service token + JWT; target BM/RC/STAFF cùng tenant, BM chỉ home
-        branch mình; response user là target, không dùng làm quyền caller.'
+        'AUTHORIZATION (default): userId=JWT.sub, kiểm caller JWT và users DB local, không gọi
+        đệ quy access-context. STAFF_LOOKUP: chỉ TO/BM + service token + JWT; target BM/RC/STAFF
+        cùng tenant, BM chỉ home branch mình; response user là target, không dùng làm quyền caller.'
       x-roles:
         - INTERNAL
       x-priority: P0
@@ -988,15 +991,15 @@ paths:
                 $ref: '#/components/schemas/AccessContext'
               example:
                 user:
-                  id: '90000000-0000-4000-8000-000000000002'
+                  id: 90000000-0000-4000-8000-000000000002
                   email: owner@annhien.vn
                   role: TENANT_OWNER
-                  tenantId: '10000000-0000-4000-8000-000000000001'
+                  tenantId: 10000000-0000-4000-8000-000000000001
                   branchId: null
                   customerId: null
                   tokenVersion: 1
                 tenant:
-                  id: '10000000-0000-4000-8000-000000000001'
+                  id: 10000000-0000-4000-8000-000000000001
                   name: An Nhiên
                   subdomain: an-nhien
                   status: ACTIVE
@@ -1012,7 +1015,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1022,7 +1025,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1032,7 +1035,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1042,7 +1045,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1052,7 +1055,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1062,7 +1065,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security:
         - internalAuth: []
           bearerAuth: []
@@ -1074,7 +1077,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: purpose
           in: query
           required: false
@@ -1093,8 +1096,12 @@ paths:
     get:
       operationId: getCustomer
       summary: Snapshot khách cho booking
-      description: >-
-        Service token + JWT bắt buộc. CUSTOMER chỉ customerId của mình, có thể nhận email của mình. RC/BM gửi tenantId/branchId khớp JWT và exact phone đúng profile; sai scope/phone trả404. RC/BM chỉ nhận id/fullName/phone và email=null, không healthNotes hoặc lịch sử; không cần profile từng giao dịch tại branch. Lookup không cấp quyền giao dịch tenant/branch khác. Booking dùng email snapshot giao dịch local nội bộ cho thông báo nếu đã có. ADR14.
+      description:
+        Service token + JWT bắt buộc. CUSTOMER chỉ customerId của mình, có thể nhận email của
+        mình. RC/BM gửi tenantId/branchId khớp JWT và exact phone đúng profile; sai scope/phone
+        trả404. RC/BM chỉ nhận id/fullName/phone và email=null, không healthNotes hoặc lịch sử;
+        không cần profile từng giao dịch tại branch. Lookup không cấp quyền giao dịch tenant/branch
+        khác. Booking dùng email snapshot giao dịch local nội bộ cho thông báo nếu đã có. ADR14.
       x-roles:
         - INTERNAL
       x-priority: P0
@@ -1106,7 +1113,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Customer'
               example:
-                id: '30000000-0000-4000-8000-000000000001'
+                id: 30000000-0000-4000-8000-000000000001
                 fullName: Nguyễn An
                 phone: '0901234567'
                 email: khach@example.com
@@ -1119,7 +1126,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1129,7 +1136,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1139,7 +1146,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1149,7 +1156,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1159,7 +1166,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1169,7 +1176,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security:
         - internalAuth: []
           bearerAuth: []
@@ -1181,7 +1188,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: tenantId
           in: query
           required: false
@@ -1207,8 +1214,12 @@ paths:
     get:
       operationId: searchCustomers
       summary: Tìm identity bằng SĐT chính xác cho quầy
-      description: >-
-        ADR14: RC/BM được ủy quyền tra SĐT chính xác trên identity toàn hệ thống, kể cả khách chưa giao dịch tại branch. Chỉ trả id/fullName/phone, email luôn null; không healthNotes/lịch sử/hoá đơn nơi khác. Nhiều profile cùng phone trả danh sách phân trang; không tự chọn/gộp. Không tìm tên toàn hệ thống hay SĐT gần đúng. JWT actor + internal token, tenant/branch theo actor và audit bắt buộc; CUSTOMER không gọi API này.
+      description:
+        'ADR14: RC/BM được ủy quyền tra SĐT chính xác trên identity toàn hệ thống, kể cả khách
+        chưa giao dịch tại branch. Chỉ trả id/fullName/phone, email luôn null; không
+        healthNotes/lịch sử/hoá đơn nơi khác. Nhiều profile cùng phone trả danh sách phân trang;
+        không tự chọn/gộp. Không tìm tên toàn hệ thống hay SĐT gần đúng. JWT actor + internal token,
+        tenant/branch theo actor và audit bắt buộc; CUSTOMER không gọi API này.'
       x-roles:
         - INTERNAL
       x-priority: P0
@@ -1242,7 +1253,7 @@ paths:
                     minimum: 0
               example:
                 items:
-                  - id: '30000000-0000-4000-8000-000000000001'
+                  - id: 30000000-0000-4000-8000-000000000001
                     fullName: Nguyễn An
                     phone: '0901234567'
                     email: null
@@ -1258,7 +1269,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1268,7 +1279,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1278,7 +1289,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1288,7 +1299,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1298,7 +1309,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1308,7 +1319,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security:
         - internalAuth: []
           bearerAuth: []
@@ -1320,28 +1331,30 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: branchId
           in: query
           required: true
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: q
           in: query
           required: true
           schema:
             type: string
             pattern: ^0\d{9,10}$
-        - *id002
-        - *id003
+        - *a2
+        - *a3
   /internal/walk-in-customers:
     post:
       operationId: createWalkIn
       summary: Tạo identity khách vãng lai
-      description: >-
-        RC/BM được ủy quyền; audit actor/tenant/branch. Tạo profile walk-in userId=null, không tự reuse/gộp chỉ vì trùng phone. Response id/fullName/phone và email=null. Khách sau này đăng ký được profile mới, không claim lịch sử walk-in P0; xác minh/nối hồ sơ P1 theo ADR14.
+      description:
+        RC/BM được ủy quyền; audit actor/tenant/branch. Tạo profile walk-in userId=null, không
+        tự reuse/gộp chỉ vì trùng phone. Response id/fullName/phone và email=null. Khách sau này
+        đăng ký được profile mới, không claim lịch sử walk-in P0; xác minh/nối hồ sơ P1 theo ADR14.
       x-roles:
         - INTERNAL
       x-priority: P0
@@ -1353,7 +1366,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Customer'
               example:
-                id: '30000000-0000-4000-8000-000000000001'
+                id: 30000000-0000-4000-8000-000000000001
                 fullName: Nguyễn An
                 phone: '0901234567'
                 email: null
@@ -1366,7 +1379,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1376,7 +1389,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1386,7 +1399,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1396,7 +1409,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1406,7 +1419,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1416,7 +1429,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security:
         - internalAuth: []
           bearerAuth: []
@@ -1430,8 +1443,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -1445,10 +1458,9 @@ paths:
     get:
       operationId: getInternalTenant
       summary: Resolve tenant cho public read/booking/internal validation
-      description:
-        X-Internal-Token bắt buộc. Authenticated request forward JWT. Không actor chỉ trả public directory
-        tenant TRIAL/ACTIVE/PAST_DUE/SUSPENDED; PENDING/REJECTED trả404. Các service kiểm status live trước ghi,
-        không dùng cache để bỏ qua SUSPENDED.
+      description: X-Internal-Token bắt buộc. Authenticated request forward JWT. Không actor chỉ trả
+        public directory tenant TRIAL/ACTIVE/PAST_DUE/SUSPENDED; PENDING/REJECTED trả404. Các
+        service kiểm status live trước ghi, không dùng cache để bỏ qua SUSPENDED.
       x-roles:
         - INTERNAL
       x-priority: P0
@@ -1460,7 +1472,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Tenant'
               example:
-                id: '10000000-0000-4000-8000-000000000001'
+                id: 10000000-0000-4000-8000-000000000001
                 name: An Nhiên
                 subdomain: an-nhien
                 status: ACTIVE
@@ -1475,7 +1487,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1485,7 +1497,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1495,7 +1507,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1505,7 +1517,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1515,7 +1527,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1525,7 +1537,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security:
         - internalAuth: []
       x-internal: true
@@ -1536,6 +1548,1731 @@ paths:
           schema:
             type: string
             format: uuid
+  /public/plans:
+    get:
+      operationId: publicPlatformPlans
+      summary: publicPlatformPlans
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles:
+        - PUBLIC
+      x-priority: P1
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanPage'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+  /tenant-applications:
+    post:
+      operationId: submitTenantApplication
+      summary: submitTenantApplication
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles:
+        - PUBLIC
+      x-priority: P1
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTenant'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - application
+                - document
+              properties:
+                application:
+                  type: string
+                  description: JSON theo schema TenantApplication
+                document:
+                  type: string
+                  format: binary
+                  description: JPEG/PNG/PDF, tối đa 10 MiB
+  /tenant/me:
+    get:
+      operationId: myTenantApplication
+      summary: myTenantApplication
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: &a4
+        - TENANT_OWNER
+      x-priority: P1
+      parameters: []
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTenant'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /tenant/me/application:
+    put:
+      operationId: resubmitTenantApplication
+      summary: resubmitTenantApplication
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a4
+      x-priority: P1
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTenant'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - application
+                - document
+              properties:
+                application:
+                  type: string
+                  description: JSON theo schema LegalInput
+                document:
+                  type: string
+                  format: binary
+                  description: JPEG/PNG/PDF, tối đa 10 MiB
+  /tenant/me/legal-document:
+    get:
+      operationId: myLegalDocument
+      summary: myLegalDocument
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a4
+      x-priority: P1
+      parameters: []
+      responses:
+        '200':
+          description: Tài liệu riêng tư, không cache
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /tenant/me/history:
+    get:
+      operationId: myTenantHistory
+      summary: myTenantHistory
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a4
+      x-priority: P1
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: action
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAuditPage'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/overview:
+    get:
+      operationId: platformOverview
+      summary: platformOverview
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: &a5
+        - SUPER_ADMIN
+      x-priority: P1
+      parameters: []
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOverview'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/tenants:
+    get:
+      operationId: adminTenants
+      summary: adminTenants
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: status
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTenantPage'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/tenants/{id}:
+    get:
+      operationId: adminTenant
+      summary: adminTenant
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: &a6
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTenant'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/tenants/{id}/legal-document:
+    get:
+      operationId: adminLegalDocument
+      summary: adminLegalDocument
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a6
+      responses:
+        '200':
+          description: Tài liệu riêng tư, không cache
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/tenants/{id}/actions:
+    post:
+      operationId: adminTenantAction
+      summary: adminTenantAction
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a6
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTenant'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantAction'
+  /admin/tenants/{id}/renewals:
+    post:
+      operationId: adminRenewTenant
+      summary: adminRenewTenant
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a6
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Renewal'
+  /admin/owners:
+    get:
+      operationId: adminOwners
+      summary: adminOwners
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: tenantId
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: isActive
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOwnerPage'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: adminCreateOwner
+      summary: adminCreateOwner
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOwner'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OwnerMutation'
+  /admin/owners/{id}/active:
+    patch:
+      operationId: adminOwnerActive
+      summary: adminOwnerActive
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a6
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOwner'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActive'
+  /admin/owners/{id}/sessions:
+    post:
+      operationId: adminRevokeOwnerSessions
+      summary: adminRevokeOwnerSessions
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a6
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Revoked'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminReason'
+  /admin/plans:
+    get:
+      operationId: adminPlans
+      summary: adminPlans
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: isActive
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanPage'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: adminCreatePlan
+      summary: adminCreatePlan
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanMutation'
+  /admin/plans/{id}:
+    put:
+      operationId: adminUpdatePlan
+      summary: adminUpdatePlan
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a6
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanMutation'
+  /admin/audit:
+    get:
+      operationId: adminAudit
+      summary: adminAudit
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a5
+      x-priority: P1
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: tenantId
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: entityId
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: action
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAuditPage'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /tenant/staff-accounts:
+    get:
+      operationId: tenantStaffAccounts
+      summary: tenantStaffAccounts
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: &a7
+        - TENANT_OWNER
+        - BRANCH_MANAGER
+      x-priority: P1
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffAccountPage'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: tenantCreateStaffAccount
+      summary: tenantCreateStaffAccount
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a7
+      x-priority: P1
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffAccount'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffMutation'
+  /tenant/staff-accounts/{id}/active:
+    patch:
+      operationId: tenantStaffActive
+      summary: tenantStaffActive
+      description:
+        CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại
+        service.
+      x-roles: *a7
+      x-priority: P1
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: *a6
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffAccount'
+        '400':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActive'
 components:
   securitySchemes:
     bearerAuth:
@@ -1564,7 +3301,7 @@ components:
         requestId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         details:
           type: array
           items:
@@ -1612,7 +3349,7 @@ components:
         id:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         email:
           type: string
           format: email
@@ -1629,17 +3366,17 @@ components:
         tenantId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
           nullable: true
         branchId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
           nullable: true
         customerId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
           nullable: true
         tokenVersion:
           type: integer
@@ -1731,7 +3468,7 @@ components:
         id:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         fullName:
           type: string
           minLength: 1
@@ -1772,15 +3509,15 @@ components:
         - taxRate
         - cancelWindowHours
       properties:
-        id:
+        id: &a22
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
-        name:
+          example: 10000000-0000-4000-8000-000000000001
+        name: &a23
           type: string
-        subdomain:
+        subdomain: &a24
           type: string
-        status:
+        status: &a25
           type: string
           enum:
             - PENDING
@@ -1789,13 +3526,13 @@ components:
             - ACTIVE
             - PAST_DUE
             - SUSPENDED
-        taxRate:
+        taxRate: &a26
           type: number
           minimum: 0
           maximum: 1
           multipleOf: 0.0001
           example: 0.08
-        cancelWindowHours:
+        cancelWindowHours: &a27
           type: integer
           minimum: 0
           default: 2
@@ -1814,6 +3551,8 @@ components:
           nullable: true
         isActive:
           type: boolean
+        entitlements:
+          $ref: '#/components/schemas/Entitlements'
     Customer:
       type: object
       additionalProperties: false
@@ -1826,7 +3565,7 @@ components:
         id:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         fullName:
           type: string
         phone:
@@ -1849,6 +3588,667 @@ components:
         phone:
           type: string
           pattern: ^0\d{9,10}$
+    PlanInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - description
+        - price
+        - periodDays
+        - maxBranches
+        - maxStaff
+        - isActive
+      properties:
+        name: &a8
+          type: string
+          maxLength: 120
+        description: &a9
+          type: string
+          maxLength: 2000
+        price: &a10
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        periodDays: &a11
+          type: integer
+          minimum: 1
+          maximum: 366
+        maxBranches: &a12
+          type: integer
+          minimum: 1
+          maximum: 10000
+        maxStaff: &a13
+          type: integer
+          minimum: 1
+          maximum: 100000
+        isActive: &a14
+          type: boolean
+    Plan:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - description
+        - price
+        - periodDays
+        - maxBranches
+        - maxStaff
+        - isActive
+        - id
+        - createdAt
+        - updatedAt
+      properties:
+        name: *a8
+        description: *a9
+        price: *a10
+        periodDays: *a11
+        maxBranches: *a12
+        maxStaff: *a13
+        isActive: *a14
+        id: *a6
+        createdAt: &a15
+          type: string
+          format: date-time
+        updatedAt: *a15
+    LegalInput:
+      type: object
+      additionalProperties: false
+      required:
+        - legalName
+        - taxCode
+        - address
+        - representativeName
+        - representativeTitle
+        - representativePhone
+        - planId
+      properties:
+        legalName: &a16
+          type: string
+          maxLength: 200
+        taxCode: &a17
+          type: string
+          pattern: ^(\d{10}|\d{13})$
+        address: &a18
+          type: string
+          maxLength: 500
+        representativeName: &a19
+          type: string
+          maxLength: 120
+        representativeTitle: &a20
+          type: string
+          maxLength: 120
+        representativePhone: &a21
+          type: string
+          pattern: ^0\d{9,10}$
+        planId: *a6
+    TenantApplication:
+      type: object
+      additionalProperties: false
+      required:
+        - legalName
+        - taxCode
+        - address
+        - representativeName
+        - representativeTitle
+        - representativePhone
+        - planId
+        - name
+        - subdomain
+        - email
+        - password
+      properties:
+        legalName: *a16
+        taxCode: *a17
+        address: *a18
+        representativeName: *a19
+        representativeTitle: *a20
+        representativePhone: *a21
+        planId: *a6
+        name:
+          type: string
+          maxLength: 120
+        subdomain:
+          type: string
+          pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          writeOnly: true
+    LegalProfile:
+      type: object
+      additionalProperties: false
+      required:
+        - legalName
+        - taxCode
+        - address
+        - representativeName
+        - representativeTitle
+        - representativePhone
+        - planId
+        - documentType
+        - documentSize
+        - verifiedAt
+        - verifiedBy
+      properties:
+        legalName: *a16
+        taxCode: *a17
+        address: *a18
+        representativeName: *a19
+        representativeTitle: *a20
+        representativePhone: *a21
+        planId: *a6
+        documentType:
+          type: string
+          enum:
+            - image/jpeg
+            - image/png
+            - application/pdf
+        documentSize:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+        verifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+        verifiedBy:
+          type: string
+          format: uuid
+          nullable: true
+    Subscription:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - tenantId
+        - planId
+        - planName
+        - price
+        - periodDays
+        - maxBranches
+        - maxStaff
+        - startAt
+        - endAt
+        - activatedAt
+        - activatedBy
+      properties:
+        id: *a6
+        tenantId: *a6
+        planId: *a6
+        planName:
+          type: string
+          maxLength: 120
+        price:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        periodDays:
+          type: integer
+          minimum: 1
+          maximum: 366
+        maxBranches:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        maxStaff:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        startAt: *a15
+        endAt: *a15
+        activatedAt: *a15
+        activatedBy: *a6
+    AdminTenant:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - subdomain
+        - status
+        - taxRate
+        - cancelWindowHours
+        - createdAt
+        - updatedAt
+        - ownerCount
+        - legal
+        - subscription
+        - suspensionReason
+        - reviewPending
+      properties:
+        id: *a22
+        name: *a23
+        subdomain: *a24
+        status: *a25
+        taxRate: *a26
+        cancelWindowHours: *a27
+        createdAt: *a15
+        updatedAt: *a15
+        ownerCount:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        legal:
+          $ref: '#/components/schemas/LegalProfile'
+          nullable: true
+        subscription:
+          $ref: '#/components/schemas/Subscription'
+          nullable: true
+        suspensionReason:
+          type: string
+          enum:
+            - ADMIN
+            - EXPIRED
+            - null
+          nullable: true
+        reviewPending: *a14
+    AdminOwner:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - email
+        - tenantId
+        - tenantName
+        - isActive
+        - createdAt
+      properties:
+        id: *a6
+        email: &a28
+          type: string
+          format: email
+        tenantId: *a6
+        tenantName: &a29
+          type: string
+          maxLength: 120
+        isActive: *a14
+        createdAt: *a15
+    StaffAccount:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - email
+        - tenantId
+        - tenantName
+        - isActive
+        - createdAt
+        - role
+        - branchId
+      properties:
+        id: *a6
+        email: *a28
+        tenantId: *a6
+        tenantName: *a29
+        isActive: *a14
+        createdAt: *a15
+        role: &a31
+          type: string
+          enum:
+            - BRANCH_MANAGER
+            - RECEPTIONIST
+            - STAFF
+        branchId: *a6
+    AdminAudit:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - createdAt
+        - actorId
+        - actorEmail
+        - tenantId
+        - action
+        - entityType
+        - entityId
+        - reason
+        - before
+        - after
+        - requestId
+      properties:
+        id: *a6
+        createdAt: *a15
+        actorId: *a6
+        actorEmail:
+          type: string
+          nullable: true
+        tenantId:
+          type: string
+          format: uuid
+          nullable: true
+        action:
+          type: string
+          maxLength: 80
+        entityType:
+          type: string
+          maxLength: 80
+        entityId: *a6
+        reason:
+          type: string
+          maxLength: 500
+          nullable: true
+        before:
+          type: object
+          additionalProperties: true
+          nullable: true
+        after:
+          type: object
+          additionalProperties: true
+          nullable: true
+        requestId: *a6
+    AdminOverview:
+      type: object
+      additionalProperties: false
+      required:
+        - tenants
+        - pendingTenants
+        - activeTenants
+        - suspendedTenants
+        - owners
+        - disabledOwners
+        - activePlans
+        - pendingReviews
+      properties:
+        tenants:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        pendingTenants:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        activeTenants:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        suspendedTenants:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        owners:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        disabledOwners:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        activePlans:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        pendingReviews:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+    Entitlements:
+      type: object
+      additionalProperties: false
+      required:
+        - maxBranches
+        - maxStaff
+        - endAt
+      properties:
+        maxBranches:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          nullable: true
+        maxStaff:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          nullable: true
+        endAt:
+          type: string
+          format: date-time
+          nullable: true
+    AdminReason:
+      type: object
+      additionalProperties: false
+      required:
+        - reason
+      properties:
+        reason: &a30
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: \S
+    TenantAction:
+      type: object
+      additionalProperties: false
+      required:
+        - action
+        - reason
+        - verified
+      properties:
+        action:
+          type: string
+          enum:
+            - approve
+            - reject
+            - suspend
+            - resume
+        reason: *a30
+        verified: *a14
+    Renewal:
+      type: object
+      additionalProperties: false
+      required:
+        - planId
+        - reason
+      properties:
+        planId: *a6
+        reason: *a30
+    AdminActive:
+      type: object
+      additionalProperties: false
+      required:
+        - isActive
+        - reason
+      properties:
+        isActive: *a14
+        reason: *a30
+    PlanMutation:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - description
+        - price
+        - periodDays
+        - maxBranches
+        - maxStaff
+        - isActive
+        - reason
+      properties:
+        name: *a8
+        description: *a9
+        price: *a10
+        periodDays: *a11
+        maxBranches: *a12
+        maxStaff: *a13
+        isActive: *a14
+        reason: *a30
+    OwnerMutation:
+      type: object
+      additionalProperties: false
+      required:
+        - tenantId
+        - email
+        - password
+        - reason
+      properties:
+        tenantId: *a6
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          writeOnly: true
+        reason: *a30
+    StaffMutation:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+        - role
+        - branchId
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          writeOnly: true
+        role: *a31
+        branchId: *a6
+    Revoked:
+      type: object
+      additionalProperties: false
+      required:
+        - revoked
+      properties:
+        revoked: *a14
+    PlanPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Plan'
+        page:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+    AdminTenantPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminTenant'
+        page:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+    AdminOwnerPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOwner'
+        page:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+    AdminAuditPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAudit'
+        page:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+    StaffAccountPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffAccount'
+        page:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
 x-baseline-status: frozen
-x-baseline-version: '1.0.1'
-x-baseline-frozen-at: '2026-11-15'
+x-baseline-version: 1.0.1
+x-baseline-frozen-at: 2026-11-15
+x-approved-extension: CR-001

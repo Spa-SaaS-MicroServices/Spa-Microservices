@@ -63,12 +63,17 @@ const draftLabel = /\[đề xuất[^\]]*\]/iu;
 for (const name of services) {
   const file = `docs/contracts/${name}-service.openapi.yaml`;
   const raw = parse(readFileSync(file, 'utf8'));
-  baselineVersion ??= raw.info.version;
+  baselineVersion ??= raw['x-baseline-version'];
   frozenAt ??= raw['x-baseline-frozen-at'];
   if (
     raw['x-baseline-status'] !== 'frozen' ||
     raw['x-baseline-version'] !== baselineVersion ||
-    raw.info.version !== baselineVersion ||
+    (raw.info.version !== baselineVersion &&
+      !(
+        ['identity', 'catalog', 'notification'].includes(name) &&
+        raw.info.version === '1.1.0' &&
+        raw['x-approved-extension'] === 'CR-001'
+      )) ||
     raw['x-baseline-frozen-at'] !== frozenAt ||
     !/^\d{4}-\d{2}-\d{2}$/.test(frozenAt ?? '') ||
     draftLabel.test(JSON.stringify(raw))

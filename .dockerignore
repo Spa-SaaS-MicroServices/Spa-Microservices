@@ -8,3 +8,6 @@ _planning
 .turbo
 .pnpm-store
 .backups
+
+**/private-documents/
+.local-stack/

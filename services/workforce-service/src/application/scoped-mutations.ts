@@ -39,7 +39,7 @@ export async function scopedMutation<T, Tx extends MutationTransaction>(
   prepare: (tenantId: string, context: CallContext) => Promise<(tx: Tx) => Promise<T>>,
 ): Promise<T> {
   const context = scope(actor, managers);
-  if (actor.tenantStatus === 'SUSPENDED') {
+  if (!actor.tenantStatus || !['ACTIVE', 'TRIAL', 'PAST_DUE'].includes(actor.tenantStatus)) {
     fail(403, 'TENANT_SUSPENDED', 'Spa đang tạm ngừng hoạt động');
   }
   const request: Mutation = {

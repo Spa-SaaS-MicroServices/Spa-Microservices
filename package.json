@@ -7,6 +7,10 @@
     "node": ">=22"
   },
   "scripts": {
+    "local:setup": "node scripts/compose-local.mjs --local",
+    "start": "node scripts/manage-local.mjs start",
+    "stop": "node scripts/manage-local.mjs stop",
+    "logs": "node scripts/manage-local.mjs logs",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
@@ -21,7 +25,11 @@
     "infra:up": "docker compose up -d",
     "infra:build": "docker compose build",
     "infra:down": "docker compose down",
-    "infra:logs": "docker compose logs -f"
+    "infra:logs": "docker compose logs -f",
+    "test:stack": "pnpm build && node scripts/local-stack.mjs",
+    "stack:serve": "pnpm build && node scripts/local-stack.mjs --serve",
+    "stack:docker": "node scripts/compose-local.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "12.1.0",

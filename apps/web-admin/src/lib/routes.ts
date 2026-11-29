@@ -14,7 +14,7 @@ export interface FeatureModule {
 
 // Vite resolves existing modules at build time. Owners add their routes.tsx independently.
 const modules = import.meta.glob<FeatureModule>('../features/*/routes.tsx', { eager: true });
-const owners = new Set(['auth', 'catalog', 'workforce', 'booking', 'checkout']);
+const owners = new Set(['auth', 'catalog', 'workforce', 'booking', 'checkout', 'platform']);
 export const featureRoutes: readonly FeatureRoute[] = Object.entries(modules).flatMap(
   ([path, module]) => {
     const feature = path.split('/')[2];

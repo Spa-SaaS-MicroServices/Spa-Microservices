@@ -76,6 +76,8 @@ export class CatalogService {
     const staff = this.staff(actor, roles);
     if (staff.tenant?.status === 'SUSPENDED')
       fail(403, 'TENANT_SUSPENDED', 'Spa đang tạm ngừng, không thể thay đổi dữ liệu');
+    if (staff.tenant && !['ACTIVE', 'TRIAL', 'PAST_DUE'].includes(staff.tenant.status))
+      fail(403, 'TENANT_NOT_ACTIVE', 'Spa chưa được duyệt hoạt động');
     return staff;
   }
   private read<T>(actor: StaffActor, work: (tx: CatalogTx) => Promise<T>) {
@@ -130,6 +132,8 @@ export class CatalogService {
     const staff = this.writer(actor, TO);
     const clean = normalizeBranch(input);
     return this.mutate(staff, 'POST /branches', clean, meta, async (tx) => {
+      if (staff.tenant?.maxBranches != null)
+        await tx.assertBranchCapacity(staff.tenant.maxBranches);
       const branch = await tx.insertBranch(clean);
       await tx.audit(entry('BRANCH_CREATED', 'branch', branch.id, null, branch, meta));
       return { status: 201, body: branch };
@@ -155,6 +159,8 @@ export class CatalogService {
       meta,
       async (tx) => {
         const before = (await tx.branch(branchId, true)) ?? notFound('chi nhánh');
+        if (isActive && !before.isActive && staff.tenant?.maxBranches != null)
+          await tx.assertBranchCapacity(staff.tenant.maxBranches);
         const branch = await tx.updateBranch(branchId, { isActive });
         await tx.audit(
           entry(

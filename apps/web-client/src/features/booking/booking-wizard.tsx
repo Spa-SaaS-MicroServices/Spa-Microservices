@@ -14,6 +14,7 @@ import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent } from '../../components/ui/card';
 import { Label } from '../../components/ui/label';
+import { ServiceImage } from '../../components/service-image';
 import { navigate, useAuth } from '../../lib/auth';
 import { ApiError } from '../../lib/session';
 import { cn } from '../../lib/utils';
@@ -602,6 +603,11 @@ function ServiceChoice({
                       checked ? valid.filter((id) => id !== service.id) : [...valid, service.id],
                     )
                   }
+                />
+                <ServiceImage
+                  name={service.name}
+                  imageUrl={service.imageUrl}
+                  className="service-photo--thumb"
                 />
                 <span className="flex-1">
                   <span className="flex flex-wrap items-center gap-2 font-medium">

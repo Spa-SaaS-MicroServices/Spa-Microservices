@@ -32,7 +32,10 @@ export function createSession(
     storage.removeItem(storageKey);
     emit();
   }
-  async function raw<T>(path: string, options: RequestInit = {}): Promise<T> {
+  async function raw<T>(
+    path: string,
+    options: RequestInit & { responseType?: 'blob' } = {},
+  ): Promise<T> {
     let response: Response;
     try {
       response = await transport(`${base}${path}`, options);
@@ -51,6 +54,7 @@ export function createSession(
         error.message ?? 'Yêu cầu không thể thực hiện',
       );
     }
+    if (options.responseType === 'blob') return (await response.blob()) as T;
     return response.status === 204 ? (undefined as T) : response.json();
   }
   function accept(tokens: Tokens, expectedGeneration: number) {
@@ -95,7 +99,10 @@ export function createSession(
     });
     return refreshing;
   }
-  async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  async function request<T>(
+    path: string,
+    options: RequestInit & { responseType?: 'blob' } = {},
+  ): Promise<T> {
     const requestGeneration = generation;
     const usedToken = accessToken;
     const send = () => {

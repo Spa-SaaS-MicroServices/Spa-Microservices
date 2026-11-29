@@ -10,6 +10,10 @@ export interface IdentityTransaction {
   accountByEmail(email: string): Promise<Account | null>;
   accountById(id: string): Promise<Account | null>;
   tenant(id: string): Promise<Tenant | null>;
+  entitlements(
+    tenantId: string,
+    actor: User,
+  ): Promise<{ maxBranches: number | null; maxStaff: number | null; endAt: string | null }>;
   register(input: {
     email: string;
     passwordHash: string;

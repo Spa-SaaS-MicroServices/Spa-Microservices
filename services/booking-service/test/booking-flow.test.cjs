@@ -223,10 +223,10 @@ const RC_SUSPENDED = staffActor(USER.rcSuspended, 'RECEPTIONIST', S, SB);
 const meta = (key = `key-${randomUUID()}`) => ({ key, requestId: randomUUID() });
 
 function cli(command) {
-  const bin = join(__dirname, '..', 'node_modules', '.bin', 'typeorm');
+  const bin = require.resolve('typeorm/cli.js');
   return spawnSync(
-    bin,
-    [command, '-d', 'dist/infrastructure/database/data-source.js', '--transaction', 'each'],
+    process.execPath,
+    [bin, command, '-d', 'dist/infrastructure/database/data-source.js', '--transaction', 'each'],
     { cwd: join(__dirname, '..'), encoding: 'utf8', env: process.env },
   );
 }

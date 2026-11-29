@@ -168,6 +168,9 @@ export class IdentityService {
         user: publicUser(target),
         tenant: target.tenantId ? await tx.tenant(target.tenantId) : null,
         isActive: target.isActive,
+        entitlements: target.tenantId
+          ? await tx.entitlements(target.tenantId, actor)
+          : { maxBranches: null, maxStaff: null, endAt: null },
       };
     });
   }

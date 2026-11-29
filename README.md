@@ -1,7 +1,7 @@
 # Spa Microservice
 
 Bộ khung và baseline triển khai lại SpaSaaS cho nhóm 5 người. Ngôn ngữ giao diện/tài liệu: tiếng Việt.
-**Identity đã có auth/profile/internal APIs, migration/seed và giao diện auth hai web ở nhánh triển khai Sprint 1. Các service nghiệp vụ khác vẫn là scaffold; chưa nghiệm thu tích hợp toàn hệ thống.**
+**Sáu service đã có nghiệp vụ P0 và hai web đã có các feature tương ứng. Bộ kiểm thử xuyên service và hướng dẫn chạy stack cô lập nằm ở mục 10 của tài liệu development/testing; trạng thái nghiệm thu phải dựa trên kết quả kiểm thử, không chỉ healthcheck.**
 
 ## Bắt đầu
 
@@ -10,12 +10,26 @@ Bộ khung và baseline triển khai lại SpaSaaS cho nhóm 5 người. Ngôn n
 3. Đọc [hai web](docs/03-web-apps.md), [local/test/tích hợp](docs/04-development-and-testing.md).
 4. Làm theo [CONTRIBUTING](CONTRIBUTING.md), agent đọc [AGENTS](AGENTS.md).
 
-Identity hiện cần PostgreSQL/Redis và schema đã migrate trước khi startup. Với database local mới, bật infra trước rồi làm migration/seed theo [README identity](services/identity-service/README.md), sau đó chạy stack. Các service khác chưa có schema nghiệp vụ; không coi stack health là hoàn tất Sprint 1.
+Chạy local trên máy mới: cài Node >=22, pnpm 11.20.0 và mở Docker Desktop (Linux containers), rồi chạy tại thư mục repo:
 
 ```powershell
-Copy-Item .env.example .env
-# Thay JWT_SECRET và INTERNAL_TOKEN bằng hai chuỗi ngẫu nhiên khác nhau.
-docker compose up -d --build
+pnpm install --frozen-lockfile
+pnpm local:setup
+```
+
+`local:setup` build image, tạo database local riêng, chạy migration/seed và kiểm thử API thật một lần. Những lần sau chỉ cần mở Docker Desktop rồi chạy:
+
+```powershell
+pnpm start
+```
+
+Lệnh này bật toàn bộ sáu service, gateway, hai web, PostgreSQL và Redis, không build, migrate hay seed lại. `pnpm stop` tắt toàn bộ và giữ dữ liệu; `pnpm logs` xem log. Project cố định `spa-local`; cấu hình và secret riêng từng máy nằm trong `.local-stack/` (không commit). Không xóa thư mục này vì cần cấu hình cũ để mở lại dữ liệu. Khi sửa code, cần build lại image tương ứng trước khi `pnpm start` để chạy bản mới. Nếu thiết lập lỗi, kiểm tra log trước khi phục hồi; không tự xóa volume hoặc chạy lại seed. Các stack kiểm thử cũ dùng cùng cổng phải được dừng trước khi setup/start.
+
+Để dựng một project Docker kiểm chứng mới, tách khỏi dữ liệu local:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm stack:docker
 ```
 
 | Thành phần                 | URL                                                                                                 |
@@ -25,7 +39,7 @@ docker compose up -d --build
 | Gateway health             | http://localhost:3000/health                                                                        |
 | Service health qua gateway | http://localhost:3000/api/identity/health (tương tự catalog/workforce/booking/payment/notification) |
 
-`pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm check:contracts`, `pnpm check:boundaries`, `pnpm test`, `pnpm build`.
+`pnpm typecheck`, `pnpm check:contracts`, `pnpm check:boundaries`, `pnpm test`, `pnpm test:integration`, `pnpm test:stack`, `pnpm build`. Cách quản lý stack và chạy kiểm thử trình duyệt tại [development/testing, mục 10](docs/04-development-and-testing.md#10-tích-hợp-và-kiểm-chứng-local).
 Node >=22; pnpm 11.20.0. Dev: `pnpm dev` chạy web/gateway và compiler watch; sau build, chạy `pnpm --filter @spa/booking-service start` ở terminal riêng để thực thi backend. Xem hướng dẫn local cho chế độ mock.
 
 ## Cấu trúc và nguồn sự thật
@@ -56,6 +70,6 @@ BM/RC được tra SĐT chính xác toàn identity chỉ mã hồ sơ/tên/SĐT 
 
 ## Kiểm chứng
 
-CI tại [`.github/workflows/ci.yml`](.github/workflows/ci.yml), chạy khi có PR vào `develop`/`main` hoặc push hai nhánh này. Workflow dùng Node 22, pnpm theo `packageManager`, install frozen, format, contract/boundary checks, typecheck, scaffold tests, build và Compose config. Actions đã được bật nhưng chủ project yêu cầu chưa chạy CI; đợt chốt tài liệu này dùng commit `[skip ci]`. Các bổ sung chạy tay/concurrency đang chuẩn bị local, chưa nằm trong commit tài liệu. Hiện chưa có migration/test nghiệp vụ PostgreSQL/Redis; owner bổ sung test và CI theo task, không coi scaffold PASS là IT01–12 PASS.
+CI tại [`.github/workflows/ci.yml`](.github/workflows/ci.yml), chạy khi có PR vào `develop`/`main` hoặc push hai nhánh này. Workflow dùng Node 22, pnpm theo `packageManager`, install frozen, format, contract/boundary checks, typecheck, workspace tests, integration PostgreSQL/Redis, build và Compose config. Bộ acceptance sáu service chạy riêng bằng `pnpm test:stack`; kiểm thử trình duyệt chạy bằng `pnpm test:browser` theo hướng dẫn local.
 
 Kết quả kiểm tra thực tế và giới hạn được cập nhật ở cuối `docs/04-development-and-testing.md`. Healthcheck liveness không chứng minh kết nối DB/Redis hay luồng nghiệp vụ đã hoạt động.

@@ -7,7 +7,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm build && node --test test/database-config.test.cjs",
+    "test": "pnpm build && node --test test/database-config.test.cjs test/platform-admin.test.cjs",
     "test:integration": "pnpm build && node ../../scripts/test-identity-integration.mjs",
     "db:seed": "pnpm build && node dist/infrastructure/database/seed.js",
     "db:sql": "pnpm build && node dist/infrastructure/database/migration-sql.js",

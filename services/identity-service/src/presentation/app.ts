@@ -17,6 +17,12 @@ import { databaseOptions } from '../infrastructure/database/config';
 import { TypeormIdentityStore } from '../infrastructure/database/identity-store';
 import { JwtTokens, passwords, RedisLoginThrottle } from '../infrastructure/security';
 import { IdentityController } from './controller';
+import { PlatformAdminController } from './platform-admin-controller';
+import { PlatformAdminService } from '../application/platform-admin-service';
+import { PgAdminStore } from '../infrastructure/database/platform-admin-store';
+import { PrivateDocuments } from '../infrastructure/private-documents';
+import { AdminCatalogClient } from '../infrastructure/http-admin-catalog';
+import { PlatformNoticePublisher } from '../infrastructure/platform-notice-publisher';
 
 @Catch()
 class Errors implements ExceptionFilter {
@@ -91,16 +97,41 @@ export async function createIdentityApp() {
     tokens,
     new RedisLoginThrottle(redis),
   );
+  const adminStore = new PgAdminStore(source);
+  const publisher = new PlatformNoticePublisher(source);
+  publisher.start();
+  const platformAdmin = new PlatformAdminService(
+    adminStore,
+    tokens,
+    passwords,
+    new PrivateDocuments(),
+    new AdminCatalogClient(),
+  );
+  let expiring: Promise<unknown> | undefined;
+  const expiryTimer = setInterval(() => {
+    if (!expiring)
+      expiring = adminStore
+        .expireSubscriptions()
+        .catch(() => console.error('identity-service: chưa kiểm tra được kỳ hạn'))
+        .finally(() => {
+          expiring = undefined;
+        });
+  }, 60000);
+  expiryTimer.unref();
   const resources = {
     async onApplicationShutdown() {
+      clearInterval(expiryTimer);
+      await publisher.stop();
+      await expiring;
       redis.disconnect();
       if (source.isInitialized) await source.destroy();
     },
   };
   @Module({
-    controllers: [IdentityController],
+    controllers: [IdentityController, PlatformAdminController],
     providers: [
       { provide: IdentityService, useValue: identity },
+      { provide: PlatformAdminService, useValue: platformAdmin },
       { provide: 'IDENTITY_RESOURCES', useValue: resources },
     ],
   })

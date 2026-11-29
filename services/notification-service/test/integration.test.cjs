@@ -12,6 +12,7 @@ const { createNotificationApp } = require('../dist/presentation/app');
 const {
   A1,
   TABLES,
+  TENANT_A,
   USERS,
   ajv,
   at,
@@ -305,6 +306,69 @@ test('notification PostgreSQL/Redis/HTTP acceptance', { timeout: 180000 }, async
         service: 'notification-service',
         mode: 'business',
       });
+    },
+  );
+
+  await t.test(
+    'CR-001 platform inbox deduplicates, tenant scopes logs and never resends ambiguous SMTP',
+    async () => {
+      const { PlatformNotices } = require('../dist/infrastructure/platform-notices');
+      const { randomUUID } = require('node:crypto');
+      const event = {
+        eventId: randomUUID(),
+        type: 'platform.notice-requested.v1',
+        schemaVersion: 1,
+        producer: 'identity-service',
+        tenantId: TENANT_A,
+        aggregateId: TENANT_A,
+        occurredAt: new Date().toISOString(),
+        payload: {
+          recipient: 'owner@example.com',
+          subject: 'Tenant approved',
+          message: 'Activated',
+          kind: 'tenant-approve',
+        },
+      };
+      let sent = 0;
+      const notices = new PlatformNotices(
+        runtime,
+        {
+          send: async () => {
+            sent++;
+            return { kind: 'UNKNOWN', errorCode: 'SMTP_TIMEOUT' };
+          },
+        },
+        {},
+      );
+      await Promise.all([notices.consume(event), notices.consume(event)]);
+      await notices.tick();
+      await notices.tick();
+      assert.equal(sent, 1);
+      const sa = await notices.logs(USERS.sa, 1, 20);
+      assert.equal(sa.total, 1);
+      assert.equal(sa.items[0].status, 'FAILED');
+      assert.equal(sa.items[0].lastError, 'SMTP_TIMEOUT');
+      assert.equal((await notices.logs(USERS.toA, 1, 20)).total, 1);
+      assert.equal(
+        (
+          await notices.logs(
+            { ...USERS.toA, tenantId: '10000000-0000-4000-8000-000000000099' },
+            1,
+            20,
+          )
+        ).total,
+        0,
+      );
+      await assert.rejects(notices.logs(USERS.rcA1, 1, 20), (e) => e.code === 'FORBIDDEN');
+      await assert.rejects(runtime.query('DELETE FROM platform_email'), /permission denied/);
+      await notices.consume({ ...event, eventId: randomUUID() });
+      const accepted = new PlatformNotices(
+        runtime,
+        { send: async () => ({ kind: 'ACCEPTED', note: 'LOG_MODE' }) },
+        {},
+      );
+      await accepted.tick();
+      assert.equal((await accepted.logs(USERS.sa, 1, 20)).items[0].lastError, 'LOG_MODE');
     },
   );
 });

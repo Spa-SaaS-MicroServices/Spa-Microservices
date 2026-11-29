@@ -15,7 +15,7 @@ export type ParsedCompletedEvent =
 
 const TYPE = 'appointment.completed.v1';
 const MAX_VND = 999_999_999;
-const RATE_STEP = 0.0001;
+const RATE_SCALE = 10_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i;
 // Same pattern as ajv-formats "email" (fast mode).
@@ -86,9 +86,9 @@ const isDateTime = (v: unknown): v is string =>
 const isString = (v: unknown): v is string => typeof v === 'string';
 const isInt = (v: unknown, min: number, max = Number.MAX_SAFE_INTEGER): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
-// Same multipleOf arithmetic as ajv without multipleOfPrecision.
+// Compare with a decimal round-trip; binary division by 0.0001 rejects valid rates.
 const isRate = (v: unknown): v is number =>
-  typeof v === 'number' && v >= 0 && v <= 1 && v / RATE_STEP === parseInt(String(v / RATE_STEP));
+  typeof v === 'number' && v >= 0 && v <= 1 && Math.round(v * RATE_SCALE) / RATE_SCALE === v;
 const isRateOrNull = (v: unknown): v is number | null => v === null || isRate(v);
 
 function item(value: unknown): AppointmentItemSnapshot {

@@ -143,7 +143,19 @@ export class HttpIdentity implements IdentityPort {
           customerId: (user.customerId as string | null | undefined) ?? null,
           tokenVersion: user.tokenVersion as number,
         },
-        tenant: body.tenant ? tenantFrom(body.tenant) : null,
+        tenant: body.tenant
+          ? {
+              ...tenantFrom(body.tenant),
+              maxBranches: (() => {
+                if (body.entitlements === undefined) return null;
+                if (!isRecord(body.entitlements)) throw new TypeError('entitlements');
+                const limit = body.entitlements.maxBranches;
+                if (limit !== null && (!Number.isInteger(limit) || Number(limit) < 1))
+                  throw new TypeError('maxBranches');
+                return limit as number | null;
+              })(),
+            }
+          : null,
         isActive: body.isActive,
       };
     });

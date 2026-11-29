@@ -54,10 +54,11 @@ const ALL_TABLES = [
 ];
 
 function cli(command) {
-  const bin = join(__dirname, '..', 'node_modules', '.bin', 'typeorm');
+  const bin = require.resolve('typeorm/cli.js');
   return spawnSync(
-    bin,
+    process.execPath,
     [
+      bin,
       command,
       '-d',
       'dist/infrastructure/database/data-source.js',

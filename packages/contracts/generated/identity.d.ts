@@ -288,6 +288,418 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * publicPlatformPlans
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["publicPlatformPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * submitTenantApplication
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        post: operations["submitTenantApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * myTenantApplication
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["myTenantApplication"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/me/application": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * resubmitTenantApplication
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        put: operations["resubmitTenantApplication"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/me/legal-document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * myLegalDocument
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["myLegalDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/me/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * myTenantHistory
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["myTenantHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * platformOverview
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["platformOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * adminTenants
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["adminTenants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tenants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * adminTenant
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["adminTenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tenants/{id}/legal-document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * adminLegalDocument
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["adminLegalDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tenants/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * adminTenantAction
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        post: operations["adminTenantAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tenants/{id}/renewals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * adminRenewTenant
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        post: operations["adminRenewTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * adminOwners
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["adminOwners"];
+        put?: never;
+        /**
+         * adminCreateOwner
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        post: operations["adminCreateOwner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/owners/{id}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * adminOwnerActive
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        patch: operations["adminOwnerActive"];
+        trace?: never;
+    };
+    "/admin/owners/{id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * adminRevokeOwnerSessions
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        post: operations["adminRevokeOwnerSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * adminPlans
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["adminPlans"];
+        put?: never;
+        /**
+         * adminCreatePlan
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        post: operations["adminCreatePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * adminUpdatePlan
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        put: operations["adminUpdatePlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * adminAudit
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["adminAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/staff-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * tenantStaffAccounts
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        get: operations["tenantStaffAccounts"];
+        put?: never;
+        /**
+         * tenantCreateStaffAccount
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        post: operations["tenantCreateStaffAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/staff-accounts/{id}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * tenantStaffActive
+         * @description CR-001 / ADR15. Không có bước thanh toán. Phân quyền và tenant scope được kiểm tra tại service.
+         */
+        patch: operations["tenantStaffActive"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -408,6 +820,7 @@ export interface components {
             user: components["schemas"]["User"];
             tenant: components["schemas"]["Tenant"];
             isActive: boolean;
+            entitlements?: components["schemas"]["Entitlements"];
         };
         Customer: {
             /**
@@ -423,6 +836,264 @@ export interface components {
         WalkIn: {
             fullName: string;
             phone: string;
+        };
+        PlanInput: {
+            name: string;
+            description: string;
+            price: number;
+            periodDays: number;
+            maxBranches: number;
+            maxStaff: number;
+            isActive: boolean;
+        };
+        Plan: {
+            name: string;
+            description: string;
+            price: number;
+            periodDays: number;
+            maxBranches: number;
+            maxStaff: number;
+            isActive: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        LegalInput: {
+            legalName: string;
+            taxCode: string;
+            address: string;
+            representativeName: string;
+            representativeTitle: string;
+            representativePhone: string;
+            /** Format: uuid */
+            planId: string;
+        };
+        TenantApplication: {
+            legalName: string;
+            taxCode: string;
+            address: string;
+            representativeName: string;
+            representativeTitle: string;
+            representativePhone: string;
+            /** Format: uuid */
+            planId: string;
+            name: string;
+            subdomain: string;
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        LegalProfile: {
+            legalName: string;
+            taxCode: string;
+            address: string;
+            representativeName: string;
+            representativeTitle: string;
+            representativePhone: string;
+            /** Format: uuid */
+            planId: string;
+            /** @enum {string} */
+            documentType: "image/jpeg" | "image/png" | "application/pdf";
+            documentSize: number;
+            /** Format: date-time */
+            verifiedAt: string | null;
+            /** Format: uuid */
+            verifiedBy: string | null;
+        };
+        Subscription: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenantId: string;
+            /** Format: uuid */
+            planId: string;
+            planName: string;
+            price: number;
+            periodDays: number;
+            maxBranches: number;
+            maxStaff: number;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            /** Format: date-time */
+            activatedAt: string;
+            /** Format: uuid */
+            activatedBy: string;
+        };
+        AdminTenant: {
+            /**
+             * Format: uuid
+             * @example 10000000-0000-4000-8000-000000000001
+             */
+            id: string;
+            name: string;
+            subdomain: string;
+            /** @enum {string} */
+            status: "PENDING" | "REJECTED" | "TRIAL" | "ACTIVE" | "PAST_DUE" | "SUSPENDED";
+            /** @example 0.08 */
+            taxRate: number;
+            /** @default 2 */
+            cancelWindowHours: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            ownerCount: number;
+            legal: components["schemas"]["LegalProfile"];
+            subscription: components["schemas"]["Subscription"];
+            /** @enum {string|null} */
+            suspensionReason: "ADMIN" | "EXPIRED" | null;
+            reviewPending: boolean;
+        };
+        AdminOwner: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            /** Format: uuid */
+            tenantId: string;
+            tenantName: string;
+            isActive: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StaffAccount: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            /** Format: uuid */
+            tenantId: string;
+            tenantName: string;
+            isActive: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            role: "BRANCH_MANAGER" | "RECEPTIONIST" | "STAFF";
+            /** Format: uuid */
+            branchId: string;
+        };
+        AdminAudit: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            actorId: string;
+            actorEmail: string | null;
+            /** Format: uuid */
+            tenantId: string | null;
+            action: string;
+            entityType: string;
+            /** Format: uuid */
+            entityId: string;
+            reason: string | null;
+            before: {
+                [key: string]: unknown;
+            } | null;
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: uuid */
+            requestId: string;
+        };
+        AdminOverview: {
+            tenants: number;
+            pendingTenants: number;
+            activeTenants: number;
+            suspendedTenants: number;
+            owners: number;
+            disabledOwners: number;
+            activePlans: number;
+            pendingReviews: number;
+        };
+        Entitlements: {
+            maxBranches: number | null;
+            maxStaff: number | null;
+            /** Format: date-time */
+            endAt: string | null;
+        };
+        AdminReason: {
+            reason: string;
+        };
+        TenantAction: {
+            /** @enum {string} */
+            action: "approve" | "reject" | "suspend" | "resume";
+            reason: string;
+            verified: boolean;
+        };
+        Renewal: {
+            /** Format: uuid */
+            planId: string;
+            reason: string;
+        };
+        AdminActive: {
+            isActive: boolean;
+            reason: string;
+        };
+        PlanMutation: {
+            name: string;
+            description: string;
+            price: number;
+            periodDays: number;
+            maxBranches: number;
+            maxStaff: number;
+            isActive: boolean;
+            reason: string;
+        };
+        OwnerMutation: {
+            /** Format: uuid */
+            tenantId: string;
+            /** Format: email */
+            email: string;
+            password: string;
+            reason: string;
+        };
+        StaffMutation: {
+            /** Format: email */
+            email: string;
+            password: string;
+            /** @enum {string} */
+            role: "BRANCH_MANAGER" | "RECEPTIONIST" | "STAFF";
+            /** Format: uuid */
+            branchId: string;
+        };
+        Revoked: {
+            revoked: boolean;
+        };
+        PlanPage: {
+            items: components["schemas"]["Plan"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        AdminTenantPage: {
+            items: components["schemas"]["AdminTenant"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        AdminOwnerPage: {
+            items: components["schemas"]["AdminOwner"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        AdminAuditPage: {
+            items: components["schemas"]["AdminAudit"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        StaffAccountPage: {
+            items: components["schemas"]["StaffAccount"][];
+            page: number;
+            pageSize: number;
+            total: number;
         };
     };
     responses: never;
@@ -2460,6 +3131,2050 @@ export interface operations {
                      *       "requestId": "10000000-0000-4000-8000-000000000001"
                      *     }
                      */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    publicPlatformPlans: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanPage"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    submitTenantApplication: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description JSON theo schema TenantApplication */
+                    application: string;
+                    /**
+                     * Format: binary
+                     * @description JPEG/PNG/PDF, tối đa 10 MiB
+                     */
+                    document: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTenant"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myTenantApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTenant"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    resubmitTenantApplication: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description JSON theo schema LegalInput */
+                    application: string;
+                    /**
+                     * Format: binary
+                     * @description JPEG/PNG/PDF, tối đa 10 MiB
+                     */
+                    document: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTenant"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myLegalDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tài liệu riêng tư, không cache */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "application/pdf": string;
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myTenantHistory: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                action?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAuditPage"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    platformOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverview"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminTenants: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                q?: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTenantPage"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTenant"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminLegalDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tài liệu riêng tư, không cache */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "application/pdf": string;
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminTenantAction: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantAction"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTenant"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminRenewTenant: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Renewal"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminOwners: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                q?: string;
+                tenantId?: string;
+                isActive?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOwnerPage"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminCreateOwner: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerMutation"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOwner"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminOwnerActive: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminActive"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOwner"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminRevokeOwnerSessions: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminReason"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Revoked"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminPlans: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                q?: string;
+                isActive?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanPage"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminCreatePlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanMutation"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminUpdatePlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanMutation"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminAudit: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                tenantId?: string;
+                entityId?: string;
+                action?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAuditPage"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    tenantStaffAccounts: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccountPage"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    tenantCreateStaffAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffMutation"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccount"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    tenantStaffActive: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminActive"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccount"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Xem CR-001: validation, quyền, trạng thái, hạn mức hoặc phụ thuộc */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["Error"];
                 };
             };

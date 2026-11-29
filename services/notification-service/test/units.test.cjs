@@ -17,7 +17,7 @@ const FIXTURES = join(__dirname, 'fixtures', 'events');
 const load = (name) => JSON.parse(readFileSync(join(FIXTURES, name), 'utf8'));
 const EVENTS_MD = join(__dirname, '..', '..', '..', 'docs', 'contracts', 'events.md');
 const schema = JSON.parse(readFileSync(EVENTS_MD, 'utf8').match(/```json\s*\n([\s\S]*?)\n```/)[1]);
-const ajv = new Ajv({ allErrors: true, strict: false });
+const ajv = new Ajv({ allErrors: true, strict: false, multipleOfPrecision: 8 });
 addFormats(ajv);
 const validate = ajv.compile(schema);
 const NOTIFICATION_TYPES = [
@@ -209,4 +209,15 @@ test('worker gives up only on the last attempt and fails unidentifiable jobs', a
     (e) => e instanceof UnrecoverableError,
   );
   assert.equal(await processEventJob(consumer('STALE'), job(0, 5)), 'STALE');
+});
+
+test('all four-decimal snapshot rates survive notification parsing', () => {
+  for (let units = 0; units <= 10000; units++) {
+    const event = load('cancelled-a-v3.json');
+    const rate = units / 10000;
+    event.payload.appointment.taxRate = rate;
+    event.payload.appointment.items[0].serviceCommissionRate = rate;
+    event.payload.appointment.items[0].staffCommissionRate = rate;
+    assert.equal(parseAppointmentEvent(event).ok, true, `four-decimal rate ${rate}`);
+  }
 });
