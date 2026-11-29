@@ -83,11 +83,19 @@ test('notification recovery and isolation (T-M5-D5)', { timeout: 300000 }, async
     );
 
   await t.test('migration: fresh up, idempotent re-run, down only while empty', async () => {
-    assert.equal((await admin.runMigrations({ transaction: 'each' })).length, 1);
+    assert.equal(
+      (await admin.runMigrations({ transaction: 'each' })).length,
+      admin.migrations.length,
+    );
     assert.deepEqual(await admin.runMigrations({ transaction: 'each' }), [], 'second run no-op');
-    await admin.undoLastMigration({ transaction: 'each' });
+    for (const migration of admin.migrations)
+      await admin.undoLastMigration({ transaction: 'each' });
     assert.equal(await tableExists('email_request'), 0, 'down removed the schema on an empty DB');
-    assert.equal((await admin.runMigrations({ transaction: 'each' })).length, 1, 'up again');
+    assert.equal(
+      (await admin.runMigrations({ transaction: 'each' })).length,
+      admin.migrations.length,
+      'up again',
+    );
     assert.equal(await tableExists('email_request'), 1);
   });
 
@@ -224,9 +232,17 @@ test('notification recovery and isolation (T-M5-D5)', { timeout: 300000 }, async
   await t.test('migration down refuses once data exists; data stays intact', async () => {
     const before = await count('SELECT count(*)::int AS n FROM email_request');
     assert.ok(before > 0);
+    // The later platform migration is empty here and can be reverted safely.
+    // Exercise the original notification migration's populated-data guard.
+    for (let i = 1; i < admin.migrations.length; i++)
+      await admin.undoLastMigration({ transaction: 'each' });
     await assert.rejects(admin.undoLastMigration({ transaction: 'each' }), /Không thể down/);
     assert.equal(await tableExists('email_request'), 1);
     assert.equal(await count('SELECT count(*)::int AS n FROM email_request'), before);
+    assert.equal(
+      (await admin.runMigrations({ transaction: 'each' })).length,
+      admin.migrations.length - 1,
+    );
   });
 
   await new Promise((resolve) => identity.listen(0, '127.0.0.1', resolve));

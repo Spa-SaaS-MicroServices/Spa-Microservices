@@ -11,3 +11,6 @@ playwright-report/
 test-results/
 .pnpm-store/
 .backups/
+.local-stack/
+
+**/private-documents/

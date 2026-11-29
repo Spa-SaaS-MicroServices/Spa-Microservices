@@ -210,6 +210,12 @@ export function App() {
               <Home size={16} />
               <span>Trang chính</span>
             </a>
+            <a
+              className={path === '/booking/new' ? 'nav-link active' : 'nav-link'}
+              href="/booking/new"
+            >
+              <span>Đặt lịch</span>
+            </a>
             {visible.map((route) => (
               <a
                 key={route.path}
@@ -223,6 +229,9 @@ export function App() {
             ))}
           </nav>
           <div className="header-account">
+            <a className="nav-link" href="/register-spa">
+              Đăng ký spa
+            </a>
             {user ? (
               <>
                 <span className="header-role">{roleLabels[user.role]}</span>
@@ -244,8 +253,8 @@ export function App() {
       <main className="site-main">{content}</main>
       <footer className="site-footer">
         <Brand compact={portal === 'ADMIN'} />
-        <p>Chăm sóc tận tâm, an nhiên mỗi ngày.</p>
-        <span>© {new Date().getFullYear()} An Nhiên Spa</span>
+        <p>Kết nối bạn với những trải nghiệm chăm sóc tại các spa.</p>
+        <span>© {new Date().getFullYear()} SpaSaaS</span>
       </footer>
     </div>
   );

@@ -23,6 +23,8 @@ import { PgNotificationStore } from '../infrastructure/database/notification-sto
 import { startEventWorker } from '../infrastructure/event-worker';
 import { mailSenderFromEnv } from '../infrastructure/mail-sender';
 import { NotificationController } from './controller';
+import { PlatformNotices } from '../infrastructure/platform-notices';
+import { PlatformController } from './platform-controller';
 
 const DEFAULT_IDENTITY_URL = 'http://identity-service:3101';
 const DEFAULT_REDIS_PORT = 6379;
@@ -95,6 +97,14 @@ export async function createNotificationApp(options: NotificationAppOptions = {}
   const clock = options.clock ?? { now: () => new Date() };
   const source = await openDatabase();
   const store = new PgNotificationStore(source);
+  const platformMail =
+    options.mail ??
+    mailSenderFromEnv({
+      ...process.env,
+      MAIL_MODE: process.env.PLATFORM_MAIL_MODE ?? process.env.MAIL_MODE,
+    });
+  const platformNotices = new PlatformNotices(source, platformMail, access);
+  platformNotices.start(options.worker !== false, options.dispatcher !== false);
   let worker: Worker | null = null;
   if (options.worker !== false) {
     worker = startEventWorker(new NotificationConsumer(store, clock), {
@@ -114,14 +124,16 @@ export async function createNotificationApp(options: NotificationAppOptions = {}
   const resources = {
     async onApplicationShutdown() {
       await dispatcher.stop();
+      await platformNotices.stop();
       if (worker) await worker.close();
       if (source.isInitialized) await source.destroy();
     },
   };
   @Module({
-    controllers: [NotificationController],
+    controllers: [NotificationController, PlatformController],
     providers: [
       { provide: LogService, useValue: new LogService(store, access) },
+      { provide: PlatformNotices, useValue: platformNotices },
       { provide: 'NOTIFICATION_RESOURCES', useValue: resources },
     ],
   })

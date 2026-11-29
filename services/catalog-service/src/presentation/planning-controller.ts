@@ -22,6 +22,21 @@ function publishBody(body: unknown): string {
 @Controller()
 export class PlanningController {
   constructor(private readonly planning: PlanningService) {}
+  @Get('internal/tenants/:tenantId/usage')
+  usage(
+    @Req() req: Request,
+    @Param('tenantId') tenantId: string,
+    @Headers('x-internal-token') token: string | undefined,
+    @Query() query: Query,
+  ) {
+    queryKeys(query, []);
+    return this.planning.internalUsage(
+      token,
+      req.headers.authorization,
+      req.requestId,
+      uuid(tenantId, 'tenantId'),
+    );
+  }
 
   @Post('branches/:branchId/planning-days')
   async publish(

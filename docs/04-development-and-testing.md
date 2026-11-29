@@ -1,8 +1,10 @@
 # Local, kiểm thử, tích hợp và demo
 
+Chạy local hằng ngày: trên máy mới mở Docker Desktop, chạy `pnpm install --frozen-lockfile` và `pnpm local:setup` một lần ở root. Setup tạo project cố định `spa-local`, build, migrate/seed database riêng và chạy acceptance. Sau đó dùng `pnpm start` để bật toàn bộ stack không build/migrate/seed, `pnpm stop` để dừng và giữ dữ liệu, `pnpm logs` để xem log. Admin/client/gateway ở cổng 5173/5174/3000. Cấu hình và secret riêng từng máy được giữ trong `.local-stack/`, bị loại khỏi Git và Docker build context; giữ thư mục này để truy cập lại database. Setup từ chối chạy lại trên project đã có; lỗi setup cần kiểm tra log và phục hồi có chủ đích. Dừng stack cũ đang chiếm cùng cổng trước khi chạy. Khi code thay đổi, build lại image tương ứng trước khi start. `stack:docker` bên dưới vẫn dành cho kiểm chứng cô lập, mỗi lần tạo project mới.
+
 ## 1. Bộ khung hiện có và điều kiện chạy
 
-Đã chuẩn bị Nest bootstrap/health cho6 service, gateway Node HTTP, React/Vite hai web, PostgreSQL16/Redis7, Docker Compose, contract/mock/check scripts. **Nhánh triển khai Member-1 có identity auth/profile/internal APIs, migration/seed, audit RLS và auth UI hai web; các service khác vẫn scaffold.** Chưa có luồng nghiệp vụ tích hợp/outbox/inbox của các owner khác. Xem `../services/identity-service/README.md` để chạy/test identity.
+Sáu service đã có implementation nghiệp vụ, migration và test; hai web có auth/catalog/workforce/booking/checkout theo phạm vi từng cổng. Bộ acceptance sáu service dùng API thật, cùng hướng dẫn Docker và trình duyệt, ở mục 10. Các kết quả scaffold ngày 2026-11-15 tại mục 8 là bằng chứng lịch sử, không mô tả trạng thái code mới nhất.
 
 Node>=22; pnpm11.20.0; Docker Desktop Linux containers + Compose v2. Dự trù local8GB RAM trở lên [mục tiêu môi trường — cần đo]; 6 service startup có overhead. Máy host kiểm chứng có Node24.13 và pnpm10.33; lockfile tạo bằng pnpm10 format9 và đã cài frozen thành công bằng pnpm11.20.0 trong Docker Node22.
 
@@ -214,3 +216,120 @@ DB restore-test chứa dữ liệu nhạy cảm như DB gốc: revoke PUBLIC CON
 - Backfill chạy lại hoặc tiếp tục sau lỗi không nhân đôi row/tiền, không thay snapshot đã publish; không đổi định nghĩa tenant/customer/branch.
 - Runtime user không bypass RLS, không UPDATE/DELETE append-only, không truy DB service khác. Test concurrency/idempotency vẫn xanh sau đổi index/constraint.
 - PR ghi kết quả thật. Các kiểm tra này là yêu cầu cho migration nghiệp vụ sẽ viết, chưa được chạy với schema nghiệp vụ ở scaffold hiện tại.
+
+## 10. Tích hợp và kiểm chứng local
+
+Code nền để kiểm chứng: `develop` tại `e40f45e`; thay đổi tích hợp hiện giữ local, chưa commit. Không thay schema, API/event version hoặc phạm vi P0 trong đợt này.
+
+### Chạy kiểm thử bằng API thật
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm format:check
+pnpm check:contracts
+pnpm check:boundaries
+pnpm typecheck
+pnpm test
+pnpm test:integration
+pnpm test:stack
+```
+
+`test:integration` chạy test từng service trên PostgreSQL 16/Redis 7 dùng một lần, gồm RLS/grants, transaction, concurrency và worker. `test:stack` build rồi dựng cả sáu process service, gateway, hai Vite web và PostgreSQL/Redis cô lập. Runner dùng migration role riêng `NOSUPERUSER NOBYPASSRLS`, gọi migration/seed của từng service, kiểm seed catalog idempotent; runtime dùng role `*_app`. Các container ngẫu nhiên được dọn khi runner kết thúc. Không dùng DB hoặc volume demo.
+
+Acceptance tại `scripts/stack-acceptance.test.mjs` gồm login/JWT, publish ca và catalog, khách hold/confirm, notification log, RBAC/internal gateway, DONE/checkout trong lúc Redis bị pause rồi phục hồi, thanh toán đồng thời cùng/khác key, replay qua job ID mới, đổi/hủy lịch và rate snapshot `0.0003` đi xuyên các consumer. Đọc SQL giữa nhiều DB chỉ nằm trong test inspector, không thuộc code nghiệp vụ. Test dùng chung trạng thái và phải chạy cả file trên DB mới.
+
+Giữ stack host để kiểm tra UI:
+
+```powershell
+pnpm stack:serve
+```
+
+Admin `http://localhost:13173`, client `http://localhost:13174`, gateway `http://127.0.0.1:13000`. Ctrl+C dừng runner và dọn container của chính lượt chạy. Khởi động lại tạo DB mới; ngày phục vụ được tính tương đối theo giờ Việt Nam. Không chạy hai runner `--serve` cùng cổng.
+
+### Chạy toàn bộ bằng Docker Compose
+
+```powershell
+pnpm stack:docker
+```
+
+Runner `scripts/compose-local.mjs` tạo project tên `spa-verify-<random>`, volume riêng và file cấu hình có secret ngẫu nhiên trong thư mục tạm. Runner build image Node 22/pnpm theo repo, bật PostgreSQL/Redis, in SQL preview, chạy migration với credential riêng, seed identity/catalog, khởi động đủ service/web và chạy cùng acceptance qua gateway. `MAIL_MODE=log`, không gửi email ra bên ngoài. Runtime không được truyền migration password.
+
+Cổng: admin5173, client5174, gateway3000, PostgreSQL55432, Redis56379. Cần cổng trống; runner không dừng project khác để chiếm cổng. Sau khi thành công, stack được giữ chạy. Output ghi project và đường dẫn `commands.txt`; file này chứa lệnh Compose với đúng `--project-name`, `--env-file` và override để xem `ps`. Dùng cùng phần tiền tố lệnh để chạy `logs` hoặc `stop`. Không dùng Compose mặc định vì đó là project khác. Khi lỗi, project được giữ lại để xem log; không xóa volume tự động.
+
+Mỗi lần `stack:docker` tạo project mới, không phải lệnh upgrade DB có sẵn. Với DB demo/shared đã có dữ liệu phải theo ADR13 và runner được chỉ định; không thay thế quy trình đó bằng script test này.
+
+### Kiểm thử giao diện bằng Edge thật
+
+Playwright chỉ cần cho lượt browser; có thể cài trong thư mục tạm để không đổi dependency ứng dụng:
+
+```powershell
+npm install --prefix "$env:TEMP/spa-browser-tests" playwright@1.58.2 --no-package-lock
+$env:PLAYWRIGHT_MODULE = "$env:TEMP/spa-browser-tests/node_modules/playwright/index.mjs"
+pnpm test:browser
+```
+
+Mặc định kiểm stack host13173/13174. Để kiểm build Nginx trong Docker:
+
+```powershell
+$env:STACK_ADMIN_URL = 'http://localhost:5173'
+$env:STACK_CLIENT_URL = 'http://localhost:5174'
+pnpm test:browser
+```
+
+Cần Microsoft Edge đã cài. Script không mock API: guest xem danh mục, kiểm layout390px/redirect/validation, khách đặt lịch, lễ tân check-in → bắt đầu → hoàn tất → checkout → thu540.000đ, kiểm trang owner/staff và hóa đơn khách. Script bắt `pageerror`; ảnh và JSON nằm ở `test-results/browser/` (gitignored). Script tạo lịch/giao dịch test nên chỉ chạy với stack cô lập vừa dựng. Có thể chạy lại khi còn slot, nhưng để kiểm tra độc lập nên tạo stack mới.
+
+Tài khoản fixture: `owner@annhien.vn`, `manager.q1@annhien.vn`, `letan.q1@annhien.vn`, `ktv.lan@annhien.vn`; cổng khách `khach@example.com`. Mật khẩu fixture local `Matkhau123` theo seed; không dùng cho tài khoản thật.
+
+### Lỗi đã sửa và phạm vi bằng chứng
+
+- Test migration booking/catalog trước đây gọi file `.bin/typeorm` trực tiếp nên không chạy trên Windows. Test nay dùng `process.execPath` và `require.resolve('typeorm/cli.js')`; giữ nguyên migration đã merge.
+- Payment/notification kiểm `rate / 0.0001` bằng phép chia số thực, từ chối rate hợp lệ như `0.0003`. Parser nay kiểm decimal round-trip; mỗi consumer có test đủ10.001 rate và vẫn từ chối rate vượt4 chữ số. Validator đối chiếu JSON Schema dùng `multipleOfPrecision` để tránh lặp lại lỗi số thực của runtime.
+- `.env.example` dùng mail log mặc định để demo chạy được khi chưa cấu hình SMTP. Không đổi event hoặc quy tắc gửi email P0.
+- Bằng chứng SMTP trong đợt này là enqueue/dispatcher/log/retry trong môi trường test, không phải email đã được phát tới hộp thư thật. VNPay/Cloudinary ngoài P0. UI smoke bao phủ các luồng đã liệt kê, không chứng minh mọi tổ hợp trình duyệt/thiết bị hoặc mọi thao tác quản trị.
+- Bộ test service và acceptance bổ sung cho nhau; không gọi kết quả health hoặc một lượt happy path là toàn bộ IT01–12 đã nghiệm thu. Phiên review/test độc lập của chủ project vẫn thực hiện sau khi bàn giao local diff.
+
+### Kết quả đợt kiểm chứng 2026-11-29
+
+| Kiểm tra                                                              | Kết quả                                                                                            |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Install frozen                                                        | PASS; host Node24.13.0/pnpm10.33.0, image build dùng Node22/pnpm11.20.0                            |
+| Format / contracts / boundaries / typecheck / build / diff whitespace | PASS                                                                                               |
+| `pnpm test` trên host                                                 | 502/502, không skip                                                                                |
+| `pnpm test` trong image Node22/pnpm11.20.0, `NODE_ENV=test`           | 502/502, container exitCode0                                                                       |
+| `pnpm test:integration`                                               | 155/155 PostgreSQL16/Redis7, không skip                                                            |
+| `pnpm test:stack`                                                     | 10/10, sáu service + gateway + hai web thật, DB/queue cô lập                                       |
+| `pnpm stack:docker` acceptance                                        | 10/10, image Node22, sáu service runtime healthy                                                   |
+| Browser smoke Edge headless                                           | 8/8 nhóm tình huống trên cả Vite và Docker/Nginx; không có pageerror                               |
+| Rate regression                                                       | Parser cũ thất bại với0.0003; bản sửa đạt toàn bộ10.001 rate ở cả hai consumer và ca xuyên service |
+
+Một lượt chạy unit song song với cả build/integration gặp3 component test vượt timeout5s. Sau khi các tác vụ nặng kết thúc, chạy lại nguyên `pnpm test` đạt502/502 mà không tăng timeout hoặc đổi assertion. Nên chạy các gate theo thứ tự ở trên trên máy local giới hạn tài nguyên.
+
+Stack Docker bàn giao local: project `spa-verify-f3c17176`, admin5173/client5174/gateway3000. File lệnh quản lý của lượt này: `C:/Users/thanh/AppData/Local/Temp/spa-compose-y3Rh0s/commands.txt` (secret chỉ ở file env cạnh đó, không nằm trong Git). Stack host dùng để test đã dừng và container dùng một lần đã dọn. Hai project Docker thử trước đó đã dừng, volume được giữ nguyên.
+
+Ảnh kiểm chứng và kết quả UI: `test-results/browser/result.json`, `01-public-catalog.png` đến `09-customer-invoices.png`. Log chạy local lưu trong thư mục tạm; các artifact không được commit. Phiên CLI kiểm tra tiếp theo cần dùng cùng working tree có các thay đổi chưa commit; `develop` commit gốc một mình chưa chứa bản sửa này.
+
+### Kiểm chứng bổ sung quản trị tenant
+
+Khi đang dùng stack 131xx, có thể tạo stack kiểm thử độc lập mà không dừng hoặc xóa dữ liệu lượt cũ:
+
+```powershell
+$env:STACK_GATEWAY_PORT = '13200'
+$env:STACK_ADMIN_PORT = '13273'
+$env:STACK_CLIENT_PORT = '13274'
+pnpm stack:serve
+```
+
+Runner kiểm tra các cổng trước khi tạo container, từ chối nếu bị chiếm để không vô tình chạy acceptance vào stack khác. Cổng mặc định vẫn là 13000/13173/13174. Runner tự truyền `VITE_ADMIN_PORTAL_URL` cho web; khi tự chạy bằng `pnpm dev`, có thể đặt biến Vite này để nút sau đăng ký tenant trỏ đúng cổng quản trị. Hai cặp local 5174→5173 và 13174→13173 được nhận diện khi không đặt biến.
+
+Sau dòng `STACK_READY`, chạy lần lượt ở terminal khác (không chạy song song với build/unit nặng trên máy hạn chế tài nguyên):
+
+```powershell
+$env:PLAYWRIGHT_MODULE = "$env:TEMP/spa-browser-tests/node_modules/playwright/index.mjs"
+$env:STACK_ADMIN_URL = 'http://localhost:13273'
+$env:STACK_CLIENT_URL = 'http://localhost:13274'
+pnpm test:browser
+node scripts/platform-review-browser.mjs
+node scripts/platform-browser.mjs
+```
+
+Test duyệt dùng ảnh minh họa local làm tài liệu fixture, không dùng giấy phép thật. Có thể đặt `PLATFORM_LEGAL_FIXTURE` cho script platform khi cần fixture riêng. Các script tạo dữ liệu kiểm thử và chỉ được chạy trên stack riêng. Ảnh/kết quả nằm tại `test-results/browser/review/` và `test-results/browser/platform/`.

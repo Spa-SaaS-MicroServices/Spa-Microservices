@@ -9,6 +9,10 @@ const id = (prefix: string, n: number) =>
 export async function seedIdentity(source: DataSource) {
   const passwordHash = await passwords.hash('Matkhau123');
   await source.transaction(async (manager) => {
+    await manager.query(`INSERT INTO platform_plan(id,name,description,price,period_days,max_branches,max_staff)
+      VALUES ('71000000-0000-4000-8000-000000000001','Cơ bản','Dành cho spa bắt đầu vận hành',299000,30,1,5),
+      ('71000000-0000-4000-8000-000000000002','Phát triển','Dành cho hệ thống nhiều chi nhánh',799000,30,3,20)
+      ON CONFLICT DO NOTHING`);
     const tenants = [
       { id: id('10', 1), name: 'An Nhiên', subdomain: 'an-nhien', status: 'ACTIVE' },
       { id: id('10', 2), name: 'Lotus', subdomain: 'lotus', status: 'ACTIVE' },

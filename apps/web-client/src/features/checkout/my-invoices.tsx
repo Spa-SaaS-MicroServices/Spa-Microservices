@@ -39,7 +39,7 @@ export function MyInvoices() {
       <header className="space-y-1">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">Hóa đơn của tôi</h1>
         <p className="text-sm text-muted-foreground">
-          Hóa đơn các dịch vụ bạn đã sử dụng tại An Nhiên Spa.
+          Hóa đơn các dịch vụ bạn đã sử dụng tại các spa trên SpaSaaS.
         </p>
       </header>
       {body}

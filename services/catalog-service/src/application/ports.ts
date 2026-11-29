@@ -22,6 +22,7 @@ export type TenantStatus = 'PENDING' | 'REJECTED' | 'TRIAL' | 'ACTIVE' | 'PAST_D
 export interface TenantInfo {
   id: string;
   status: TenantStatus;
+  maxBranches?: number | null;
 }
 export interface Actor {
   id: string;
@@ -114,6 +115,7 @@ export interface CatalogTx {
   listBranches(filter: ListFilter, onlyActive?: boolean): Promise<Page<Branch>>;
   branch(id: string, lock?: boolean): Promise<Branch | null>;
   insertBranch(input: BranchConfig): Promise<Branch>;
+  assertBranchCapacity(limit: number): Promise<void>;
   updateBranch(id: string, input: Partial<BranchConfig> & { isActive?: boolean }): Promise<Branch>;
 
   listNamed(kind: NamedKind, filter: ListFilter): Promise<Page<Named>>;

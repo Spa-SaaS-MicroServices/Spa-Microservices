@@ -26,7 +26,7 @@ const profileDto = (row: ProfileRecord): Profile => ({
   healthNotes: row.healthNotes,
 });
 
-class Transaction implements IdentityTransaction {
+export class Transaction implements IdentityTransaction {
   constructor(private manager: EntityManager) {}
   private async account(row: UserRecord | null): Promise<Account | null> {
     if (!row) return null;
@@ -65,7 +65,35 @@ class Transaction implements IdentityTransaction {
   }
   async tenant(id: string) {
     const row = await this.manager.findOneBy(TenantRecord, { id });
-    return row ? tenantDto(row) : null;
+    if (!row) return null;
+    await this.manager.query("SELECT set_config('app.tenant_id',$1,true)", [id]);
+    const [term] = await this.manager.query(
+      'SELECT max(end_at) AS end_at FROM tenant_subscription WHERE tenant_id=$1',
+      [id],
+    );
+    const result = tenantDto(row);
+    if (
+      term?.end_at &&
+      new Date(term.end_at).getTime() <= Date.now() &&
+      ['ACTIVE', 'TRIAL', 'PAST_DUE'].includes(result.status)
+    )
+      result.status = 'SUSPENDED';
+    return result;
+  }
+  async entitlements(tenantId: string, actor: User) {
+    await this.manager.query(
+      "SELECT set_config('app.tenant_id',$1,true),set_config('app.role',$2,true)",
+      [tenantId, actor.role],
+    );
+    const [r] = await this.manager.query(
+      'SELECT max_branches,max_staff,end_at FROM tenant_subscription WHERE tenant_id=$1 AND start_at<=clock_timestamp() ORDER BY end_at DESC,id DESC LIMIT 1',
+      [tenantId],
+    );
+    return {
+      maxBranches: r?.max_branches ?? null,
+      maxStaff: r?.max_staff ?? null,
+      endAt: r?.end_at ? new Date(r.end_at).toISOString() : null,
+    };
   }
   async register(input: { email: string; passwordHash: string; fullName: string; phone: string }) {
     const repository = this.manager.getRepository(UserRecord);
@@ -174,14 +202,17 @@ class Transaction implements IdentityTransaction {
       skip: (page - 1) * pageSize,
       take: pageSize,
     });
-    return { items: rows.map(tenantDto), total };
+    return {
+      items: await Promise.all(rows.map(async (row) => (await this.tenant(row.id))!)),
+      total,
+    };
   }
   async tenantBySubdomain(subdomain: string) {
     const row = await this.manager.findOneBy(TenantRecord, {
       subdomain,
       status: In(publicStatuses),
     });
-    return row ? tenantDto(row) : null;
+    return row ? this.tenant(row.id) : null;
   }
   async audit(actor: User, action: string, entityId: string, requestId: string) {
     // SET LOCAL using parameters: context never leaks into the connection pool.

@@ -90,10 +90,17 @@ const branchBody = (name = 'Chi nhánh mới') => ({
 });
 
 test.before(async () => {
-  const bin = join(__dirname, '..', 'node_modules', '.bin', 'typeorm');
+  const bin = require.resolve('typeorm/cli.js');
   const run = spawnSync(
-    bin,
-    ['migration:run', '-d', 'dist/infrastructure/database/data-source.js', '--transaction', 'each'],
+    process.execPath,
+    [
+      bin,
+      'migration:run',
+      '-d',
+      'dist/infrastructure/database/data-source.js',
+      '--transaction',
+      'each',
+    ],
     { cwd: join(__dirname, '..'), encoding: 'utf8', env: process.env },
   );
   assert.equal(run.status, 0, run.stderr);

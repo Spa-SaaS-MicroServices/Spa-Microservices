@@ -6,12 +6,10 @@ import type { FeatureRoute, Role } from '../../lib/routes';
 import { CheckoutHome } from './invoice-lookup';
 import { InvoiceSettle } from './invoice-settle';
 import { MyInvoices } from './my-invoices';
-import { NotificationLogs } from './notification-logs';
 import { Transactions } from './transactions';
 
 // payment-service x-roles for invoices/payments/transactions; notification /logs x-roles.
 const CASHIER: readonly Role[] = ['BRANCH_MANAGER', 'RECEPTIONIST'];
-const EMAIL_LOG: readonly Role[] = ['SUPER_ADMIN', 'TENANT_OWNER', 'BRANCH_MANAGER'];
 
 /** Branch-scoped payment endpoints need the branch of the signed-in BM/RC. */
 function WithBranch({ children }: { children: (branchId: string) => ReactNode }) {
@@ -54,6 +52,5 @@ export const routes: readonly FeatureRoute[] =
             <WithBranch>{(branchId) => <Transactions branchId={branchId} />}</WithBranch>
           ),
         },
-        { path: '/checkout/notifications', roles: EMAIL_LOG, render: () => <NotificationLogs /> },
       ]
     : [{ path: '/checkout/invoices', roles: ['CUSTOMER'], render: () => <MyInvoices /> }];

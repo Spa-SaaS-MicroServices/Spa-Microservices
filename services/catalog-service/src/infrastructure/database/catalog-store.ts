@@ -112,6 +112,17 @@ const SERVICE_SELECT = `
   ) p ON true`;
 
 export class CatalogTransaction implements CatalogTx {
+  async assertBranchCapacity(limit: number) {
+    await this.manager.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
+      `branch-quota:${this.tenantId}`,
+    ]);
+    const [r] = await this.manager.query(
+      'SELECT count(*)::int AS count FROM branch WHERE tenant_id=$1 AND is_active',
+      [this.tenantId],
+    );
+    if (r.count >= limit)
+      fail(409, 'PLAN_LIMIT_EXCEEDED', 'Đã đạt giới hạn chi nhánh đang hoạt động của gói');
+  }
   constructor(
     protected readonly manager: EntityManager,
     protected readonly tenantId: string,

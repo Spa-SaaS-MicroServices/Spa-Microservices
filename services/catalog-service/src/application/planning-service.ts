@@ -48,13 +48,31 @@ export class PlanningService {
     if (!['TENANT_OWNER', 'BRANCH_MANAGER'].includes(actor.role) || !actor.tenantId)
       fail(403, 'FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
     if (actor.role === 'BRANCH_MANAGER' && actor.branchId !== branchId) notFound('chi nhánh');
-    if (write && actor.tenant?.status === 'SUSPENDED')
+    if (write && actor.tenant && !['ACTIVE', 'TRIAL', 'PAST_DUE'].includes(actor.tenant.status))
       fail(403, 'TENANT_SUSPENDED', 'Spa đang tạm ngừng, không thể thay đổi dữ liệu');
     return actor.tenantId as string;
   }
   private internal(token: string | undefined) {
     if (!this.deps.verifyInternalToken(token))
       fail(401, 'UNAUTHENTICATED', 'Yêu cầu nội bộ không hợp lệ');
+  }
+  async internalUsage(
+    token: string | undefined,
+    authorization: string | undefined,
+    requestId: string,
+    tenantId: string,
+  ) {
+    this.internal(token);
+    const a = await this.deps.access.authenticate(authorization, requestId);
+    if (a.role !== 'SUPER_ADMIN' && (a.role !== 'TENANT_OWNER' || a.tenantId !== tenantId))
+      fail(403, 'FORBIDDEN', 'Không có quyền kiểm tra mức sử dụng');
+    return this.deps.store.run(
+      { tenantId, userId: a.id },
+      async (tx) => ({
+        activeBranches: (await tx.listBranches({ page: 1, pageSize: 1 }, true)).total,
+      }),
+      { readOnly: true },
+    );
   }
 
   // ---------- publish (TO / BM branch mình) ----------

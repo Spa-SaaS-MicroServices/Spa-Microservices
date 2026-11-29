@@ -50,8 +50,9 @@ function client(user, password) {
 
 function cli(command) {
   const result = spawnSync(
-    join(__dirname, '..', 'node_modules', '.bin', 'typeorm'),
+    process.execPath,
     [
+      require.resolve('typeorm/cli.js'),
       command,
       '-d',
       'dist/infrastructure/database/data-source.js',

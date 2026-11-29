@@ -1,0 +1,13 @@
+﻿Local editorial photographs used as labelled illustrations when tenant imagery is absent.
+
+spa-massage.jpg
+https://images.unsplash.com/photo-1544161515-4ab6ce6db874
+
+spa-facial.jpg
+https://images.unsplash.com/photo-1570172619644-dfd03ed5d881
+
+spa-wellness.jpg
+https://images.unsplash.com/photo-1600334129128-685c5582fd35
+
+Downloaded from Unsplash Images on 2026-11-29.
+These images do not represent a specific tenant or branch.

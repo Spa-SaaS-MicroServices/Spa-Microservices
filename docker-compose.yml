@@ -53,6 +53,10 @@ services:
       REDIS_PORT: 6379
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?Set INTERNAL_TOKEN in .env}
+      CATALOG_URL: http://catalog-service:3102
+      DOCUMENT_STORAGE_PATH: /data/private-documents
+    volumes:
+      - identity-documents:/data/private-documents
     expose:
       - '3101'
     depends_on:
@@ -293,5 +297,6 @@ services:
     depends_on:
       - api-gateway
 volumes:
+  identity-documents: {}
   postgres-data: {}
   redis-data: {}

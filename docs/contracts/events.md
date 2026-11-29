@@ -1,5 +1,7 @@
 # Event contract 1.0.1 — đã đóng băng
 
+CR-001 bổ sung `platform.notice-requested.v1` từ Identity tới Notification qua queue riêng `spa.notification.platform.v1`. Schema: [platform-notice.schema.json](platform-notice.schema.json). `eventId` là ID outbox ổn định; `aggregateId` phải bằng `tenantId`. Payload chỉ gồm email nhận, loại thông báo, tiêu đề và nội dung thuần văn bản; không chứa giấy phép, mật khẩu hoặc SMTP credential. Notification lưu inbox/delivery theo eventId, replay không tạo thư mới. SMTP kết quả UNKNOWN hoặc lease hết hạn không tự gửi lại. Quy tắc P0 bên dưới giữ nguyên.
+
 Baseline 1.0.1 có hiệu lực từ 2026-11-15. Tên event giữ hậu tố `.v1` và `schemaVersion=1`; đây là phiên bản major của payload, không đổi thành hậu tố `.v1.0.0`. Không có lựa chọn producer/consumer/payload chờ duyệt trong P0. Bản bundle 1.0.1 chỉ làm rõ nghiệp vụ identity/booking và scope suspended theo ADR14; tên event, schemaVersion, JSON Schema và payload giữ nguyên.
 
 Nguồn hành vi: baseline BR10–BR18, DECISIONS F19/F21/F22 và notification code monolithic. Tên event, schema envelope, transport/outbox/inbox là thiết kế mới.

@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock, MapPin, Search, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  Clock,
+  Flower2,
+  MapPin,
+  Search,
+  Sparkles,
+} from 'lucide-react';
+import { ServiceImage } from '../../components/service-image';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import {
@@ -41,47 +51,140 @@ export function SpaDirectory() {
   const [page, setPage] = useState(1);
   const { state, reload } = useLoad(() => publicCatalogApi.spas({ page }), `spas/${page}`);
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Chọn spa"
-        description="Khám phá dịch vụ của các spa đang hoạt động trên hệ thống."
-      />
-      {state.status === 'loading' && <ListLoading label="Đang tải danh sách spa…" />}
-      {state.status === 'error' && <ListError error={state.error} onRetry={reload} />}
-      {state.status === 'ready' &&
-        (state.data.items.length === 0 ? (
-          <EmptyState>Chưa có spa nào nhận khách.</EmptyState>
-        ) : (
-          <>
-            <ul className="grid gap-4 sm:grid-cols-2">
-              {state.data.items.map((spa) => (
-                <li key={spa.id}>
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>{spa.name}</CardTitle>
-                      {spa.status === 'SUSPENDED' && (
-                        <CardDescription>Spa đang tạm ngừng nhận lịch mới.</CardDescription>
-                      )}
-                    </CardHeader>
-                    <CardContent>
-                      <Button asChild>
-                        <a href={spaHref(spa.id)}>
-                          Xem dịch vụ <ArrowRight />
-                        </a>
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-            <Pager
-              page={state.data.page}
-              pageSize={state.data.pageSize}
-              total={state.data.total}
-              onPage={setPage}
-            />
-          </>
-        ))}
+    <div className="discovery-home">
+      <section className="discovery-hero">
+        <div className="discovery-hero-copy">
+          <span className="discovery-kicker">
+            <Flower2 size={17} /> MỘT CHÚT CHĂM SÓC, MỖI NGÀY
+          </span>
+          <h1>
+            Khoảng lặng cho bạn.
+            <br />
+            <em>Rạng rỡ theo cách riêng.</em>
+          </h1>
+          <p>
+            Khám phá spa, tìm dịch vụ phù hợp và đặt lịch chăm sóc ngay trên SpaSaaS. Một nơi để bắt
+            đầu những phút giây dành cho chính mình.
+          </p>
+          <div className="discovery-actions">
+            <Button asChild>
+              <a href="#spa-directory">Khám phá các spa</a>
+            </Button>
+            <a href="/booking/new" className="discovery-text-link">
+              Đặt lịch chăm sóc
+            </a>
+          </div>
+          <span className="discovery-hero-note">
+            <CalendarDays size={16} /> Chọn spa · Chọn dịch vụ · Chọn giờ phù hợp
+          </span>
+        </div>
+        <div className="discovery-hero-visual">
+          <img
+            src="/images/spa-wellness.jpg"
+            alt="Liệu trình massage đá nóng trong không gian thư giãn"
+            fetchPriority="high"
+          />
+          <div className="discovery-image-note">
+            <Flower2 size={22} />
+            <span>
+              Một cuộc hẹn nhỏ.<strong>Một khoảng nghỉ xứng đáng.</strong>
+            </span>
+          </div>
+        </div>
+      </section>
+      <div className="discovery-benefits">
+        <div>
+          <Flower2 />
+          <span>
+            <strong>Khám phá theo nhu cầu</strong>
+            <small>Dịch vụ và chi nhánh từ các spa.</small>
+          </span>
+        </div>
+        <div>
+          <Clock />
+          <span>
+            <strong>Chủ động thời gian</strong>
+            <small>Xem khung giờ còn trống trước khi đặt.</small>
+          </span>
+        </div>
+        <div>
+          <CalendarDays />
+          <span>
+            <strong>Lịch hẹn ở một nơi</strong>
+            <small>Theo dõi lịch và hóa đơn trong tài khoản.</small>
+          </span>
+        </div>
+      </div>
+      <section id="spa-directory" className="discovery-directory">
+        <div className="discovery-section-heading">
+          <div>
+            <span className="discovery-kicker">KHÁM PHÁ CÙNG SPASAAS</span>
+            <h2>Chọn spa</h2>
+            <p>Tìm điểm đến cho lần chăm sóc tiếp theo của bạn.</p>
+          </div>
+          <span className="discovery-section-note">Bắt đầu từ một lựa chọn dành cho mình</span>
+        </div>
+        {state.status === 'loading' && <ListLoading label="Đang tải danh sách spa…" />}
+        {state.status === 'error' && <ListError error={state.error} onRetry={reload} />}
+        {state.status === 'ready' &&
+          (state.data.items.length === 0 ? (
+            <EmptyState>Chưa có spa nào nhận khách.</EmptyState>
+          ) : (
+            <>
+              <ul className="discovery-spa-grid">
+                {state.data.items.map((spa, index) => (
+                  <li key={spa.id}>
+                    <Card className="discovery-spa-card">
+                      <div className="discovery-spa-photo">
+                        <img
+                          src={
+                            index % 2 === 0 ? '/images/spa-massage.jpg' : '/images/spa-facial.jpg'
+                          }
+                          alt=""
+                          loading="lazy"
+                        />
+                        <span className="photo-caption">Ảnh minh họa</span>
+                      </div>
+                      <CardHeader>
+                        <span className="discovery-kicker">SPA TRÊN SPASAAS</span>
+                        <CardTitle>{spa.name}</CardTitle>
+                        {spa.status === 'SUSPENDED' && (
+                          <CardDescription>Spa đang tạm ngừng nhận lịch mới.</CardDescription>
+                        )}
+                        {spa.status !== 'SUSPENDED' && (
+                          <CardDescription>
+                            Xem chi nhánh, dịch vụ và khung giờ phù hợp với bạn.
+                          </CardDescription>
+                        )}
+                      </CardHeader>
+                      <CardContent>
+                        <Button variant="outline" asChild>
+                          <a href={spaHref(spa.id)}>Xem dịch vụ</a>
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+              <Pager
+                page={state.data.page}
+                pageSize={state.data.pageSize}
+                total={state.data.total}
+                onPage={setPage}
+              />
+            </>
+          ))}
+      </section>
+      <section className="discovery-bottom-banner">
+        <div>
+          <span className="discovery-kicker">DÀNH THỜI GIAN CHO CHÍNH MÌNH</span>
+          <h2>Cuộc hẹn tiếp theo, một phiên bản tươi mới.</h2>
+          <p>Chọn dịch vụ bạn thích, tìm thời gian bạn muốn.</p>
+        </div>
+        <Button asChild>
+          <a href="/booking/new">Tìm lịch phù hợp</a>
+        </Button>
+      </section>
     </div>
   );
 }
@@ -164,7 +267,8 @@ export function SpaPage({ tenantId }: { tenantId: string }) {
         <ul className="grid gap-4 sm:grid-cols-2">
           {services.state.data.items.map((service) => (
             <li key={service.id}>
-              <Card className="h-full">
+              <Card className="service-card h-full overflow-hidden">
+                <ServiceImage name={service.name} imageUrl={service.imageUrl} />
                 <CardHeader>
                   <CardTitle className="text-lg">{service.name}</CardTitle>
                   {service.description && <CardDescription>{service.description}</CardDescription>}
@@ -295,44 +399,47 @@ export function ServiceDetail({ tenantId, serviceId }: { tenantId: string; servi
       )}
       {state.status === 'error' && <ListError error={state.error} onRetry={reload} />}
       {state.status === 'ready' && state.data && (
-        <Card>
-          {state.data.imageUrl?.startsWith('http') && (
-            <img
-              src={state.data.imageUrl}
-              alt={state.data.name}
-              className="max-h-72 w-full rounded-t-[14px] object-cover"
-            />
-          )}
-          <CardHeader>
-            <Badge>
-              <Sparkles size={12} /> Dịch vụ
-            </Badge>
-            <CardTitle className="text-2xl">{state.data.name}</CardTitle>
-            {state.data.description && <CardDescription>{state.data.description}</CardDescription>}
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm">
-              <Clock size={14} className="mr-1 inline" /> {state.data.durationMinutes} phút ·{' '}
-              <span className="text-lg font-semibold text-primary">
-                {formatVnd(state.data.basePrice)}
-              </span>
-            </p>
-            <div className="max-w-sm">
-              <BranchSelect
-                branches={list}
-                value={branchId}
-                onChange={(next) => {
-                  setChosen(next);
-                  rememberBranch(next);
-                }}
-              />
-            </div>
-            <Button asChild>
-              <a href={`/booking/new?${query({ tenantId, branchId, serviceId })}`}>
-                Đặt lịch <ArrowRight />
-              </a>
-            </Button>
-          </CardContent>
+        <Card className="service-detail-card">
+          <ServiceImage
+            name={state.data.name}
+            imageUrl={state.data.imageUrl}
+            eager
+            className="service-detail-photo"
+          />
+          <div className="service-detail-content">
+            <CardHeader>
+              <Badge>
+                <Sparkles size={12} /> Dịch vụ
+              </Badge>
+              <CardTitle className="text-2xl">{state.data.name}</CardTitle>
+              {state.data.description && (
+                <CardDescription>{state.data.description}</CardDescription>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm">
+                <Clock size={14} className="mr-1 inline" /> {state.data.durationMinutes} phút ·{' '}
+                <span className="text-lg font-semibold text-primary">
+                  {formatVnd(state.data.basePrice)}
+                </span>
+              </p>
+              <div className="max-w-sm">
+                <BranchSelect
+                  branches={list}
+                  value={branchId}
+                  onChange={(next) => {
+                    setChosen(next);
+                    rememberBranch(next);
+                  }}
+                />
+              </div>
+              <Button asChild>
+                <a href={`/booking/new?${query({ tenantId, branchId, serviceId })}`}>
+                  Đặt lịch <ArrowRight />
+                </a>
+              </Button>
+            </CardContent>
+          </div>
         </Card>
       )}
     </div>

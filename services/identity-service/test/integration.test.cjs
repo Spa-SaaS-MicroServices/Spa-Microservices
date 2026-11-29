@@ -58,7 +58,7 @@ test('identity PostgreSQL/Redis and HTTP contract acceptance', { timeout: 120000
   await t.test(
     'fresh migration, empty down/up, seed twice, upgrade with data and guarded recovery',
     async () => {
-      assert.equal((await admin.runMigrations({ transaction: 'each' })).length, 1);
+      assert.equal((await admin.runMigrations({ transaction: 'each' })).length, 2);
       await admin.undoLastMigration({ transaction: 'each' });
       assert.equal((await admin.runMigrations({ transaction: 'each' })).length, 1);
       await seedIdentity(admin);
@@ -621,7 +621,7 @@ test('identity PostgreSQL/Redis and HTTP contract acceptance', { timeout: 120000
     );
     assert.equal(
       (await admin.query('SELECT count(*)::int AS count FROM typeorm_migrations'))[0].count,
-      1,
+      2,
     );
   });
   await t.test('Redis timeout fails login503 while DB-only profile stays available', async () => {
@@ -643,4 +643,201 @@ test('identity PostgreSQL/Redis and HTTP contract acceptance', { timeout: 120000
       control.disconnect();
     }
   });
+  await t.test(
+    'CR-001 saving an existing plan can retire it without touching subscriptions',
+    async () => {
+      const { PgAdminStore } = require('../dist/infrastructure/database/platform-admin-store');
+      const { PlatformAdminService } = require('../dist/application/platform-admin-service');
+      const sa = await login('superadmin@spasaas.vn');
+      const service = new PlatformAdminService(
+        new PgAdminStore(runtime),
+        new JwtTokens(process.env.JWT_SECRET),
+        passwords,
+        {},
+        {},
+      );
+      const input = {
+        name: `Retire regression ${randomUUID()}`,
+        description: 'Plan edit regression',
+        price: 120000,
+        periodDays: 30,
+        maxBranches: 1,
+        maxStaff: 2,
+        isActive: true,
+      };
+      const created = await service.savePlan(
+        sa.user,
+        null,
+        input,
+        'Create isolated fixture',
+        randomUUID(),
+        randomUUID(),
+      );
+      const updated = await service.savePlan(
+        sa.user,
+        created.id,
+        { ...input, isActive: false },
+        'Retire isolated fixture',
+        randomUUID(),
+        randomUUID(),
+      );
+      assert.equal(updated.isActive, false);
+    },
+  );
+  await t.test(
+    'CR-001 private application, review, concurrent quotas, RLS and expiry',
+    async () => {
+      const sa = await login('superadmin@spasaas.vn');
+      const planResult = await request('/public/plans');
+      assert.equal(planResult.status, 200);
+      const plan = planResult.body.items.find((p) => p.maxStaff === 5);
+      const tag = Date.now().toString().slice(-9);
+      const input = {
+        name: 'Integration tenant',
+        subdomain: `integration-${tag}`,
+        email: `integration-${tag}@example.com`,
+        password: 'Matkhau123',
+        legalName: 'Test legal entity',
+        taxCode: `8${tag}`,
+        address: 'Test address',
+        representativeName: 'Test owner',
+        representativeTitle: 'Owner',
+        representativePhone: '0901234567',
+        planId: plan.id,
+      };
+      const document = Buffer.from('%PDF-1.7\nPrivate integration fixture');
+      const form = () => {
+        const body = new FormData();
+        body.set('application', JSON.stringify(input));
+        body.set('document', new Blob([document], { type: 'application/pdf' }), 'license.pdf');
+        return body;
+      };
+      const key = randomUUID();
+      const submitted = await fetch(base + '/tenant-applications', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': key },
+        body: form(),
+      });
+      assert.equal(submitted.status, 201);
+      const tenant = await submitted.json();
+      assert.equal(tenant.status, 'PENDING');
+      assert.equal(tenant.legal.verifiedAt, null);
+      assert.equal(tenant.subscription, null);
+      assert.ok(!JSON.stringify(tenant).includes('document_key'));
+      const replay = await fetch(base + '/tenant-applications', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': key },
+        body: form(),
+      });
+      assert.equal((await replay.json()).id, tenant.id);
+      const own = await login(input.email);
+      const privatePath = `/admin/tenants/${tenant.id}/legal-document`;
+      assert.equal((await fetch(base + privatePath)).status, 401);
+      assert.equal(
+        (
+          await fetch(base + privatePath, {
+            headers: { Authorization: `Bearer ${owner.accessToken}` },
+          })
+        ).status,
+        403,
+      );
+      const doc = await fetch(base + privatePath, {
+        headers: { Authorization: `Bearer ${sa.accessToken}` },
+      });
+      assert.equal(doc.status, 200);
+      assert.equal(doc.headers.get('cache-control'), 'no-store');
+      assert.deepEqual(Buffer.from(await doc.arrayBuffer()), document);
+      assert.equal(
+        (
+          await request(`/admin/tenants/${tenant.id}/actions`, {
+            method: 'POST',
+            token: sa.accessToken,
+            key: randomUUID(),
+            body: { action: 'approve', reason: 'Verified', verified: false },
+          })
+        ).status,
+        400,
+      );
+      const decisions = await Promise.all(
+        [1, 2].map(() =>
+          request(`/admin/tenants/${tenant.id}/actions`, {
+            method: 'POST',
+            token: sa.accessToken,
+            key: randomUUID(),
+            body: { action: 'approve', reason: 'Verified integration fixture', verified: true },
+          }),
+        ),
+      );
+      assert.deepEqual(decisions.map((r) => r.status).sort(), [200, 409]);
+      const active = await request('/tenant/me', { token: own.accessToken });
+      assert.equal(active.body.status, 'ACTIVE');
+      assert.equal(active.body.subscription.maxStaff, 5);
+      assert.equal(
+        (
+          await admin.query('SELECT count(*)::int n FROM tenant_subscription WHERE tenant_id=$1', [
+            tenant.id,
+          ])
+        )[0].n,
+        1,
+      );
+      const { PgAdminStore } = require('../dist/infrastructure/database/platform-admin-store');
+      const { PlatformAdminService } = require('../dist/application/platform-admin-service');
+      const store = new PgAdminStore(runtime);
+      const service = new PlatformAdminService(
+        store,
+        new JwtTokens(process.env.JWT_SECRET),
+        passwords,
+        {},
+        { branch: async () => {}, usage: async () => ({ activeBranches: 0 }) },
+      );
+      const branchId = id('20', 44);
+      const created = await Promise.allSettled(
+        Array.from({ length: 7 }, (_, i) =>
+          service.createStaff(
+            own.user,
+            {
+              email: `quota-${tag}-${i}@example.com`,
+              password: 'Matkhau123',
+              role: 'STAFF',
+              branchId,
+            },
+            randomUUID(),
+            randomUUID(),
+            own.accessToken,
+          ),
+        ),
+      );
+      assert.equal(created.filter((r) => r.status === 'fulfilled').length, 5);
+      for (const r of created.filter((r) => r.status === 'rejected'))
+        assert.equal(r.reason.code, 'PLAN_LIMIT_EXCEEDED');
+      const scoped = await runtime.transaction(async (db) => {
+        await db.query(
+          "SELECT set_config('app.tenant_id',$1,true),set_config('app.role','TENANT_OWNER',true)",
+          [id('10', 2)],
+        );
+        return db.query('SELECT * FROM tenant_legal_profile WHERE tenant_id=$1', [tenant.id]);
+      });
+      assert.equal(scoped.length, 0);
+      await assert.rejects(
+        runtime.query('DELETE FROM tenant_subscription WHERE tenant_id=$1', [tenant.id]),
+        /permission denied/,
+      );
+      // Disposable-DB fixture time travel only; runtime never rewrites granted terms.
+      await admin.query(
+        "UPDATE tenant_subscription SET start_at=clock_timestamp()-interval '31 days',end_at=clock_timestamp()-interval '1 day' WHERE tenant_id=$1",
+        [tenant.id],
+      );
+      assert.equal(
+        (await request('/tenant/me', { token: own.accessToken })).body.status,
+        'SUSPENDED',
+      );
+      assert.equal(await store.expireSubscriptions(), 1);
+      const events = await request('/tenant/me/history', { token: own.accessToken });
+      assert.ok(events.body.items.some((a) => a.action === 'system.tenant.expired'));
+      assert.equal(
+        (await request('/admin/tenants/' + tenant.id, { token: own.accessToken })).status,
+        403,
+      );
+    },
+  );
 });

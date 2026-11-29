@@ -1,10 +1,10 @@
-openapi: '3.0.3'
+openapi: 3.0.3
 info:
   title: catalog-service — baseline 1.0.1 [đã chốt]
-  version: '1.0.1'
+  version: 1.1.0
   description:
-    'Contract đích, chưa phải API nghiệp vụ đã chạy. Quy tắc chung: README.md. P1/P2 ngoài baseline không
-    được suy diễn endpoint.'
+    'Contract đích, chưa phải API nghiệp vụ đã chạy. Quy tắc chung: README.md. P1/P2 ngoài
+    baseline không được suy diễn endpoint.'
 servers:
   - url: http://localhost:3000/api/catalog
     description: Qua gateway; /internal bị chặn tại gateway
@@ -39,7 +39,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -49,7 +49,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -59,7 +59,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -69,7 +69,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -79,7 +79,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -89,7 +89,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security: []
   /branches:
     get:
@@ -130,34 +130,34 @@ paths:
                     minimum: 0
               example:
                 items:
-                  - id: '20000000-0000-4000-8000-000000000001'
-                    tenantId: '10000000-0000-4000-8000-000000000001'
+                  - id: 20000000-0000-4000-8000-000000000001
+                    tenantId: 10000000-0000-4000-8000-000000000001
                     name: Chi nhánh Quận 1
                     address: Quận 1, TP. Hồ Chí Minh
                     lat: 10.77
                     lng: 106.7
                     openingHours:
                       - dayOfWeek: 0
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 1
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 2
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 3
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 4
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 5
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 6
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                     holidays: []
                     isActive: true
                 page: 1
@@ -172,7 +172,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -182,7 +182,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -192,7 +192,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -202,7 +202,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -212,7 +212,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -222,9 +222,9 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
-        - &id002
+        - &a2
           name: page
           in: query
           required: false
@@ -232,7 +232,7 @@ paths:
             type: integer
             minimum: 1
             default: 1
-        - &id003
+        - &a3
           name: pageSize
           in: query
           required: false
@@ -247,7 +247,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: q
           in: query
           required: false
@@ -257,7 +257,7 @@ paths:
       operationId: createBranches
       summary: Tạo branches
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: &id001
+      x-roles: &a1
         - TENANT_OWNER
       x-priority: P0
       responses:
@@ -268,34 +268,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/Branch'
               example:
-                id: '20000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
+                id: 20000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
                 name: Chi nhánh Quận 1
                 address: Quận 1, TP. Hồ Chí Minh
                 lat: 10.77
                 lng: 106.7
                 openingHours:
                   - dayOfWeek: 0
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 1
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 2
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 3
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 4
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 5
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 6
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                 holidays: []
                 isActive: true
         '400':
@@ -307,7 +307,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -317,7 +317,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -327,7 +327,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -337,7 +337,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -347,7 +347,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -357,7 +357,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: Idempotency-Key
           in: header
@@ -367,8 +367,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -385,9 +385,9 @@ paths:
       operationId: updateBranches
       summary: Thay thế cấu hình branches
       description:
-        Cập nhật đầy đủ; không sửa snapshot ngày đã publish. Nhánh BM chỉ sửa chi nhánh của mình; giá
-        cơ bản/category/service/type chỉ TO.
-      x-roles: &id007
+        Cập nhật đầy đủ; không sửa snapshot ngày đã publish. Nhánh BM chỉ sửa chi nhánh của
+        mình; giá cơ bản/category/service/type chỉ TO.
+      x-roles: &a7
         - TENANT_OWNER
         - BRANCH_MANAGER
       x-priority: P0
@@ -399,34 +399,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/Branch'
               example:
-                id: '20000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
+                id: 20000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
                 name: Chi nhánh Quận 1
                 address: Quận 1, TP. Hồ Chí Minh
                 lat: 10.77
                 lng: 106.7
                 openingHours:
                   - dayOfWeek: 0
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 1
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 2
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 3
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 4
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 5
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 6
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                 holidays: []
                 isActive: true
         '400':
@@ -438,7 +438,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -448,7 +448,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -458,7 +458,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -468,7 +468,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -478,7 +478,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -488,7 +488,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: branchId
           in: path
@@ -496,7 +496,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -505,8 +505,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -523,7 +523,7 @@ paths:
       operationId: activateBranches
       summary: Ẩn/mở lại branches
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: *id001
+      x-roles: *a1
       x-priority: P0
       responses:
         '200':
@@ -533,34 +533,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/Branch'
               example:
-                id: '20000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
+                id: 20000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
                 name: Chi nhánh Quận 1
                 address: Quận 1, TP. Hồ Chí Minh
                 lat: 10.77
                 lng: 106.7
                 openingHours:
                   - dayOfWeek: 0
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 1
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 2
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 3
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 4
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 5
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 6
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                 holidays: []
                 isActive: true
         '400':
@@ -572,7 +572,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -582,7 +582,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -592,7 +592,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -602,7 +602,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -612,7 +612,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -622,7 +622,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: branchId
           in: path
@@ -630,7 +630,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -639,8 +639,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -689,8 +689,8 @@ paths:
                     minimum: 0
               example:
                 items:
-                  - id: '40000000-0000-4000-8000-000000000001'
-                    tenantId: '10000000-0000-4000-8000-000000000001'
+                  - id: 40000000-0000-4000-8000-000000000001
+                    tenantId: 10000000-0000-4000-8000-000000000001
                     categoryId: null
                     name: Massage thư giãn
                     description: Dịch vụ demo
@@ -711,7 +711,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -721,7 +721,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -731,7 +731,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -741,7 +741,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -751,7 +751,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -761,17 +761,17 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
-        - *id002
-        - *id003
+        - *a2
+        - *a3
         - name: branchId
           in: query
           required: false
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: q
           in: query
           required: false
@@ -781,7 +781,7 @@ paths:
       operationId: createServices
       summary: Tạo services
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: &id004
+      x-roles: &a4
         - TENANT_OWNER
       x-priority: P0
       responses:
@@ -792,8 +792,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Service'
               example:
-                id: '40000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
+                id: 40000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
                 categoryId: null
                 name: Massage thư giãn
                 description: Dịch vụ demo
@@ -811,7 +811,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -821,7 +821,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -831,7 +831,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -841,7 +841,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -851,7 +851,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -861,7 +861,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: Idempotency-Key
           in: header
@@ -871,8 +871,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -888,9 +888,9 @@ paths:
       operationId: updateServices
       summary: Thay thế cấu hình services
       description:
-        Cập nhật đầy đủ; không sửa snapshot ngày đã publish. Nhánh BM chỉ sửa chi nhánh của mình; giá
-        cơ bản/category/service/type chỉ TO.
-      x-roles: *id004
+        Cập nhật đầy đủ; không sửa snapshot ngày đã publish. Nhánh BM chỉ sửa chi nhánh của
+        mình; giá cơ bản/category/service/type chỉ TO.
+      x-roles: *a4
       x-priority: P0
       responses:
         '200':
@@ -900,8 +900,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Service'
               example:
-                id: '40000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
+                id: 40000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
                 categoryId: null
                 name: Massage thư giãn
                 description: Dịch vụ demo
@@ -919,7 +919,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -929,7 +929,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -939,7 +939,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -949,7 +949,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -959,7 +959,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -969,7 +969,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: serviceId
           in: path
@@ -977,7 +977,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -986,8 +986,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -1003,7 +1003,7 @@ paths:
       operationId: activateServices
       summary: Ẩn/mở lại services
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: *id004
+      x-roles: *a4
       x-priority: P0
       responses:
         '200':
@@ -1013,8 +1013,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Service'
               example:
-                id: '40000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
+                id: 40000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
                 categoryId: null
                 name: Massage thư giãn
                 description: Dịch vụ demo
@@ -1032,7 +1032,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1042,7 +1042,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1052,7 +1052,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1062,7 +1062,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1072,7 +1072,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1082,7 +1082,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: serviceId
           in: path
@@ -1090,7 +1090,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -1099,8 +1099,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -1148,7 +1148,7 @@ paths:
                     minimum: 0
               example:
                 items:
-                  - id: '10000000-0000-4000-8000-000000000001'
+                  - id: 10000000-0000-4000-8000-000000000001
                     name: example-value
                     isActive: true
                 page: 1
@@ -1163,7 +1163,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1173,7 +1173,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1183,7 +1183,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1193,7 +1193,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1203,7 +1203,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1213,17 +1213,17 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
-        - *id002
-        - *id003
+        - *a2
+        - *a3
         - name: branchId
           in: query
           required: false
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: q
           in: query
           required: false
@@ -1233,7 +1233,7 @@ paths:
       operationId: createServiceCategories
       summary: Tạo service-categories
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: &id005
+      x-roles: &a5
         - TENANT_OWNER
       x-priority: P0
       responses:
@@ -1244,7 +1244,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Named'
               example:
-                id: '10000000-0000-4000-8000-000000000001'
+                id: 10000000-0000-4000-8000-000000000001
                 name: example-value
                 isActive: true
         '400':
@@ -1256,7 +1256,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1266,7 +1266,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1276,7 +1276,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1286,7 +1286,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1296,7 +1296,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1306,7 +1306,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: Idempotency-Key
           in: header
@@ -1316,8 +1316,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -1331,9 +1331,9 @@ paths:
       operationId: updateServiceCategories
       summary: Thay thế cấu hình service-categories
       description:
-        Cập nhật đầy đủ; không sửa snapshot ngày đã publish. Nhánh BM chỉ sửa chi nhánh của mình; giá
-        cơ bản/category/service/type chỉ TO.
-      x-roles: *id005
+        Cập nhật đầy đủ; không sửa snapshot ngày đã publish. Nhánh BM chỉ sửa chi nhánh của
+        mình; giá cơ bản/category/service/type chỉ TO.
+      x-roles: *a5
       x-priority: P0
       responses:
         '200':
@@ -1343,7 +1343,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Named'
               example:
-                id: '10000000-0000-4000-8000-000000000001'
+                id: 10000000-0000-4000-8000-000000000001
                 name: example-value
                 isActive: true
         '400':
@@ -1355,7 +1355,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1365,7 +1365,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1375,7 +1375,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1385,7 +1385,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1395,7 +1395,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1405,7 +1405,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: categoryId
           in: path
@@ -1413,7 +1413,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -1422,8 +1422,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -1437,7 +1437,7 @@ paths:
       operationId: activateServiceCategories
       summary: Ẩn/mở lại service-categories
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: *id005
+      x-roles: *a5
       x-priority: P0
       responses:
         '200':
@@ -1447,7 +1447,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Named'
               example:
-                id: '10000000-0000-4000-8000-000000000001'
+                id: 10000000-0000-4000-8000-000000000001
                 name: example-value
                 isActive: true
         '400':
@@ -1459,7 +1459,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1469,7 +1469,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1479,7 +1479,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1489,7 +1489,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1499,7 +1499,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1509,7 +1509,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: categoryId
           in: path
@@ -1517,7 +1517,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -1526,8 +1526,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -1575,7 +1575,7 @@ paths:
                     minimum: 0
               example:
                 items:
-                  - id: '10000000-0000-4000-8000-000000000001'
+                  - id: 10000000-0000-4000-8000-000000000001
                     name: example-value
                     isActive: true
                 page: 1
@@ -1590,7 +1590,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1600,7 +1600,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1610,7 +1610,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1620,7 +1620,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1630,7 +1630,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1640,17 +1640,17 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
-        - *id002
-        - *id003
+        - *a2
+        - *a3
         - name: branchId
           in: query
           required: false
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: q
           in: query
           required: false
@@ -1660,7 +1660,7 @@ paths:
       operationId: createResourceTypes
       summary: Tạo resource-types
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: &id006
+      x-roles: &a6
         - TENANT_OWNER
       x-priority: P0
       responses:
@@ -1671,7 +1671,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Named'
               example:
-                id: '10000000-0000-4000-8000-000000000001'
+                id: 10000000-0000-4000-8000-000000000001
                 name: example-value
                 isActive: true
         '400':
@@ -1683,7 +1683,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1693,7 +1693,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1703,7 +1703,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1713,7 +1713,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1723,7 +1723,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1733,7 +1733,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: Idempotency-Key
           in: header
@@ -1743,8 +1743,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -1758,9 +1758,9 @@ paths:
       operationId: updateResourceTypes
       summary: Thay thế cấu hình resource-types
       description:
-        Cập nhật đầy đủ; không sửa snapshot ngày đã publish. Nhánh BM chỉ sửa chi nhánh của mình; giá
-        cơ bản/category/service/type chỉ TO.
-      x-roles: *id006
+        Cập nhật đầy đủ; không sửa snapshot ngày đã publish. Nhánh BM chỉ sửa chi nhánh của
+        mình; giá cơ bản/category/service/type chỉ TO.
+      x-roles: *a6
       x-priority: P0
       responses:
         '200':
@@ -1770,7 +1770,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Named'
               example:
-                id: '10000000-0000-4000-8000-000000000001'
+                id: 10000000-0000-4000-8000-000000000001
                 name: example-value
                 isActive: true
         '400':
@@ -1782,7 +1782,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1792,7 +1792,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1802,7 +1802,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1812,7 +1812,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1822,7 +1822,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1832,7 +1832,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: typeId
           in: path
@@ -1840,7 +1840,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -1849,8 +1849,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -1864,7 +1864,7 @@ paths:
       operationId: activateResourceTypes
       summary: Ẩn/mở lại resource-types
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: *id006
+      x-roles: *a6
       x-priority: P0
       responses:
         '200':
@@ -1874,7 +1874,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Named'
               example:
-                id: '10000000-0000-4000-8000-000000000001'
+                id: 10000000-0000-4000-8000-000000000001
                 name: example-value
                 isActive: true
         '400':
@@ -1886,7 +1886,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -1896,7 +1896,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -1906,7 +1906,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -1916,7 +1916,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -1926,7 +1926,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -1936,7 +1936,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: typeId
           in: path
@@ -1944,7 +1944,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -1953,8 +1953,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -2003,10 +2003,10 @@ paths:
                     minimum: 0
               example:
                 items:
-                  - id: '60000000-0000-4000-8000-000000000001'
-                    tenantId: '10000000-0000-4000-8000-000000000001'
-                    branchId: '20000000-0000-4000-8000-000000000001'
-                    typeId: '60000000-0000-4000-8000-000000000002'
+                  - id: 60000000-0000-4000-8000-000000000001
+                    tenantId: 10000000-0000-4000-8000-000000000001
+                    branchId: 20000000-0000-4000-8000-000000000001
+                    typeId: 60000000-0000-4000-8000-000000000002
                     name: Phòng 1
                     status: AVAILABLE
                     isActive: true
@@ -2022,7 +2022,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -2032,7 +2032,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -2042,7 +2042,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -2052,7 +2052,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -2062,7 +2062,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -2072,17 +2072,17 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
-        - *id002
-        - *id003
+        - *a2
+        - *a3
         - name: branchId
           in: query
           required: false
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: q
           in: query
           required: false
@@ -2092,7 +2092,7 @@ paths:
       operationId: createResources
       summary: Tạo resources
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: *id007
+      x-roles: *a7
       x-priority: P0
       responses:
         '201':
@@ -2102,10 +2102,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/Resource'
               example:
-                id: '60000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
-                branchId: '20000000-0000-4000-8000-000000000001'
-                typeId: '60000000-0000-4000-8000-000000000002'
+                id: 60000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
+                branchId: 20000000-0000-4000-8000-000000000001
+                typeId: 60000000-0000-4000-8000-000000000002
                 name: Phòng 1
                 status: AVAILABLE
                 isActive: true
@@ -2118,7 +2118,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -2128,7 +2128,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -2138,7 +2138,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -2148,7 +2148,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -2158,7 +2158,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -2168,7 +2168,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: Idempotency-Key
           in: header
@@ -2178,8 +2178,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -2187,17 +2187,17 @@ paths:
             schema:
               $ref: '#/components/schemas/ResourceInput'
             example:
-              branchId: '10000000-0000-4000-8000-000000000001'
-              typeId: '10000000-0000-4000-8000-000000000001'
+              branchId: 10000000-0000-4000-8000-000000000001
+              typeId: 10000000-0000-4000-8000-000000000001
               name: example-value
   /resources/{resourceId}:
     put:
       operationId: updateResources
       summary: Thay thế cấu hình resources
       description:
-        Cập nhật đầy đủ; không sửa snapshot ngày đã publish. Nhánh BM chỉ sửa chi nhánh của mình; giá
-        cơ bản/category/service/type chỉ TO.
-      x-roles: *id007
+        Cập nhật đầy đủ; không sửa snapshot ngày đã publish. Nhánh BM chỉ sửa chi nhánh của
+        mình; giá cơ bản/category/service/type chỉ TO.
+      x-roles: *a7
       x-priority: P0
       responses:
         '200':
@@ -2207,10 +2207,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/Resource'
               example:
-                id: '60000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
-                branchId: '20000000-0000-4000-8000-000000000001'
-                typeId: '60000000-0000-4000-8000-000000000002'
+                id: 60000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
+                branchId: 20000000-0000-4000-8000-000000000001
+                typeId: 60000000-0000-4000-8000-000000000002
                 name: Phòng 1
                 status: AVAILABLE
                 isActive: true
@@ -2223,7 +2223,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -2233,7 +2233,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -2243,7 +2243,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -2253,7 +2253,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -2263,7 +2263,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -2273,7 +2273,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: resourceId
           in: path
@@ -2281,7 +2281,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -2290,8 +2290,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -2299,15 +2299,15 @@ paths:
             schema:
               $ref: '#/components/schemas/ResourceInput'
             example:
-              branchId: '10000000-0000-4000-8000-000000000001'
-              typeId: '10000000-0000-4000-8000-000000000001'
+              branchId: 10000000-0000-4000-8000-000000000001
+              typeId: 10000000-0000-4000-8000-000000000001
               name: example-value
   /resources/{resourceId}/active:
     patch:
       operationId: activateResources
       summary: Ẩn/mở lại resources
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: *id007
+      x-roles: *a7
       x-priority: P0
       responses:
         '200':
@@ -2317,10 +2317,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/Resource'
               example:
-                id: '60000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
-                branchId: '20000000-0000-4000-8000-000000000001'
-                typeId: '60000000-0000-4000-8000-000000000002'
+                id: 60000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
+                branchId: 20000000-0000-4000-8000-000000000001
+                typeId: 60000000-0000-4000-8000-000000000002
                 name: Phòng 1
                 status: AVAILABLE
                 isActive: true
@@ -2333,7 +2333,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -2343,7 +2343,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -2353,7 +2353,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -2363,7 +2363,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -2373,7 +2373,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -2383,7 +2383,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: resourceId
           in: path
@@ -2391,7 +2391,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -2400,8 +2400,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -2415,7 +2415,7 @@ paths:
       operationId: setRequirements
       summary: Định mức tài nguyên
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: *id007
+      x-roles: *a7
       x-priority: P0
       responses:
         '200':
@@ -2435,7 +2435,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -2445,7 +2445,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -2455,7 +2455,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -2465,7 +2465,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -2475,7 +2475,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -2485,7 +2485,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: serviceId
           in: path
@@ -2493,7 +2493,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -2502,8 +2502,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -2516,7 +2516,7 @@ paths:
       operationId: getRequirements
       summary: Xem định mức tài nguyên
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: *id007
+      x-roles: *a7
       x-priority: P0
       responses:
         '200':
@@ -2536,7 +2536,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -2546,7 +2546,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -2556,7 +2556,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -2566,7 +2566,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -2576,7 +2576,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -2586,7 +2586,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: serviceId
           in: path
@@ -2594,13 +2594,13 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
   /resources/{resourceId}/status:
     patch:
       operationId: setResourceStatus
       summary: Sẵn sàng/bảo trì
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: *id007
+      x-roles: *a7
       x-priority: P0
       responses:
         '200':
@@ -2610,10 +2610,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/Resource'
               example:
-                id: '60000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
-                branchId: '20000000-0000-4000-8000-000000000001'
-                typeId: '60000000-0000-4000-8000-000000000002'
+                id: 60000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
+                branchId: 20000000-0000-4000-8000-000000000001
+                typeId: 60000000-0000-4000-8000-000000000002
                 name: Phòng 1
                 status: AVAILABLE
                 isActive: true
@@ -2626,7 +2626,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -2636,7 +2636,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -2646,7 +2646,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -2656,7 +2656,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -2666,7 +2666,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -2676,7 +2676,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: resourceId
           in: path
@@ -2684,7 +2684,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -2693,8 +2693,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -2741,34 +2741,34 @@ paths:
                     minimum: 0
               example:
                 items:
-                  - id: '20000000-0000-4000-8000-000000000001'
-                    tenantId: '10000000-0000-4000-8000-000000000001'
+                  - id: 20000000-0000-4000-8000-000000000001
+                    tenantId: 10000000-0000-4000-8000-000000000001
                     name: Chi nhánh Quận 1
                     address: Quận 1, TP. Hồ Chí Minh
                     lat: 10.77
                     lng: 106.7
                     openingHours:
                       - dayOfWeek: 0
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 1
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 2
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 3
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 4
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 5
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                       - dayOfWeek: 6
-                        open: '09:00'
-                        close: '18:00'
+                        open: 09:00
+                        close: 18:00
                     holidays: []
                     isActive: true
                 page: 1
@@ -2783,7 +2783,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -2793,7 +2793,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -2803,7 +2803,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -2813,7 +2813,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -2823,7 +2823,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -2833,7 +2833,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security: []
       parameters:
         - name: tenantId
@@ -2842,9 +2842,9 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
-        - *id002
-        - *id003
+            example: 10000000-0000-4000-8000-000000000001
+        - *a2
+        - *a3
   /public/tenants/{tenantId}/services:
     get:
       operationId: publicServices
@@ -2883,8 +2883,8 @@ paths:
                     minimum: 0
               example:
                 items:
-                  - id: '40000000-0000-4000-8000-000000000001'
-                    tenantId: '10000000-0000-4000-8000-000000000001'
+                  - id: 40000000-0000-4000-8000-000000000001
+                    tenantId: 10000000-0000-4000-8000-000000000001
                     categoryId: null
                     name: Massage thư giãn
                     description: Dịch vụ demo
@@ -2904,7 +2904,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -2914,7 +2914,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -2924,7 +2924,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -2934,7 +2934,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -2944,7 +2944,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -2954,7 +2954,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security: []
       parameters:
         - name: tenantId
@@ -2963,21 +2963,21 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: branchId
           in: query
           required: true
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: q
           in: query
           required: false
           schema:
             type: string
-        - *id002
-        - *id003
+        - *a2
+        - *a3
   /public/tenants/{tenantId}/services/{serviceId}:
     get:
       operationId: publicService
@@ -2994,8 +2994,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicService'
               example:
-                id: '40000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
+                id: 40000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
                 categoryId: null
                 name: Massage thư giãn
                 description: Dịch vụ demo
@@ -3012,7 +3012,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -3022,7 +3022,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -3032,7 +3032,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -3042,7 +3042,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -3052,7 +3052,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -3062,7 +3062,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security: []
       parameters:
         - name: tenantId
@@ -3071,29 +3071,29 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: serviceId
           in: path
           required: true
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: branchId
           in: query
           required: true
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
   /branches/{branchId}/planning-days:
     post:
       operationId: publishCatalogDay
       summary: Publish snapshot cấu hình ngày
-      description:
-        '[đã chốt] Publish idempotent và bất biến. Snapshot giá, giờ mở cửa, nghỉ lễ, tài nguyên, requirements.
-        Sửa master chỉ ảnh hưởng ngày chưa publish; không có endpoint sửa/xóa snapshot P0.'
-      x-roles: *id007
+      description: '[đã chốt] Publish idempotent và bất biến. Snapshot giá, giờ mở cửa, nghỉ lễ, tài
+        nguyên, requirements. Sửa master chỉ ảnh hưởng ngày chưa publish; không có endpoint sửa/xóa
+        snapshot P0.'
+      x-roles: *a7
       x-priority: P0
       responses:
         '201':
@@ -3103,10 +3103,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublishedDay'
               example:
-                branchId: '20000000-0000-4000-8000-000000000001'
-                date: '2026-11-16'
+                branchId: 20000000-0000-4000-8000-000000000001
+                date: 2026-11-16
                 revision: 1
-                publishedAt: '2026-11-15T02:00:00Z'
+                publishedAt: 2026-11-15T02:00:00Z
         '400':
           description: VALIDATION_ERROR
           content:
@@ -3116,7 +3116,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -3126,7 +3126,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -3136,7 +3136,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -3146,7 +3146,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: PLANNING_DAY_PUBLISHED
           content:
@@ -3156,7 +3156,7 @@ paths:
               example:
                 code: PLANNING_DAY_PUBLISHED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -3166,7 +3166,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: branchId
           in: path
@@ -3174,7 +3174,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: Idempotency-Key
           in: header
           required: true
@@ -3183,8 +3183,8 @@ paths:
             minLength: 8
             maxLength: 128
           description:
-            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT; TTL
-            24h.
+            Cùng key + actor + operation + body trả kết quả cũ; khác body 409 IDEMPOTENCY_CONFLICT;
+            TTL 24h.
       requestBody:
         required: true
         content:
@@ -3192,12 +3192,12 @@ paths:
             schema:
               $ref: '#/components/schemas/PublishDay'
             example:
-              date: '2026-11-16'
+              date: 2026-11-16
     get:
       operationId: listCatalogDays
       summary: Xem các ngày catalog đã publish
       description: Quy tắc nghiệp vụ xem docs/01-business-baseline.md.
-      x-roles: *id007
+      x-roles: *a7
       x-priority: P0
       responses:
         '200':
@@ -3229,10 +3229,10 @@ paths:
                     minimum: 0
               example:
                 items:
-                  - branchId: '20000000-0000-4000-8000-000000000001'
-                    date: '2026-11-16'
+                  - branchId: 20000000-0000-4000-8000-000000000001
+                    date: 2026-11-16
                     revision: 1
-                    publishedAt: '2026-11-15T02:00:00Z'
+                    publishedAt: 2026-11-15T02:00:00Z
                 page: 1
                 pageSize: 20
                 total: 1
@@ -3245,7 +3245,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -3255,7 +3255,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -3265,7 +3265,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -3275,7 +3275,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: CONFLICT
           content:
@@ -3285,7 +3285,7 @@ paths:
               example:
                 code: CONFLICT
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -3295,7 +3295,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       parameters:
         - name: branchId
           in: path
@@ -3303,23 +3303,23 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: from
           in: query
           required: true
           schema:
             type: string
             format: date
-            example: '2026-11-16'
+            example: 2026-11-16
         - name: to
           in: query
           required: true
           schema:
             type: string
             format: date
-            example: '2026-11-16'
-        - *id002
-        - *id003
+            example: 2026-11-16
+        - *a2
+        - *a3
   /internal/branches/{branchId}/planning-days/{date}:
     get:
       operationId: catalogPlanningDay
@@ -3336,26 +3336,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogPlanning'
               example:
-                tenantId: '10000000-0000-4000-8000-000000000001'
-                branchId: '20000000-0000-4000-8000-000000000001'
-                date: '2026-11-16'
+                tenantId: 10000000-0000-4000-8000-000000000001
+                branchId: 20000000-0000-4000-8000-000000000001
+                date: 2026-11-16
                 revision: 1
-                openAt: '2026-11-16T02:00:00Z'
-                closeAt: '2026-11-16T11:00:00Z'
+                openAt: 2026-11-16T02:00:00Z
+                closeAt: 2026-11-16T11:00:00Z
                 services:
-                  - id: '40000000-0000-4000-8000-000000000001'
+                  - id: 40000000-0000-4000-8000-000000000001
                     name: Massage thư giãn
                     durationMinutes: 60
                     unitPrice: 500000
                     commissionRate: 0.05
                     requirements:
-                      - resourceTypeId: '60000000-0000-4000-8000-000000000002'
+                      - resourceTypeId: 60000000-0000-4000-8000-000000000002
                         quantity: 1
                 resources:
-                  - id: '60000000-0000-4000-8000-000000000001'
-                    tenantId: '10000000-0000-4000-8000-000000000001'
-                    branchId: '20000000-0000-4000-8000-000000000001'
-                    typeId: '60000000-0000-4000-8000-000000000002'
+                  - id: 60000000-0000-4000-8000-000000000001
+                    tenantId: 10000000-0000-4000-8000-000000000001
+                    branchId: 20000000-0000-4000-8000-000000000001
+                    typeId: 60000000-0000-4000-8000-000000000002
                     name: Phòng 1
                     status: AVAILABLE
                     isActive: true
@@ -3368,7 +3368,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -3378,7 +3378,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -3388,7 +3388,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -3398,7 +3398,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '409':
           description: PLANNING_DAY_NOT_PUBLISHED
           content:
@@ -3408,7 +3408,7 @@ paths:
               example:
                 code: PLANNING_DAY_NOT_PUBLISHED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -3418,7 +3418,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security:
         - internalAuth: []
       x-internal: true
@@ -3429,29 +3429,29 @@ paths:
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
         - name: date
           in: path
           required: true
           schema:
             type: string
             format: date
-            example: '2026-11-16'
+            example: 2026-11-16
         - name: tenantId
           in: query
           required: true
           schema:
             type: string
             format: uuid
-            example: '10000000-0000-4000-8000-000000000001'
+            example: 10000000-0000-4000-8000-000000000001
   /internal/branches/{branchId}:
     get:
       operationId: getInternalBranch
       summary: Metadata branch để workforce kiểm điều động/ca
       description:
-        Service token và JWT TO/BM bắt buộc. tenantId phải bằng tenant JWT và branch. BM được đọc metadata
-        branch nhận điều động cùng tenant; quyền sửa staff vẫn theo branch gốc. Branch ngoài tenant404, inactive
-        không được tạo ca/profile.
+        Service token và JWT TO/BM bắt buộc. tenantId phải bằng tenant JWT và branch. BM được
+        đọc metadata branch nhận điều động cùng tenant; quyền sửa staff vẫn theo branch gốc. Branch
+        ngoài tenant404, inactive không được tạo ca/profile.
       x-roles:
         - INTERNAL
       x-priority: P0
@@ -3463,34 +3463,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/Branch'
               example:
-                id: '20000000-0000-4000-8000-000000000001'
-                tenantId: '10000000-0000-4000-8000-000000000001'
+                id: 20000000-0000-4000-8000-000000000001
+                tenantId: 10000000-0000-4000-8000-000000000001
                 name: Chi nhánh Quận 1
                 address: Quận 1, TP. Hồ Chí Minh
                 lat: 10.77
                 lng: 106.7
                 openingHours:
                   - dayOfWeek: 0
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 1
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 2
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 3
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 4
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 5
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                   - dayOfWeek: 6
-                    open: '09:00'
-                    close: '18:00'
+                    open: 09:00
+                    close: 18:00
                 holidays: []
                 isActive: true
         '400':
@@ -3502,7 +3502,7 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '401':
           description: UNAUTHENTICATED
           content:
@@ -3512,7 +3512,7 @@ paths:
               example:
                 code: UNAUTHENTICATED
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '403':
           description: FORBIDDEN
           content:
@@ -3522,7 +3522,7 @@ paths:
               example:
                 code: FORBIDDEN
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '404':
           description: NOT_FOUND
           content:
@@ -3532,7 +3532,7 @@ paths:
               example:
                 code: NOT_FOUND
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
         '503':
           description: DEPENDENCY_UNAVAILABLE
           content:
@@ -3542,7 +3542,7 @@ paths:
               example:
                 code: DEPENDENCY_UNAVAILABLE
                 message: Yêu cầu không thể thực hiện
-                requestId: '10000000-0000-4000-8000-000000000001'
+                requestId: 10000000-0000-4000-8000-000000000001
       security:
         - internalAuth: []
           bearerAuth: []
@@ -3563,6 +3563,51 @@ paths:
       x-actor-roles:
         - TENANT_OWNER
         - BRANCH_MANAGER
+  /internal/tenants/{tenantId}/usage:
+    get:
+      operationId: internalTenantUsage
+      summary: Số chi nhánh đang hoạt động
+      description:
+        CR-001. Bắt buộc cả JWT thật và X-Internal-Token. SA hoặc chủ đúng tenant. Gateway chặn
+        /internal.
+      x-roles:
+        - SUPER_ADMIN
+        - TENANT_OWNER
+      x-priority: P1
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Internal-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            maxLength: 512
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - activeBranches
+                properties:
+                  activeBranches:
+                    type: integer
+                    minimum: 0
+                    maximum: 2147483647
+        '401':
+          description: UNAUTHENTICATED
+        '403':
+          description: FORBIDDEN
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
 components:
   securitySchemes:
     bearerAuth:
@@ -3591,7 +3636,7 @@ components:
         requestId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         details:
           type: array
           items:
@@ -3639,11 +3684,11 @@ components:
         open:
           type: string
           pattern: ^([01]\d|2[0-3]):[0-5]\d$
-          example: '09:00'
+          example: 09:00
         close:
           type: string
           pattern: ^([01]\d|2[0-3]):[0-5]\d$
-          example: '18:00'
+          example: 18:00
     BranchInput:
       type: object
       additionalProperties: false
@@ -3679,7 +3724,7 @@ components:
           items:
             type: string
             format: date
-            example: '2026-11-16'
+            example: 2026-11-16
     Branch:
       type: object
       additionalProperties: false
@@ -3697,11 +3742,11 @@ components:
         id:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         tenantId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         name:
           type: string
         address:
@@ -3721,7 +3766,7 @@ components:
           items:
             type: string
             format: date
-            example: '2026-11-16'
+            example: 2026-11-16
         isActive:
           type: boolean
     NamedInput:
@@ -3745,7 +3790,7 @@ components:
         id:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         name:
           type: string
         isActive:
@@ -3761,7 +3806,7 @@ components:
         categoryId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
           nullable: true
         name:
           type: string
@@ -3810,15 +3855,15 @@ components:
         id:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         tenantId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         categoryId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
           nullable: true
         name:
           type: string
@@ -3857,11 +3902,11 @@ components:
         branchId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         typeId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         name:
           type: string
           minLength: 1
@@ -3881,19 +3926,19 @@ components:
         id:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         tenantId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         branchId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         typeId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         name:
           type: string
         status:
@@ -3913,7 +3958,7 @@ components:
         resourceTypeId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         quantity:
           type: integer
           minimum: 1
@@ -3956,7 +4001,7 @@ components:
         date:
           type: string
           format: date
-          example: '2026-11-16'
+          example: 2026-11-16
     PublishedDay:
       type: object
       additionalProperties: false
@@ -3969,18 +4014,18 @@ components:
         branchId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         date:
           type: string
           format: date
-          example: '2026-11-16'
+          example: 2026-11-16
         revision:
           type: integer
           minimum: 1
         publishedAt:
           type: string
           format: date-time
-          example: '2026-11-16T02:00:00Z'
+          example: 2026-11-16T02:00:00Z
     CatalogPlanning:
       type: object
       additionalProperties: false
@@ -3997,27 +4042,27 @@ components:
         tenantId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         branchId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         date:
           type: string
           format: date
-          example: '2026-11-16'
+          example: 2026-11-16
         revision:
           type: integer
           minimum: 1
         openAt:
           type: string
           format: date-time
-          example: '2026-11-16T02:00:00Z'
+          example: 2026-11-16T02:00:00Z
           nullable: true
         closeAt:
           type: string
           format: date-time
-          example: '2026-11-16T02:00:00Z'
+          example: 2026-11-16T02:00:00Z
           nullable: true
         services:
           type: array
@@ -4035,7 +4080,7 @@ components:
               id:
                 type: string
                 format: uuid
-                example: '10000000-0000-4000-8000-000000000001'
+                example: 10000000-0000-4000-8000-000000000001
               name:
                 type: string
               durationMinutes:
@@ -4080,15 +4125,15 @@ components:
         id:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         tenantId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
         categoryId:
           type: string
           format: uuid
-          example: '10000000-0000-4000-8000-000000000001'
+          example: 10000000-0000-4000-8000-000000000001
           nullable: true
         name:
           type: string
@@ -4110,5 +4155,6 @@ components:
         isActive:
           type: boolean
 x-baseline-status: frozen
-x-baseline-version: '1.0.1'
-x-baseline-frozen-at: '2026-11-15'
+x-baseline-version: 1.0.1
+x-baseline-frozen-at: 2026-11-15
+x-approved-extension: CR-001

@@ -11,7 +11,7 @@ const { parseCompletedEvent } = require('../dist/application/completed-event');
 const FIXTURES = join(__dirname, 'fixtures', 'events');
 const EVENTS_MD = join(__dirname, '..', '..', '..', 'docs', 'contracts', 'events.md');
 const schema = JSON.parse(readFileSync(EVENTS_MD, 'utf8').match(/```json\s*\n([\s\S]*?)\n```/)[1]);
-const ajv = new Ajv({ allErrors: true, strict: false });
+const ajv = new Ajv({ allErrors: true, strict: false, multipleOfPrecision: 8 });
 addFormats(ajv);
 const validate = ajv.compile(schema);
 const base = JSON.parse(readFileSync(join(FIXTURES, 'completed-500k.json'), 'utf8'));
@@ -95,4 +95,17 @@ test('rejected event exposes eventId only when it is a valid uuid', () => {
     type: base.type,
   });
   assert.deepEqual(parseCompletedEvent(null), { ok: false, eventId: null, type: 'unknown' });
+});
+
+test('all four-decimal rates survive event parsing without binary division errors', () => {
+  for (let units = 0; units <= 10000; units++) {
+    const event = clone(base);
+    const rate = units / 10000;
+    event.payload.appointment.taxRate = rate;
+    event.payload.appointment.items[0].serviceCommissionRate = rate;
+    event.payload.appointment.items[0].staffCommissionRate = rate;
+    assert.equal(parseCompletedEvent(event).ok, true, `four-decimal rate ${rate}`);
+  }
+  for (const rate of [0.00001, 0.08001, -0.0001, 1.0001, NaN, Infinity])
+    assert.equal(parseCompletedEvent(set('payload.appointment.taxRate', rate)).ok, false);
 });

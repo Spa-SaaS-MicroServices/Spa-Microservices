@@ -37,8 +37,8 @@ export function App() {
   useEffect(() => {
     if (!loading && user && portal === 'ADMIN' && path === '/') {
       const target = {
-        SUPER_ADMIN: '/',
-        TENANT_OWNER: '/catalog/branches',
+        SUPER_ADMIN: '/platform',
+        TENANT_OWNER: '/platform/workspace',
         BRANCH_MANAGER: '/booking/calendar',
         RECEPTIONIST: '/booking/calendar',
         STAFF: '/my-schedule',
@@ -201,15 +201,17 @@ export function App() {
       </Card>
     );
   return (
-    <div className="site-shell">
+    <div className={user && portal === 'ADMIN' ? 'site-shell admin-workspace' : 'site-shell'}>
       <header className="site-header">
         <div className="site-header-inner">
           <Brand compact={portal === 'ADMIN'} />
           <nav aria-label="Điều hướng chính">
-            <a className={path === '/' ? 'nav-link active' : 'nav-link'} href="/">
-              <Home size={16} />
-              <span>Trang chính</span>
-            </a>
+            {user?.role !== 'SUPER_ADMIN' && (
+              <a className={path === '/' ? 'nav-link active' : 'nav-link'} href="/">
+                <Home size={16} />
+                <span>Trang chính</span>
+              </a>
+            )}
             {visible.map((route) => (
               <a
                 key={route.path}
@@ -245,7 +247,7 @@ export function App() {
       <footer className="site-footer">
         <Brand compact={portal === 'ADMIN'} />
         <p>Chăm sóc tận tâm, an nhiên mỗi ngày.</p>
-        <span>© {new Date().getFullYear()} An Nhiên Spa</span>
+        <span>© {new Date().getFullYear()} SpaSaaS</span>
       </footer>
     </div>
   );

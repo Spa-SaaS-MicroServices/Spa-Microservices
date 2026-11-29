@@ -1,4 +1,11 @@
 export const routeLabels: Record<string, string> = {
+  '/platform': 'Tổng quan',
+  '/platform/tenants': 'Duyệt & quản lý spa',
+  '/platform/plans': 'Gói sử dụng',
+  '/platform/owners': 'Tài khoản chủ spa',
+  '/platform/workspace': 'Không gian spa',
+  '/platform/legal': 'Hồ sơ pháp lý',
+  '/platform/staff': 'Tài khoản nhân sự',
   '/profile': 'Hồ sơ',
   '/catalog/branches': 'Chi nhánh',
   '/catalog/services': 'Dịch vụ',
@@ -14,7 +21,6 @@ export const routeLabels: Record<string, string> = {
   '/booking/appointments': 'Lịch hẹn của tôi',
   '/checkout': 'Thu ngân',
   '/checkout/transactions': 'Giao dịch',
-  '/checkout/notifications': 'Nhật ký email',
   '/checkout/invoices': 'Hóa đơn của tôi',
 };
 export function safeReturnTo(value: string | null) {

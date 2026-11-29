@@ -157,7 +157,7 @@ export function Login() {
       </form>
       {portal === 'CUSTOMER' && (
         <p className="auth-switch-note">
-          Lần đầu đến với An Nhiên?{' '}
+          Lần đầu đến với SpaSaaS?{' '}
           <a href="/register">
             Tạo tài khoản mới <ArrowRight size={13} />
           </a>
