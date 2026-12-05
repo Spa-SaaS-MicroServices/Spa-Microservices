@@ -15,6 +15,7 @@ import {
   PageHeader,
   Pager,
   WEEKDAYS,
+  WeeklyHours,
   formatDate,
   tableHeadClass,
   useIdempotencyKey,
@@ -272,24 +273,47 @@ function BranchForm({
   );
 }
 
-function ActiveToggle({ branch, onDone }: { branch: Branch; onDone: () => void }) {
+function BranchActions({
+  branch,
+  canToggle,
+  onEdit,
+  onDone,
+}: {
+  branch: Branch;
+  canToggle: boolean;
+  onEdit: () => void;
+  onDone: () => void;
+}) {
   const submit = useSubmit();
   const key = useIdempotencyKey({ id: branch.id, isActive: !branch.isActive });
   return (
-    <span className="inline-flex flex-col items-end gap-1">
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={submit.busy}
-        onClick={async () =>
-          (await submit.run(() => catalogApi.setBranchActive(branch.id, !branch.isActive, key))) &&
-          onDone()
-        }
-      >
-        {branch.isActive ? <EyeOff /> : <Eye />} {branch.isActive ? 'Ẩn' : 'Hiện lại'}
-      </Button>
-      {submit.error && <ErrorAlert error={submit.error} />}
-    </span>
+    <>
+      <div className="flex justify-end gap-2 whitespace-nowrap">
+        <Button variant="outline" size="sm" onClick={onEdit}>
+          <Pencil /> Sửa
+        </Button>
+        {canToggle && (
+          <Button
+            className="min-w-24"
+            variant="outline"
+            size="sm"
+            disabled={submit.busy}
+            onClick={async () =>
+              (await submit.run(() =>
+                catalogApi.setBranchActive(branch.id, !branch.isActive, key),
+              )) && onDone()
+            }
+          >
+            {branch.isActive ? <EyeOff /> : <Eye />} {branch.isActive ? 'Ẩn' : 'Hiện lại'}
+          </Button>
+        )}
+      </div>
+      {submit.error && (
+        <div className="mt-2 ml-auto max-w-48 text-left">
+          <ErrorAlert error={submit.error} />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -312,7 +336,12 @@ export function BranchesPage() {
   else
     body = (
       <>
-        <div className="overflow-x-auto">
+        <div
+          role="region"
+          aria-label="Danh sách chi nhánh"
+          tabIndex={0}
+          className="overflow-x-auto"
+        >
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead>
               <tr className={tableHeadClass}>
@@ -322,7 +351,7 @@ export function BranchesPage() {
                 <th scope="col" className="px-3 py-3">
                   Giờ mở cửa
                 </th>
-                <th scope="col" className="px-3 py-3">
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">
                   Ngày nghỉ
                 </th>
                 <th scope="col" className="px-3 py-3">
@@ -336,31 +365,29 @@ export function BranchesPage() {
             <tbody>
               {state.data.items.map((branch) => (
                 <tr key={branch.id} className="border-b border-border/60 last:border-0">
-                  <td className="px-3 py-3">
+                  <td className="min-w-36 px-3 py-3">
                     <span className="font-semibold">{branch.name}</span>
                     <span className="block text-xs text-muted-foreground">{branch.address}</span>
                   </td>
-                  <td className="px-3 py-3 text-xs">
-                    {branch.openingHours.length === 0
-                      ? 'Chưa cấu hình'
-                      : branch.openingHours
-                          .map((w) => `${WEEKDAYS[w.dayOfWeek]} ${w.open}–${w.close}`)
-                          .join(', ')}
+                  <td className="min-w-44 px-3 py-3">
+                    <WeeklyHours hours={branch.openingHours} />
                   </td>
-                  <td className="px-3 py-3 text-xs">
+                  <td className="px-3 py-3 text-xs whitespace-nowrap">
                     <CalendarX size={12} className="mr-1 inline" />
                     {branch.holidays.length} ngày
                   </td>
-                  <td className="px-3 py-3">
+                  <td className="px-3 py-3 whitespace-nowrap">
                     <Badge>{branch.isActive ? 'Đang hoạt động' : 'Đã ẩn'}</Badge>
                   </td>
-                  <td className="space-x-2 px-3 py-3 text-right">
+                  <td className="px-3 py-3">
                     {(isOwner || branch.id === user?.branchId) && (
-                      <Button variant="outline" size="sm" onClick={() => setEditing(branch)}>
-                        <Pencil /> Sửa
-                      </Button>
+                      <BranchActions
+                        branch={branch}
+                        canToggle={isOwner}
+                        onEdit={() => setEditing(branch)}
+                        onDone={reload}
+                      />
                     )}
-                    {isOwner && <ActiveToggle branch={branch} onDone={reload} />}
                   </td>
                 </tr>
               ))}

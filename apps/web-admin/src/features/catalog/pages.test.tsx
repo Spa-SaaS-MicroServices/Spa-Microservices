@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as auth from '../../lib/auth';
 import { portal } from '../../lib/auth';
@@ -139,6 +139,47 @@ describe('form validation mirrors BR04/BR05', () => {
 });
 
 describe('admin screens', () => {
+  it('shows weekly hours in calendar order and keeps dates off and visibility separate', async () => {
+    if (portal !== 'ADMIN') return;
+    signIn('TENANT_OWNER');
+    vi.spyOn(catalogApi, 'listBranches').mockResolvedValue(
+      page([
+        {
+          ...branch(A1, 'An Nhiên Q1'),
+          openingHours: [
+            { dayOfWeek: 0, open: '10:00', close: '17:00' },
+            { dayOfWeek: 1, open: '09:00', close: '18:00' },
+          ],
+        },
+        { ...branch(A2, 'An Nhiên Q3'), openingHours: [], isActive: false },
+      ]),
+    );
+    render(<BranchesPage />);
+
+    const active = within(await screen.findByRole('row', { name: /An Nhiên Q1/ }));
+    expect(active.getAllByRole('term').map((day) => day.textContent)).toEqual([
+      'Thứ hai',
+      'Thứ ba',
+      'Thứ tư',
+      'Thứ năm',
+      'Thứ sáu',
+      'Thứ bảy',
+      'Chủ nhật',
+    ]);
+    expect(active.getAllByRole('definition').map((hours) => hours.textContent)).toEqual([
+      '09:00–18:00',
+      ...Array(5).fill('Đóng cửa'),
+      '10:00–17:00',
+    ]);
+    expect(active.getByText('1 ngày')).toBeTruthy();
+    expect(active.getByRole('button', { name: 'Sửa' })).toBeTruthy();
+    expect(active.getByRole('button', { name: 'Ẩn' })).toBeTruthy();
+
+    const hidden = within(screen.getByRole('row', { name: /An Nhiên Q3/ }));
+    expect(hidden.getByText('Chưa cấu hình')).toBeTruthy();
+    expect(hidden.getByRole('button', { name: 'Hiện lại' })).toBeTruthy();
+  });
+
   it('BM sees only edit on own branch, no create/hide buttons', async () => {
     if (portal !== 'ADMIN') return;
     signIn('BRANCH_MANAGER', A1);

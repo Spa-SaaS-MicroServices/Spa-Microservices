@@ -4,6 +4,7 @@ import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Skeleton } from '../../components/ui/skeleton';
 import { ApiError } from '../../lib/session';
+import type { OpeningWindow } from './api';
 
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';
 const NUMBER = new Intl.NumberFormat('vi-VN');
@@ -51,6 +52,38 @@ export const WEEKDAYS = [
   'Thứ sáu',
   'Thứ bảy',
 ];
+
+export function WeeklyHours({
+  hours,
+  emptyLabel = 'Chưa cấu hình',
+}: {
+  hours: OpeningWindow[];
+  emptyLabel?: string;
+}) {
+  if (hours.length === 0) return <p className="text-xs text-muted-foreground">{emptyLabel}</p>;
+
+  const hoursByDay = new Map(hours.map((window) => [window.dayOfWeek, window]));
+  return (
+    <dl className="w-full max-w-64 divide-y divide-border rounded-lg border border-border bg-background text-xs">
+      {[1, 2, 3, 4, 5, 6, 0].map((day) => {
+        const window = hoursByDay.get(day);
+        return (
+          <div key={day} className="flex items-center justify-between gap-3 px-3 py-1.5">
+            <dt className="font-medium">{WEEKDAYS[day]}</dt>
+            <dd className="whitespace-nowrap tabular-nums">
+              {window ? (
+                `${window.open}–${window.close}`
+              ) : (
+                <span className="text-muted-foreground">Đóng cửa</span>
+              )}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
 export const resourceStatusLabels = { AVAILABLE: 'Sẵn sàng', MAINTENANCE: 'Bảo trì' } as const;
 
 export type LoadState<T> =
