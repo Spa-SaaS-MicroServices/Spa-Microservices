@@ -1,5 +1,14 @@
-import { useEffect, useState } from 'react';
-import { ArrowRight, CircleAlert, Home, Leaf, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  CircleAlert,
+  Leaf,
+  LogOut,
+  Menu,
+  ShieldCheck,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { navigate, portal, session, useAuth } from './lib/auth';
 import { featureRoutes, matchRoute } from './lib/routes';
 import { routeLabels } from './lib/navigation';
@@ -23,8 +32,13 @@ export function App() {
   const [path, setPath] = useState(location.pathname);
   const [logoutError, setLogoutError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const listen = () => setPath(location.pathname);
+    const listen = () => {
+      setPath(location.pathname);
+      setMenuOpen(false);
+    };
     window.addEventListener('popstate', listen);
     return () => window.removeEventListener('popstate', listen);
   }, []);
@@ -112,13 +126,6 @@ export function App() {
           <CardTitle>Không có quyền truy cập</CardTitle>
           <CardDescription>Vai trò hiện tại của bạn không được mở trang này.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button asChild>
-            <a href="/">
-              Về trang chính <ArrowRight />
-            </a>
-          </Button>
-        </CardContent>
       </Card>
     );
   else if (match) content = match.route.render(match.params);
@@ -193,59 +200,87 @@ export function App() {
           <CardTitle>Không tìm thấy trang</CardTitle>
           <CardDescription>Đường dẫn này chưa có trong không gian của bạn.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button asChild>
-            <a href="/">Về trang chính</a>
-          </Button>
-        </CardContent>
       </Card>
     );
+  const adminWorkspace = Boolean(user && portal === 'ADMIN');
   return (
-    <div className={user && portal === 'ADMIN' ? 'site-shell admin-workspace' : 'site-shell'}>
-      <header className="site-header">
+    <div className={adminWorkspace ? 'site-shell admin-workspace' : 'site-shell'}>
+      <header
+        className="site-header"
+        data-menu-open={menuOpen || undefined}
+        onKeyDown={(event) => {
+          if (menuOpen && event.key === 'Escape') {
+            setMenuOpen(false);
+            menuToggle.current?.focus();
+          }
+        }}
+      >
         <div className="site-header-inner">
-          <Brand compact={portal === 'ADMIN'} />
-          <nav aria-label="Điều hướng chính">
-            {user?.role !== 'SUPER_ADMIN' && (
-              <a className={path === '/' ? 'nav-link active' : 'nav-link'} href="/">
-                <Home size={16} />
-                <span>Trang chính</span>
-              </a>
-            )}
-            {visible.map((route) => (
-              <a
-                key={route.path}
-                href={route.path}
-                className={path === route.path ? 'nav-link active' : 'nav-link'}
-                aria-current={path === route.path ? 'page' : undefined}
-              >
-                {route.path === '/profile' && <UserRound size={16} />}
-                <span>{routeLabels[route.path] ?? 'Mở trang'}</span>
-              </a>
-            ))}
-          </nav>
-          <div className="header-account">
-            {user ? (
-              <>
-                <span className="header-role">{roleLabels[user.role]}</span>
-                <Button variant="ghost" size="sm" disabled={loggingOut} onClick={logout}>
-                  <LogOut size={15} />
-                  <span>{loggingOut ? 'Đang thoát…' : 'Đăng xuất'}</span>
-                </Button>
-              </>
-            ) : (
-              <Button size="sm" asChild>
-                <a href="/login">
-                  Đăng nhập <ArrowRight />
+          {adminWorkspace && (
+            <Button
+              ref={menuToggle}
+              className="admin-menu-toggle"
+              variant="outline"
+              size="icon"
+              aria-label="Menu điều hướng"
+              aria-controls="admin-sidebar"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? <X /> : <Menu />}
+            </Button>
+          )}
+          <Brand compact={portal === 'ADMIN'} href={adminWorkspace ? null : '/'} />
+          <div id="admin-sidebar" className="site-sidebar-panel">
+            <nav id="admin-menu" aria-label="Điều hướng chính">
+              {visible.map((route) => (
+                <a
+                  key={route.path}
+                  href={route.path}
+                  className={path === route.path ? 'nav-link active' : 'nav-link'}
+                  aria-current={path === route.path ? 'page' : undefined}
+                  onClick={(event) => {
+                    if (
+                      event.button !== 0 ||
+                      event.ctrlKey ||
+                      event.metaKey ||
+                      event.shiftKey ||
+                      event.altKey
+                    )
+                      return;
+                    event.preventDefault();
+                    setMenuOpen(false);
+                    navigate(route.path);
+                  }}
+                >
+                  {route.path === '/profile' && <UserRound size={16} />}
+                  <span>{routeLabels[route.path] ?? 'Mở trang'}</span>
                 </a>
-              </Button>
-            )}
+              ))}
+            </nav>
+            <div className="header-account">
+              {user ? (
+                <>
+                  <span className="header-role">{roleLabels[user.role]}</span>
+                  <Button variant="ghost" size="sm" disabled={loggingOut} onClick={logout}>
+                    <LogOut size={15} />
+                    <span>{loggingOut ? 'Đang thoát…' : 'Đăng xuất'}</span>
+                  </Button>
+                </>
+              ) : (
+                <Button size="sm" asChild>
+                  <a href="/login">
+                    Đăng nhập <ArrowRight />
+                  </a>
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </header>
       <main className="site-main">{content}</main>
       <footer className="site-footer">
-        <Brand compact={portal === 'ADMIN'} />
+        <Brand compact={portal === 'ADMIN'} href={adminWorkspace ? null : '/'} />
         <p>Chăm sóc tận tâm, an nhiên mỗi ngày.</p>
         <span>© {new Date().getFullYear()} SpaSaaS</span>
       </footer>

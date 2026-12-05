@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, CircleAlert, Home, Leaf, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowRight, CircleAlert, Leaf, LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import { navigate, portal, session, useAuth } from './lib/auth';
 import { featureRoutes, matchRoute } from './lib/routes';
 import { routeLabels } from './lib/navigation';
@@ -115,7 +115,7 @@ export function App() {
         <CardContent>
           <Button asChild>
             <a href="/">
-              Về trang chính <ArrowRight />
+              Khám phá spa <ArrowRight />
             </a>
           </Button>
         </CardContent>
@@ -195,7 +195,7 @@ export function App() {
         </CardHeader>
         <CardContent>
           <Button asChild>
-            <a href="/">Về trang chính</a>
+            <a href="/">Khám phá spa</a>
           </Button>
         </CardContent>
       </Card>
@@ -206,10 +206,6 @@ export function App() {
         <div className="site-header-inner">
           <Brand compact={portal === 'ADMIN'} />
           <nav aria-label="Điều hướng chính">
-            <a className={path === '/' ? 'nav-link active' : 'nav-link'} href="/">
-              <Home size={16} />
-              <span>Trang chính</span>
-            </a>
             <a
               className={path === '/booking/new' ? 'nav-link active' : 'nav-link'}
               href="/booking/new"

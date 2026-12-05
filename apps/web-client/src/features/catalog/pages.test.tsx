@@ -222,18 +222,29 @@ describe('admin screens', () => {
 describe('storefront', () => {
   it('lists services of the selected branch and links detail with branchId', async () => {
     vi.spyOn(publicCatalogApi, 'branches').mockResolvedValue(
-      page([branch(A1, 'Quận 1'), branch(A2, 'Quận 3')]),
+      page([branch(A1, 'Quận 1'), { ...branch(A2, 'Quận 3'), openingHours: [] }]),
     );
     const services = vi
       .spyOn(publicCatalogApi, 'services')
       .mockResolvedValue(page([{ ...service, commissionRate: undefined } as never]));
     render(<SpaPage tenantId={TENANT} />);
     expect(await screen.findByText('Massage thư giãn')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Giờ mở cửa' })).toBeTruthy();
+    expect(screen.getAllByRole('term').map((day) => day.textContent)).toEqual([
+      'Thứ hai',
+      'Thứ ba',
+      'Thứ tư',
+      'Thứ năm',
+      'Thứ sáu',
+      'Thứ bảy',
+      'Chủ nhật',
+    ]);
     expect(services).toHaveBeenCalledWith(TENANT, { branchId: A1, q: '', page: 1 });
     expect(screen.getByRole('link', { name: 'Chi tiết' }).getAttribute('href')).toBe(
       `/spas/${TENANT}/services/${service.id}?branchId=${A1}`,
     );
     fireEvent.change(screen.getByLabelText('Chi nhánh'), { target: { value: A2 } });
+    expect(await screen.findByText('Chưa công bố giờ mở cửa')).toBeTruthy();
     await waitFor(() =>
       expect(services).toHaveBeenLastCalledWith(TENANT, { branchId: A2, q: '', page: 1 }),
     );

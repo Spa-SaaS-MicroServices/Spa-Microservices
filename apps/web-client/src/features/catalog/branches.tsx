@@ -15,6 +15,7 @@ import {
   PageHeader,
   Pager,
   WEEKDAYS,
+  WeeklyHours,
   formatDate,
   tableHeadClass,
   useIdempotencyKey,
@@ -340,12 +341,8 @@ export function BranchesPage() {
                     <span className="font-semibold">{branch.name}</span>
                     <span className="block text-xs text-muted-foreground">{branch.address}</span>
                   </td>
-                  <td className="px-3 py-3 text-xs">
-                    {branch.openingHours.length === 0
-                      ? 'Chưa cấu hình'
-                      : branch.openingHours
-                          .map((w) => `${WEEKDAYS[w.dayOfWeek]} ${w.open}–${w.close}`)
-                          .join(', ')}
+                  <td className="min-w-44 px-3 py-3">
+                    <WeeklyHours hours={branch.openingHours} />
                   </td>
                   <td className="px-3 py-3 text-xs">
                     <CalendarX size={12} className="mr-1 inline" />

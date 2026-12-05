@@ -18,7 +18,7 @@ import {
   ListLoading,
   PageHeader,
   Pager,
-  WEEKDAYS,
+  WeeklyHours,
   formatVnd,
   query,
   selectClass,
@@ -236,15 +236,14 @@ export function SpaPage({ tenantId }: { tenantId: string }) {
             </Button>
           </form>
           {branch && (
-            <p className="text-sm text-muted-foreground sm:col-span-2">
-              <MapPin size={14} className="mr-1 inline" />
-              {branch.address} ·{' '}
-              {branch.openingHours.length === 0
-                ? 'Chưa công bố giờ mở cửa'
-                : branch.openingHours
-                    .map((w) => `${WEEKDAYS[w.dayOfWeek]} ${w.open}–${w.close}`)
-                    .join(', ')}
-            </p>
+            <div className="space-y-2 sm:col-span-2">
+              <p className="text-sm text-muted-foreground">
+                <MapPin size={14} className="mr-1 inline" />
+                {branch.address}
+              </p>
+              <h2 className="text-sm font-semibold">Giờ mở cửa</h2>
+              <WeeklyHours hours={branch.openingHours} emptyLabel="Chưa công bố giờ mở cửa" />
+            </div>
           )}
         </CardContent>
       </Card>
