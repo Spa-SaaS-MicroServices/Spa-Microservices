@@ -6,6 +6,7 @@ Phạm vi P0: email xác nhận/hủy/nhắc 24h/1h và nhật ký gửi (BR18, 
 
 - **T-M5-D1 (#29):** config/DataSource/CLI migration, migration `1794896533968-InitialNotification` (DB2), port, fixture event + danh mục case.
 - **T-M5-D3 (#31):** consumer, dispatcher, adapter mail, `GET /logs`. Health trả `mode: business`. UI nhật ký là #32.
+- **T-M5-D6 (#34):** IT08, SENT-sau-adapter và IT09 phía email chạy với booking thật trong `payment-service` `test:stack` (`MAIL_MODE=smtp` + SMTP giả); bảng kết quả ở `services/payment-service/README.md` mục Kiểm chứng.
 
 ## Luồng nghiệp vụ (T-M5-D3)
 
