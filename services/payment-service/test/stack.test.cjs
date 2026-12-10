@@ -34,6 +34,10 @@ const TENANT = id('10', 1);
 const A1 = id('20', 1);
 const MASSAGE = id('40', 1);
 const MASSAGE_PRICE = 500000;
+const SKIN = id('40', 2);
+const SKIN_PRICE = 300000;
+const TAX_RATE = 0.08;
+const STAFF_RATE = 0.1; // commissionRate given to both staff in setup
 const VAT = 40000; // identity seed: tenant taxRate 0.08
 const INVOICE_SLA_MS = 5000; // AC #34: invoice ≤ 5 s after checkout while healthy
 const POLL_MS = 200;
@@ -117,7 +121,7 @@ async function inspect(database, sql, params = []) {
 }
 
 // ---- booking flow helpers ----------------------------------------------------------------------
-async function book(date, time) {
+async function book(date, time, services = [MASSAGE]) {
   const hold = await call('booking', 'POST', '/me/slot-holds', {
     as: 'CU',
     body: {
@@ -125,7 +129,7 @@ async function book(date, time) {
       branchId: A1,
       date,
       startAt: at(date, time),
-      items: [{ serviceId: MASSAGE }],
+      items: services.map((serviceId) => ({ serviceId })),
     },
   });
   ok(hold, 201, `hold ${date} ${time}`);
@@ -226,8 +230,8 @@ test('setup: staff, shifts and published planning days through real catalog/work
         branchId: A1,
         fullName: name,
         phone,
-        serviceIds: [MASSAGE],
-        commissionRate: 0.1,
+        serviceIds: [MASSAGE, SKIN],
+        commissionRate: STAFF_RATE,
       },
     });
     ok(staff, 201, `staff ${key}`);
@@ -505,4 +509,205 @@ test('IT09: Redis down after booking commits → outbox keeps events; replay cre
     [appointment.id],
   );
   assert.deepEqual(mail, { projection: 'COMPLETED', dead: 0 });
+});
+
+// ---- Đối soát ngày (T-M5-D7, #35) --------------------------------------------------------------
+async function firstFreeSlot(date, services) {
+  const response = await call(
+    'booking',
+    'POST',
+    `/public/tenants/${TENANT}/branches/${A1}/available-slots?date=${date}`,
+    { body: { items: services.map((serviceId) => ({ serviceId })) } },
+  );
+  ok(response, 200, `slots ${date}`);
+  assert.ok(response.body.items.length > 0, `còn slot trống ngày ${date}`);
+  return response.body.items[0].startAt;
+}
+const vnTime = (iso) =>
+  new Date(new Date(iso).getTime() + VN_OFFSET_MS).toISOString().slice(11, 16);
+async function bookFree(date, services) {
+  return book(date, vnTime(await firstFreeSlot(date, services)), services);
+}
+const expectedInvoice = (prices) => {
+  const subtotal = prices.reduce((sum, price) => sum + price, 0);
+  const taxAmount = Math.round(subtotal * TAX_RATE);
+  return { subtotal, taxAmount, total: subtotal + taxAmount };
+};
+async function settle(invoice, method, key = randomUUID()) {
+  return call('payment', 'POST', `/branches/${A1}/invoices/${invoice.id}/payments`, {
+    as: 'RC',
+    key,
+    body: { method },
+  });
+}
+async function branchList(service, path) {
+  const response = await call(service, 'GET', path, { as: 'BM' });
+  ok(response, 200, path);
+  return response.body.items;
+}
+
+test('đối soát ngày: hóa đơn ↔ giao dịch ↔ hoa hồng ↔ email, không đếm đôi tiền', async () => {
+  // A: 1 dịch vụ, thu CASH (+ thu lặp). B: 2 dịch vụ, thu CARD (+ thu lại khác key).
+  // C: hoàn tất nhưng chưa thu. X: hủy trước giờ hẹn.
+  const a = await bookFree(D, [MASSAGE]);
+  await complete(a);
+  const b = await bookFree(D, [MASSAGE, SKIN]);
+  await complete(b);
+  const c = await bookFree(D, [MASSAGE]);
+  await complete(c);
+  const x = await bookFree(D3, [SKIN]);
+  ok(
+    await call('booking', 'POST', `/me/appointments/${x.id}/cancel`, {
+      as: 'CU',
+      body: { reason: 'Đối soát #35' },
+    }),
+    200,
+    'cancel X',
+  );
+
+  const invoices = {};
+  for (const [name, appointment] of Object.entries({ a, b, c }))
+    invoices[name] = await until(
+      `invoice ${name}`,
+      () => firstInvoice(appointment.id),
+      EVENT_WAIT_MS,
+    );
+  for (const [name, appointment] of Object.entries({ a, b, c })) {
+    const invoice = invoices[name];
+    const expected = expectedInvoice(appointment.items.map((item) => item.unitPrice));
+    assert.deepEqual(
+      [invoice.subtotal, invoice.taxAmount, invoice.total, invoice.amountDue],
+      [expected.subtotal, expected.taxAmount, expected.total, expected.total],
+      `invoice ${name} = Σ đơn giá + VAT 8%`,
+    );
+    assert.equal(invoice.items.length, appointment.items.length, `invoice ${name} items`);
+  }
+  assert.deepEqual(
+    [invoices.b.subtotal, invoices.b.taxAmount, invoices.b.total],
+    [MASSAGE_PRICE + SKIN_PRICE, 64000, 864000],
+  );
+
+  const keyA = randomUUID();
+  const paidA = await settle(invoices.a, 'CASH', keyA);
+  ok(paidA, 201, 'settle A');
+  ok(await settle(invoices.a, 'CASH', keyA), 201, 'replay A same key');
+  const paidB = await settle(invoices.b, 'CARD');
+  ok(paidB, 201, 'settle B');
+  const again = await settle(invoices.b, 'CASH');
+  assert.deepEqual([again.status, again.body.code], [409, 'INVOICE_ALREADY_PAID']);
+
+  // Cancelled X never reaches payment.
+  await wait(SETTLE_MS);
+  assert.deepEqual(await invoicesOf(x.id), [], 'lịch hủy không có hóa đơn');
+
+  // Branch-wide, whole run: transactions today == PAID invoices, one each, same amounts.
+  const today = vietnamDate(new Date());
+  const transactions = await branchList(
+    'payment',
+    `/branches/${A1}/transactions?from=${today}&to=${today}&pageSize=100`,
+  );
+  const allInvoices = await branchList('payment', `/branches/${A1}/invoices?pageSize=100`);
+  const paid = allInvoices.filter((invoice) => invoice.status === 'PAID');
+  const byInvoice = new Map();
+  for (const tx of transactions)
+    byInvoice.set(tx.invoiceId, (byInvoice.get(tx.invoiceId) ?? 0) + 1);
+  assert.ok(
+    [...byInvoice.values()].every((count) => count === 1),
+    'mỗi hóa đơn tối đa một giao dịch',
+  );
+  assert.deepEqual(
+    [...byInvoice.keys()].sort(),
+    paid.map((invoice) => invoice.id).sort(),
+    'giao dịch trong ngày khớp đúng tập hóa đơn PAID',
+  );
+  const sum = (values) => values.reduce((total, value) => total + value, 0);
+  assert.equal(
+    sum(transactions.map((tx) => tx.amount)),
+    sum(paid.map((invoice) => invoice.amountDue)),
+    'tổng thu = tổng phải trả của hóa đơn PAID',
+  );
+  assert.ok(byInvoice.has(invoices.a.id) && byInvoice.has(invoices.b.id));
+  assert.ok(!byInvoice.has(invoices.c.id), 'C chưa thu thì không có giao dịch');
+  assert.equal((await firstInvoice(c.id)).status, 'UNPAID', 'C vẫn chờ thu, không tự chuyển PAID');
+
+  // Commission (FR-STAFF-06): one record per DONE item = unitPrice × staff rate, paid or not.
+  const payPeriod = today.slice(0, 7);
+  const commissions = await branchList(
+    'workforce',
+    `/branches/${A1}/commissions?payPeriod=${payPeriod}&pageSize=100`,
+  );
+  const items = [a, b, c].flatMap((appointment) => appointment.items);
+  const records = {};
+  for (const item of items) {
+    const rows = commissions.filter(
+      (row) => row.appointmentItemId === item.id && !row.isAdjustment,
+    );
+    assert.equal(rows.length, 1, `một dòng hoa hồng cho item ${item.serviceName}`);
+    assert.deepEqual(
+      [rows[0].baseAmount, rows[0].appliedRate, rows[0].amount],
+      [item.unitPrice, STAFF_RATE, Math.round(item.unitPrice * STAFF_RATE)],
+    );
+    records[item.id] = rows[0].id;
+  }
+  const commissionTotal = sum(
+    commissions.filter((row) => records[row.appointmentItemId] === row.id).map((row) => row.amount),
+  );
+  assert.equal(commissionTotal, 180000, 'A 50.000 + B (50.000 + 30.000) + C 50.000');
+  for (const item of x.items)
+    assert.ok(
+      !commissions.some((row) => row.appointmentItemId === item.id),
+      'lịch hủy không có hoa hồng',
+    );
+
+  // Emails: one confirmation each; X got a cancellation; no reminder left to send.
+  await until(
+    'cancellation X SENT',
+    async () => (await emailOf(x.id, 'appointment-cancelled'))?.status === 'SENT',
+    EVENT_WAIT_MS,
+  );
+  const emails = {};
+  for (const [name, appointment] of Object.entries({ a, b, c, x })) {
+    await until(
+      `confirmation ${name} SENT`,
+      async () => (await emailOf(appointment.id, 'appointment-confirmation'))?.status === 'SENT',
+      EVENT_WAIT_MS,
+    );
+    const rows = await emailsOf(appointment.id);
+    assert.equal(byTemplate(rows, 'appointment-confirmation').length, 1);
+    for (const row of rows.filter((r) => r.template.startsWith('appointment-reminder')))
+      assert.equal(row.status, 'SKIPPED', `${name} ${row.template}`);
+    assert.equal(
+      byTemplate(rows, 'appointment-cancelled').length,
+      name === 'x' ? 1 : 0,
+      `${name}: email hủy chỉ cho lịch bị hủy`,
+    );
+    emails[name] = rows.map((row) => ({ id: row.id, template: row.template, status: row.status }));
+  }
+
+  // Evidence line: every ID needed to trace the demo in UI, API and audit.
+  console.log(
+    `EVIDENCE ${JSON.stringify({
+      date: D,
+      appointments: Object.fromEntries(
+        Object.entries({ a, b, c, x }).map(([name, appointment]) => [
+          name,
+          { id: appointment.id, code: appointment.code, items: appointment.items.map((i) => i.id) },
+        ]),
+      ),
+      invoices: Object.fromEntries(
+        Object.entries(invoices).map(([name, invoice]) => [
+          name,
+          { id: invoice.id, total: invoice.total },
+        ]),
+      ),
+      transactions: { a: paidA.body.id, b: paidB.body.id },
+      commissions: records,
+      emails,
+      branchToday: {
+        transactions: transactions.length,
+        collected: sum(transactions.map((tx) => tx.amount)),
+        paidInvoices: paid.length,
+      },
+    })}`,
+  );
 });
