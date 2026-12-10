@@ -65,7 +65,11 @@ test('verifyAccessToken rejects tampered, foreign-alg, expired and malformed tok
   }
 });
 
-async function withIdentity(handler, run) {
+// Generous default so a slow CI/dev machine never turns a healthy reply into a timeout + retry;
+// only the hang case passes a short timeout on purpose.
+const IDENTITY_TIMEOUT_MS = 2000;
+const HANG_TIMEOUT_MS = 200;
+async function withIdentity(handler, run, timeoutMs = IDENTITY_TIMEOUT_MS) {
   const calls = [];
   const server = http.createServer((req, res) => {
     calls.push({ url: req.url, headers: req.headers });
@@ -76,7 +80,7 @@ async function withIdentity(handler, run) {
     secret: SECRET,
     internalToken: INTERNAL,
     identityUrl: `http://127.0.0.1:${server.address().port}`,
-    timeoutMs: 200,
+    timeoutMs,
     nowSeconds: () => NOW,
   });
   try {
@@ -185,6 +189,7 @@ test('timeout and malformed responses fail closed with 503', async () => {
   await withIdentity(
     () => {},
     (access) => assert.rejects(access.authenticate(token, REQUEST_ID), isError(503)),
+    HANG_TIMEOUT_MS,
   );
   await withIdentity(
     (req, res) => {
