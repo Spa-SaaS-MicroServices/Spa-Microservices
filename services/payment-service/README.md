@@ -7,6 +7,7 @@ Phạm vi P0: hóa đơn từ `appointment.completed.v1` và thu đủ một l�
 - **T-M5-D1 (#29):** config/DataSource/CLI migration, migration `1794896533968-InitialPayment` (DB2), `calculateInvoice`, port, fixture event + danh mục case.
 - **T-M5-D2 (#30):** consumer `appointment.completed.v1` + BullMQ worker, 5 endpoint của contract, xác thực JWT + live access-context, thu tiền idempotent. Health trả `mode: business`. UI là #32; kịch bản mất Redis/replay outbox là #33/#34.
 - **T-M5-D6 (#34):** tích hợp stack thật booking → payment/notification (`test:stack`), xem mục Kiểm chứng.
+- **T-M5-D7 (#35):** đối soát hóa đơn ↔ giao dịch ↔ hoa hồng ↔ email trong ngày, reliability, giới hạn và kịch bản demo; xem mục [Nghiệm thu ngày 7](#nghiệm-thu-ngày-7-t-m5-d7-35).
 
 ## Luồng nghiệp vụ (T-M5-D2)
 
@@ -105,7 +106,7 @@ Fixture dùng ID seed chung (tenant/branch/customer/service/staff theo docs/04) 
   - **IT06** qua BullMQ + HTTP: 2 thu ngân khác key và cùng key song song → 1 giao dịch 540.000 đ, `paidAt` có; replay key thắng trả lại đúng response; key thua 409; giao lại event → `DUPLICATE`.
   - **IT12**: hóa đơn 0 đ PAID không giao dịch; completed mâu thuẫn đến **sau khi đã thu** → `INVOICE_CONFLICT`, hóa đơn/dòng/giao dịch giữ nguyên.
   - **Sự cố**: lỗi giữa transaction consumer (trigger tiêm lỗi) → rollback cả inbox, BullMQ retry áp dụng đúng 1 lần; event lỗi mãi → `dead_letter` `PROCESSING_FAILED` sau lần cuối, re-drive thủ công áp dụng 1 lần, lần 2 `DUPLICATE`; lỗi giữa transaction thu tiền → 503, không giao dịch, không kẹt idempotency `PENDING`, thử lại cùng key → 201; **Redis bị pause 3s** → job hẹn giờ tới hạn trong lúc đó không được xử lý (chứng minh worker thật sự bị chặn), `/health` và thu tiền vẫn chạy vì chỉ dùng PostgreSQL; Redis về → worker xử lý job đó, inbox chặn job giao lại. Sự cố được mô phỏng bằng trigger tiêm lỗi và pause container, chưa kill tiến trình giữa chừng.
-  - Không có seed cho payment (dữ liệu demo thuộc #35).
+  - Không có seed cho payment: hóa đơn chỉ sinh từ event thật. Dữ liệu demo dựng qua API bằng `test/demo-prepare.mjs` (#35).
 - **Tích hợp stack thật (T-M5-D6, #34)**: `pnpm --filter @spa/payment-service test:stack` (cần Docker; build toàn workspace). `test/run-stack.mjs` chạy identity, catalog, workforce, booking, payment, notification từ build/migration/seed của từng service trên PostgreSQL/Redis dùng một lần (`docker/postgres-init.sh`, role `*_app`), notification ở `MAIL_MODE=smtp` trỏ vào SMTP giả cục bộ (`notification-service/test/support.cjs`), harness mở API loopback để test bật/tắt SMTP. Không có mock/fixture event: mọi sự kiện đi từ outbox booking qua BullMQ. `test/stack.test.cjs` chạy tuần tự:
 
   | Kịch bản         | Chuỗi                                                                                                                                | Kết quả (2026-12-10)                                                                                                                                                                                                                         |
@@ -113,9 +114,79 @@ Fixture dùng ID seed chung (tenant/branch/customer/service/staff theo docs/04) 
   | Chuẩn bị         | Đăng nhập JWT thật TO/BM/RC/CU; tạo 2 KTV, ca D/D+3/D+4, publish workforce + catalog                                                 | Đạt                                                                                                                                                                                                                                          |
   | IT06             | Khách giữ chỗ + xác nhận → RC check-in → item IN_PROGRESS/DONE → check-out 202 → hóa đơn → thu CASH, lặp cùng key, thu CARD khác key | Hóa đơn sau **0,3–1,1 s** (đo ở 6 lần chạy, ≤5 s); 500.000 + VAT 40.000 = 540.000; cùng key trả lại đúng giao dịch; khác key 409 `INVOICE_ALREADY_PAID`; DB: 1 hóa đơn, 1 giao dịch, `paidAt` có                                             |
   | IT08             | Xác nhận → đổi lịch D+3 → D+4 → tắt SMTP → hủy → bật SMTP                                                                            | Xác nhận SENT (SMTP nhận 1 thư); đổi lịch: nhắc 24h/1h cũ SKIPPED, nhắc mới QUEUED, không xác nhận mới; hủy: lần 1 `SMTP_CONNECT_FAILED`, retry sau ~60 s SENT (log FAILED#1 → SENT#2); mọi nhắc SKIPPED                                     |
-  | SENT sau adapter | SMTP nhận DATA nhưng không trả lời                                                                                                   | Email FAILED, log `UNKNOWN` không `sent_at`, không gửi lại; toàn bộ log SENT có `sent_at` và không vượt số thư SMTP nhận                                                                                                                     |
+  | SENT sau adapter | SMTP nhận DATA nhưng không trả lời                                                                                                   | Email FAILED, log `UNKNOWN` không `sent_at`, không gửi lại; mọi log SENT có `sent_at` và khớp một thư SMTP theo `Message-ID`                                                                                                                 |
   | IT09             | Pause Redis → hoàn thành lịch (booking vẫn commit) → chờ → unpause                                                                   | Trong lúc mất Redis: `appointment.completed.v1` nằm trong outbox chưa giao, chưa có hóa đơn; Redis về: outbox giao hết, đúng 1 hóa đơn 540.000, 1 bản ghi hoa hồng, projection notification COMPLETED, xác nhận vẫn 1 thư, không dead letter |
 
   Độ ổn định: lần chạy thứ 2 từng đỏ ở IT08 vì đếm tổng số thư SMTP (email IT06 đến muộn); đã chuyển sang đối chiếu theo `Message-ID`, sau đó các lần chạy liên tiếp đều xanh.
 
   Giới hạn: tổng thời gian ~100 s, phần lớn là chờ retry SMTP 60 s và timeout socket 20 s theo cấu hình thật (không rút ngắn). Kịch bản sai thứ tự event của IT08 không tái tạo được qua booking thật (outbox giao theo thứ tự) nên vẫn chứng minh bằng `notification-service/test/recovery.test.cjs`. Mất Redis được mô phỏng bằng `docker pause`, chưa kill tiến trình. IT09 do Member-1 điều phối; suite này chỉ phủ phần tiền/email/hoa hồng. Test đọc DB bằng superuser chỉ để đếm, không ghi. Mỗi email được đối chiếu với thư SMTP nhận theo `Message-ID` (`<email_request.id@…>`), không theo tổng số thư, vì email của kịch bản trước có thể đến muộn.
+
+## Nghiệm thu ngày 7 (T-M5-D7, #35)
+
+### Đối soát trong ngày
+
+Kịch bản thứ 6 của `test:stack` tạo một ngày làm việc gồm 4 lịch hẹn qua booking thật, rồi đối soát toàn chi nhánh A1 qua API (BM đọc giao dịch, hóa đơn và hoa hồng), không đọc DB:
+
+| Lịch | Diễn biến                                         | Hóa đơn                          | Giao dịch                               | Hoa hồng (KTV 10%) | Email                                    |
+| ---- | ------------------------------------------------- | -------------------------------- | --------------------------------------- | ------------------ | ---------------------------------------- |
+| A    | Massage, hoàn tất, thu CASH, thu lại cùng key     | 500.000 + 40.000 = 540.000, PAID | 1 (cùng key trả lại đúng giao dịch)     | 50.000             | Xác nhận SENT, nhắc SKIPPED              |
+| B    | Massage + chăm sóc da, thu CARD, thu lại khác key | 800.000 + 64.000 = 864.000, PAID | 1 (khác key 409 `INVOICE_ALREADY_PAID`) | 50.000 + 30.000    | Xác nhận SENT, nhắc SKIPPED              |
+| C    | Massage, hoàn tất, chưa thu                       | 540.000, UNPAID                  | 0                                       | 50.000             | Xác nhận SENT, nhắc SKIPPED              |
+| X    | Chăm sóc da, khách hủy                            | Không có                         | 0                                       | Không có           | Xác nhận + hủy SENT, nhắc 24h/1h SKIPPED |
+
+Bất biến được kiểm trên toàn chi nhánh trong ngày (gồm cả hóa đơn của các kịch bản trước):
+
+- Mỗi hóa đơn có tối đa 1 giao dịch. Tập hóa đơn có giao dịch trùng đúng tập hóa đơn PAID. **Tổng tiền giao dịch = tổng `amountDue` của hóa đơn PAID**, nên thu lặp hay thu đồng thời không làm lệch sổ.
+- Hóa đơn = Σ đơn giá snapshot + VAT 8% làm tròn VNĐ (BR16), số dòng hóa đơn bằng số item của lịch.
+- Hoa hồng: mỗi item DONE đúng 1 dòng gốc = đơn giá × tỷ lệ KTV, tổng 180.000 cho A/B/C. Hoa hồng ghi lúc item DONE (FR-STAFF-06) nên không phụ thuộc việc đã thu tiền: C chưa thu vẫn có hoa hồng. Lịch hủy không có hóa đơn và không có hoa hồng.
+- Email: mỗi lịch đúng 1 xác nhận; chỉ lịch hủy có email hủy; không còn nhắc nào đang chờ gửi cho lịch đã hoàn tất hoặc đã hủy.
+
+Dòng `# EVIDENCE {...}` cuối output nối ID lịch, item, hóa đơn, giao dịch, dòng hoa hồng và email của 4 lịch. Dùng các ID đó để tra trên màn Thu ngân, Giao dịch, Nhật ký email và sổ hoa hồng của workforce. Kết quả 2026-12-10: 6/6 kịch bản xanh ở 2 lần chạy liên tiếp (~110 s mỗi lần).
+
+### Trên trình duyệt (stack Docker, `MAIL_MODE=log`)
+
+Chạy ngày 2026-12-10 trên compose project riêng (`docker compose -p spa-e2e`, volume riêng), lịch ngày 2026-12-11:
+
+- Hai lịch hoàn tất qua gateway: APT-20261211-0001 (massage) và APT-20261211-0002 (massage + chăm sóc da). Màn Thu ngân hiện 540.000 đ và 864.000 đ (800.000 + thuế 8% 64.000).
+- **Hai thu ngân cùng thu một hóa đơn**: mở hóa đơn 864.000 đ ở hai tab, tab 1 thu Tiền mặt, tab 2 (vẫn hiện "Chưa thanh toán") thu Thẻ ngay sau. Tab 1 thấy "Thanh toán thành công", tab 2 nhận 409, tự tải lại và hiện "Hóa đơn đã được thanh toán", không có nút thu.
+- Màn Giao dịch: đúng 2 dòng, 864.000 đ Tiền mặt và 540.000 đ Thẻ. Không lỗi console.
+- DB sau demo: 2 hóa đơn PAID mỗi hóa đơn 1 giao dịch, tổng thu 1.404.000; hoa hồng 50.000 + 50.000 + 30.000; 2 xác nhận SENT, nhắc 1h SKIPPED; dead letter payment/notification/workforce 0; outbox giao hết 7/7.
+
+### Reliability
+
+| Rủi ro                                  | Cơ chế                                                                                | Bằng chứng                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Mất event giữa booking và payment/email | Outbox của booking ghi cùng transaction lịch hẹn, dispatcher giao lại tới khi đủ đích | IT09 (`test:stack`): pause Redis, event nằm lại outbox, Redis về giao đúng 1 lần           |
+| Event giao lặp                          | Inbox theo `eventId` trong cùng transaction với hóa đơn/email                         | Case PAY-E và `recovery.test.cjs` của hai service: giao lại → `DUPLICATE`                  |
+| Thu tiền hai lần                        | `Idempotency-Key` + khóa hóa đơn; khác key sau khi đã thu → 409                       | 10 request đồng thời khác key → 1 giao dịch (`integration.test.cjs`); đối soát ngày ở trên |
+| Event lỗi mãi                           | `dead_letter` `PROCESSING_FAILED`, re-drive thủ công áp dụng 1 lần                    | `recovery.test.cjs` của payment và notification                                            |
+| Completed mâu thuẫn sau khi đã thu      | `INVOICE_CONFLICT`, giữ nguyên hóa đơn và giao dịch                                   | IT12 (`recovery.test.cjs`)                                                                 |
+| SMTP chết                               | REJECTED → retry 1/2/4/8 phút, tối đa 5 lần, rồi FAILED                               | IT08 (`test:stack` và `notification-service/test/recovery.test.cjs`)                       |
+| SMTP nhận thư nhưng không trả lời       | UNKNOWN, không gửi lại (chấp nhận có thể đã tới khách thay vì gửi trùng)              | Kịch bản "SENT sau adapter" của `test:stack`                                               |
+
+### Giới hạn
+
+- FR-PAY-03 (PDF hóa đơn, gửi email hóa đơn) là P2 trong baseline, chưa làm. Không có cọc, hoàn tiền, thu một phần hay VNPay.
+- SMTP timeout sau DATA không đảm bảo gửi đúng một lần: email thành FAILED/UNKNOWN và không gửi lại, BM thấy trong Nhật ký email. Chưa có nút gửi lại thủ công (FR-NOTI-05 P0 chỉ tra cứu).
+- Event sai thứ tự chỉ chứng minh bằng fixture vì outbox booking thật giao theo thứ tự.
+- Sự cố được mô phỏng bằng `docker pause` và trigger tiêm lỗi, chưa kill tiến trình giữa chừng.
+- Đối soát hoa hồng chỉ kiểm dòng gốc; điều chỉnh giảm/hoàn thuộc workforce (#21, `booking-smoke.mjs --acceptance`).
+- Màn Giao dịch lọc theo ngày Việt Nam của thời điểm thu, không theo ngày hẹn.
+
+### Kịch bản demo thu ngân và email (5–7 phút)
+
+Chuẩn bị (một lần, trên stack `docker compose` đã migrate và seed theo `docs/04-development-and-testing.md`):
+
+```powershell
+$env:DEMO_PASSWORD = '<mật khẩu fixture trong docs/04>'
+node services/payment-service/test/demo-prepare.mjs   # 2 KTV, ca 08:00–20:00, publish workforce ngày mai và ngày kia
+```
+
+Script đọc mật khẩu từ biến môi trường, chạy lại được (KTV, ca và ngày đã công bố được giữ nguyên).
+
+1. **Khách** (web-client, `khach@example.com`): đặt massage ngày mai, rồi đặt thêm một lịch massage + chăm sóc da. Đặt lịch thứ ba rồi hủy.
+2. **Lễ tân** (web-admin, `letan.q1@annhien.vn`): Lịch hẹn → check-in → bắt đầu và hoàn tất từng dịch vụ → check-out. Vào Thu ngân, hóa đơn xuất hiện trong vài giây (540.000 đ và 864.000 đ).
+3. Mở hóa đơn 864.000 đ ở hai tab, thu Tiền mặt ở tab 1 rồi Thẻ ở tab 2: tab 2 báo hóa đơn đã thanh toán. Thu hóa đơn còn lại bằng Thẻ.
+4. Giao dịch: đúng 2 dòng, tổng 1.404.000 đ.
+5. **Khách**: Hóa đơn của tôi hiện hai hóa đơn đã thanh toán.
+6. **Quản lý** (`manager.q1@annhien.vn`): Nhật ký email, lọc theo lịch: xác nhận "Đã gửi", nhắc lịch "SUPERSEDED"; lịch bị hủy có email hủy "Đã gửi". Sổ hoa hồng của KTV: 50.000 + 50.000 + 30.000.
