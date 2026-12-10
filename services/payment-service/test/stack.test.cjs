@@ -421,15 +421,19 @@ test('email is SENT only after the SMTP adapter accepts; a hang after DATA is UN
     log.map((l) => [l.status, l.sent_at]),
     [['UNKNOWN', null]],
   );
-  // Whole run: SENT rows always carry sent_at and never exceed what the SMTP server received.
-  const [{ sent, missing }] = await inspect(
+  // Whole run: every SENT log row carries sent_at and its email reached the SMTP server.
+  const sentRows = await inspect(
     'notification_db',
-    `SELECT count(*) FILTER (WHERE status = 'SENT')::int AS sent,
-            count(*) FILTER (WHERE status = 'SENT' AND sent_at IS NULL)::int AS missing
-       FROM notification_log`,
+    `SELECT email_request_id::text AS id, sent_at FROM notification_log WHERE status = 'SENT'`,
   );
-  assert.equal(missing, 0);
-  assert.ok(sent <= (await smtpReceived()).length, `SENT ${sent} ≤ received by SMTP`);
+  assert.ok(sentRows.length > 0, 'positive control: some emails were SENT during the run');
+  assert.ok(
+    sentRows.every((row) => row.sent_at),
+    'SENT rows carry sent_at',
+  );
+  const received = new Set(await smtpReceived());
+  const unseen = sentRows.filter((row) => !received.has(row.id)).map((row) => row.id);
+  assert.deepEqual(unseen, [], 'SENT without the SMTP server receiving the message');
 });
 
 // ---- IT09 --------------------------------------------------------------------------------------
@@ -486,6 +490,11 @@ test('IT09: Redis down after booking commits → outbox keeps events; replay cre
     [appointment.items[0].id],
   );
   assert.equal(commission.records, 1, 'one commission record for the completed item');
+  const [workforceDead] = await inspect(
+    'workforce_db',
+    `SELECT count(*)::int AS dead FROM dead_letter`,
+  );
+  assert.equal(workforceDead.dead, 0);
   assert.deepEqual(await statesOf(appointment.id, 'appointment-confirmation'), ['SENT']);
   const confirmation = await emailOf(appointment.id, 'appointment-confirmation');
   assert.equal(await deliveries(confirmation.id), 1, 'replay did not resend the confirmation');
