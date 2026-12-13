@@ -6,6 +6,7 @@ Phạm vi P0: email xác nhận/hủy/nhắc 24h/1h và nhật ký gửi (BR18, 
 
 - **T-M5-D1 (#29):** config/DataSource/CLI migration, migration `1794896533968-InitialNotification` (DB2), port, fixture event + danh mục case.
 - **T-M5-D3 (#31):** consumer, dispatcher, adapter mail, `GET /logs`. Health trả `mode: business`. UI nhật ký là #32.
+- **T-M5-D7 (#35):** đối soát email trong ngày (mỗi lịch 1 xác nhận, chỉ lịch hủy có email hủy, nhắc của lịch đã xong/hủy đều SKIPPED), reliability, giới hạn và kịch bản demo email nằm ở `services/payment-service/README.md` mục Nghiệm thu ngày 7.
 - **T-M5-D6 (#34):** IT08, SENT-sau-adapter và IT09 phía email chạy với booking thật trong `payment-service` `test:stack` (`MAIL_MODE=smtp` + SMTP giả); bảng kết quả ở `services/payment-service/README.md` mục Kiểm chứng.
 
 ## Luồng nghiệp vụ (T-M5-D3)
@@ -101,4 +102,4 @@ Tiền tố `76000000-` cho appointment/item/event của suite notification. `ef
     - **RLS**: thiếu context → 0 dòng; TO/BM chỉ thấy tenant/branch mình, RC không thấy; `EMAIL_DISPATCHER` chỉ đọc được request QUEUED/SENDING và không ghi được gì; worker không ghi inbox cho tenant khác; SENT không quay lại QUEUED được; `/logs` của TO không lộ tenant khác kể cả khi đoán `appointmentId`.
     - **IT08** qua BullMQ + SMTP giả: cancelled v3 → created v1 → rescheduled v2 cho `APPLIED, STALE, STALE`, chỉ có email hủy; SMTP tắt → `SMTP_CONNECT_FAILED`, retry sau 1 phút, SMTP bật lại → SENT đúng 1 lần (log FAILED rồi SENT); đúng thứ tự created v1 → SMTP tắt → rescheduled v2: nhắc v1 thành `SUPERSEDED`, đi qua mọi mốc nhắc cũ/mới thì SMTP chỉ nhận xác nhận + nhắc 24h/1h của v2, mỗi thư một lần; SMTP tắt hẳn → 5 lần thử theo 1/2/4/8 phút rồi FAILED, bật lại không gửi lại; timeout sau DATA → UNKNOWN, server đã nhận thư nhưng không gửi lại.
     - **Sự cố**: lỗi giữa transaction consumer → rollback cả inbox/projection, BullMQ retry áp dụng 1 lần; event lỗi mãi → `dead_letter` `PROCESSING_FAILED`, re-drive áp dụng 1 lần, lần 2 `DUPLICATE`; **Redis bị pause 3s** → job hẹn giờ tới hạn trong lúc đó không được nhận (worker thật sự bị chặn) trong khi dispatcher vẫn gửi email đã có trong DB; Redis về → worker nhận job đó, inbox chặn job giao lại. Sự cố được mô phỏng bằng trigger tiêm lỗi và pause container, chưa kill tiến trình giữa chừng.
-  - Không có seed cho notification (dữ liệu demo thuộc #35).
+  - Không có seed cho notification: email chỉ sinh từ event thật. Dữ liệu demo dựng qua API bằng `services/payment-service/test/demo-prepare.mjs` (#35).
