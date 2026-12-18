@@ -4,6 +4,7 @@ import type { DataSource, EntityManager } from 'typeorm';
 import type { AccessPort, Actor, MailSender } from '../application/ports';
 import { parsePlatformNotice } from '../application/platform-notice';
 import { fail } from '../domain/errors';
+import { platformLoginUrl, renderPlatformEmail } from '../domain/platform-email';
 type Row = {
   id: string;
   tenant_id: string;
@@ -17,12 +18,8 @@ type Row = {
   last_error: string | null;
   claim_id: string;
 };
-const escape = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
 export class PlatformNotices {
+  private readonly loginUrl: string;
   private worker?: Worker;
   private timer?: ReturnType<typeof setInterval>;
   private running?: Promise<unknown>;
@@ -30,7 +27,10 @@ export class PlatformNotices {
     private readonly source: DataSource,
     private readonly mail: MailSender,
     private readonly access: AccessPort,
-  ) {}
+    adminPortalUrl = process.env.ADMIN_PORTAL_URL ?? 'http://localhost:5173',
+  ) {
+    this.loginUrl = platformLoginUrl(adminPortalUrl);
+  }
   private tx<T>(work: (db: EntityManager) => Promise<T>) {
     return this.source.transaction(async (db) => {
       await db.query("SELECT set_config('app.role','PLATFORM_EMAIL_WORKER',true)");
@@ -104,14 +104,13 @@ export class PlatformNotices {
       return due;
     });
     for (const r of rows) {
+      const content = renderPlatformEmail(r, this.loginUrl);
       let result;
       try {
         result = await this.mail.send({
           messageId: `<platform-${r.id}@${process.env.MAIL_MESSAGE_ID_DOMAIN || 'spa-saas.local'}>`,
           to: r.recipient,
-          subject: r.subject,
-          text: r.message,
-          html: `<p>${escape(r.message)}</p>`,
+          ...content,
         });
       } catch {
         result = { kind: 'UNKNOWN' as const, errorCode: 'UNKNOWN_SENDER_ERROR' };

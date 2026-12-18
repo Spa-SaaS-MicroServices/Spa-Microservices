@@ -333,12 +333,20 @@ test('notification PostgreSQL/Redis/HTTP acceptance', { timeout: 180000 }, async
       const notices = new PlatformNotices(
         runtime,
         {
-          send: async () => {
+          send: async (mail) => {
+            assert.equal(mail.to, event.payload.recipient);
+            assert.equal(mail.subject, event.payload.subject);
+            assert.equal(mail.messageId, `<platform-${event.eventId}@spa-saas.local>`);
+            assert.match(mail.html, /Hồ sơ spa đã được duyệt/);
+            assert.match(mail.html, /href="https:\/\/admin.example.com\/login"/);
+            assert.match(mail.text, /https:\/\/admin.example.com\/login/);
+            assert.doesNotMatch(mail.text, /Activated/);
             sent++;
             return { kind: 'UNKNOWN', errorCode: 'SMTP_TIMEOUT' };
           },
         },
         {},
+        'https://admin.example.com',
       );
       await Promise.all([notices.consume(event), notices.consume(event)]);
       await notices.tick();

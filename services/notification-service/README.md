@@ -2,6 +2,12 @@
 
 Phạm vi P0: email xác nhận/hủy/nhắc 24h/1h và nhật ký gửi (BR18, FR-BOOK-05, FR-NOTI-01/05), nhận event từ booking qua outbox → BullMQ → inbox. Không push/in-app/SMS.
 
+## Email quản trị spa
+
+Thông báo duyệt/từ chối hồ sơ, đình chỉ/mở lại và gia hạn có mẫu HTML màu xanh SpaSaaS, hướng dẫn bước tiếp theo, nút đăng nhập và phần văn bản dự phòng. Không tải ảnh/font từ bên ngoài. Thư duyệt không đưa ghi chú nội bộ của quản trị vào nội dung; các thông báo khác giữ nguyên lý do/chi tiết và hiển thị trạng thái bằng tiếng Việt. Không thay event, thời điểm gửi, database hoặc cơ chế retry. Đăng ký mới vẫn chỉ tạo hồ sơ chờ duyệt, chưa gửi email.
+
+`ADMIN_PORTAL_URL` là URL cổng quản trị, mặc định `http://localhost:5173` cho demo local. Nút và liên kết văn bản trỏ tới `/login` trên cùng origin; chỉ nhận HTTP(S), không chứa username/password. Khi triển khai môi trường khác, truyền biến này vào process/container notification (chỉ thêm vào file env của Compose chưa đủ nếu chưa khai báo truyền biến vào container). Cấu hình không hợp lệ làm khởi tạo dispatcher thất bại thay vì gửi liên kết sai. Không đưa secret/token vào URL. `MAIL_MODE`/`PLATFORM_MAIL_MODE` vẫn điều khiển SMTP/log như trước. Thư đã gửi không tự gửi lại sau khi thay mẫu.
+
 ## Trạng thái
 
 - **T-M5-D1 (#29):** config/DataSource/CLI migration, migration `1794896533968-InitialNotification` (DB2), port, fixture event + danh mục case.
