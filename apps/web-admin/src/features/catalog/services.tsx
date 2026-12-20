@@ -7,7 +7,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/ca
 import { Input } from '../../components/ui/input';
 import { Textarea } from '../../components/ui/textarea';
 import { useAuth } from '../../lib/auth';
-import { catalogApi, type Named, type Requirements, type Service, type ServiceInput } from './api';
+import {
+  catalogApi,
+  type Branch,
+  type Named,
+  type Requirements,
+  type Resource,
+  type Service,
+  type ServiceInput,
+} from './api';
 import {
   EmptyState,
   ErrorAlert,
@@ -146,7 +154,12 @@ function ServiceForm({
             <select id="svc-category" className={selectClass} {...field('categoryId')}>
               <option value="">Không thuộc nhóm</option>
               {categories.map((c) => (
-                <option key={c.id} value={c.id}>
+                // Không chuyển dịch vụ sang nhóm đã ẩn (server trả 409); giữ nhóm hiện tại thì được.
+                <option
+                  key={c.id}
+                  value={c.id}
+                  disabled={!c.isActive && c.id !== service?.categoryId}
+                >
                   {c.name}
                   {c.isActive ? '' : ' (đã ẩn)'}
                 </option>
@@ -203,6 +216,47 @@ function ServiceForm({
   );
 }
 
+export interface Shortage {
+  branchName: string;
+  resourceTypeId: string;
+  quantity: number;
+  available: number;
+}
+/**
+ * Chi nhánh đang hoạt động không đủ tài nguyên cho định mức. Chỉ đếm tài nguyên đang hiện và
+ * AVAILABLE — đúng những gì booking dùng được. Chỉ cảnh báo, không chặn lưu: tài nguyên có thể
+ * được thêm sau và chỉ ảnh hưởng các ngày công bố sau đó.
+ */
+export function requirementShortages(
+  items: Requirements['items'],
+  branches: Pick<Branch, 'id' | 'name' | 'isActive'>[],
+  resources: Pick<Resource, 'branchId' | 'typeId' | 'isActive' | 'status'>[],
+  hiddenTypeIds: ReadonlySet<string> = new Set(),
+): Shortage[] {
+  const shortages: Shortage[] = [];
+  for (const branch of branches.filter((b) => b.isActive))
+    for (const item of items) {
+      // Loại đã ẩn: snapshot bỏ cả loại lẫn tài nguyên của nó → coi như không có cái nào.
+      const available = hiddenTypeIds.has(item.resourceTypeId)
+        ? 0
+        : resources.filter(
+            (r) =>
+              r.branchId === branch.id &&
+              r.typeId === item.resourceTypeId &&
+              r.isActive &&
+              r.status === 'AVAILABLE',
+          ).length;
+      if (available < item.quantity)
+        shortages.push({
+          branchName: branch.name,
+          resourceTypeId: item.resourceTypeId,
+          quantity: item.quantity,
+          available,
+        });
+    }
+  return shortages;
+}
+
 /** FR-RES-02: định mức loại tài nguyên cho dịch vụ (TO/BM). */
 export function RequirementsEditor({
   service,
@@ -216,6 +270,11 @@ export function RequirementsEditor({
       Promise.all([
         catalogApi.getRequirements(service.id),
         catalogApi.listResourceTypes({ pageSize: 100 }),
+        // Chỉ để cảnh báo thiếu tài nguyên: lỗi ở đây không được chặn việc sửa định mức.
+        Promise.all([
+          catalogApi.listBranches({ pageSize: 100 }),
+          catalogApi.listAllResources(),
+        ]).catch(() => null),
       ]),
     `requirements/${service.id}`,
   );
@@ -226,6 +285,15 @@ export function RequirementsEditor({
   const key = useIdempotencyKey({ id: service.id, current });
   const types = state.status === 'ready' ? state.data[1].items : [];
   const nameOf = (id: string) => types.find((t) => t.id === id)?.name ?? id;
+  const shortages =
+    state.status === 'ready' && state.data[2]
+      ? requirementShortages(
+          current,
+          state.data[2][0].items,
+          state.data[2][1],
+          new Set(types.filter((t) => !t.isActive).map((t) => t.id)),
+        )
+      : [];
   // New rows default to the first active type not used yet (hidden types cannot be required).
   const nextType = types.find((t) => t.isActive && !current.some((r) => r.resourceTypeId === t.id));
   async function save() {
@@ -319,6 +387,26 @@ export function RequirementsEditor({
                 {submit.busy ? 'Đang lưu…' : 'Lưu định mức'}
               </Button>
             </div>
+            {shortages.length > 0 && (
+              <div
+                role="alert"
+                className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+              >
+                <p className="font-semibold">
+                  Chưa đủ tài nguyên sẵn sàng, dịch vụ sẽ không có khung giờ ở:
+                </p>
+                <ul className="mt-1 list-disc pl-5">
+                  {shortages.map((s) => (
+                    <li key={`${s.branchName}-${s.resourceTypeId}`}>
+                      {s.branchName}: có {s.available}/{s.quantity} {nameOf(s.resourceTypeId)}
+                      {types.find((t) => t.id === s.resourceTypeId)?.isActive === false &&
+                        ' (loại đã ẩn)'}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1">Vẫn lưu được; thêm tài nguyên ở trang Tài nguyên.</p>
+              </div>
+            )}
             {types.length === 0 && (
               <p className="text-sm text-muted-foreground">
                 Chưa có loại tài nguyên; chủ spa tạo ở trang Tài nguyên.

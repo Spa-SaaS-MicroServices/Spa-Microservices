@@ -98,6 +98,15 @@ export const catalogApi = {
 
   listResources: (query?: ListQuery) =>
     http<Ok<'listResources'>>(withQuery('/catalog/resources', query)),
+  /** Mọi tài nguyên (kể cả đã ẩn) trong phạm vi, đọc lần lượt từng trang 100 (tối đa contract). */
+  async listAllResources(branchId?: string): Promise<Resource[]> {
+    const items: Resource[] = [];
+    for (let page = 1; ; page++) {
+      const result = await catalogApi.listResources({ branchId, page, pageSize: 100 });
+      items.push(...result.items);
+      if (result.items.length === 0 || items.length >= result.total) return items;
+    }
+  },
   createResource: (input: ResourceInput, key: string) =>
     send<Resource>('POST', '/catalog/resources', input, key),
   updateResource: (resourceId: string, input: ResourceInput, key: string) =>

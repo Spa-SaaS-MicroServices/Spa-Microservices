@@ -1,6 +1,7 @@
 import type { QueryRunner } from 'typeorm';
 import { InitialCatalog1794873600000 } from './migrations/1794873600000-InitialCatalog';
-// Offline preview of this initial migration. No connection or credentials needed.
+import { UniqueCatalogNames1797760327266 } from './migrations/1797760327266-UniqueCatalogNames';
+// Offline preview of every catalog migration in order. No connection or credentials needed.
 const preview = new Proxy(
   {},
   {
@@ -14,7 +15,13 @@ const preview = new Proxy(
     },
   },
 ) as QueryRunner;
-void new InitialCatalog1794873600000().up(preview).catch(() => {
+const migrations = [new InitialCatalog1794873600000(), new UniqueCatalogNames1797760327266()];
+void (async () => {
+  for (const migration of migrations) {
+    console.log(`-- ${migration.constructor.name}`);
+    await migration.up(preview);
+  }
+})().catch(() => {
   console.error('Không thể tạo SQL preview');
   process.exitCode = 1;
 });

@@ -87,13 +87,23 @@ const resourceDto = (row: Row): Resource => ({
 });
 
 /** Map DB constraint violations to contract errors; anything else bubbles to 503. */
+/** Thông báo theo unique index (migration UniqueCatalogNames); mặc định cho nhóm/loại. */
+const DUPLICATE_MESSAGES: Record<string, string> = {
+  resource_branch_name: 'Tên tài nguyên đã có ở chi nhánh này (kể cả tài nguyên đã ẩn)',
+  service_name: 'Tên dịch vụ đã tồn tại trong spa (kể cả dịch vụ đã ẩn)',
+};
+
 async function guarded<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
     const code =
       error instanceof QueryFailedError ? (error.driverError as { code?: string }).code : null;
-    if (code === '23505') fail(409, 'CONFLICT', 'Tên đã tồn tại trong spa');
+    if (code === '23505') {
+      const constraint = (error as QueryFailedError & { driverError: { constraint?: string } })
+        .driverError.constraint;
+      fail(409, 'CONFLICT', DUPLICATE_MESSAGES[constraint ?? ''] ?? 'Tên đã tồn tại trong spa');
+    }
     if (code === '23503') fail(404, 'NOT_FOUND', 'Không tìm thấy dữ liệu liên quan');
     if (code === '23P01') fail(409, 'CONFLICT', 'Dữ liệu vừa thay đổi, vui lòng thử lại');
     throw error;

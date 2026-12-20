@@ -231,8 +231,7 @@ export class CatalogService {
     const staff = this.writer(actor, TO);
     const clean = normalizeService(input);
     return this.mutate(staff, 'POST /services', clean, meta, async (tx) => {
-      if (clean.categoryId && !(await tx.named('category', clean.categoryId)))
-        notFound('nhóm dịch vụ');
+      await assertCategoryUsable(tx, clean.categoryId, null);
       const service = await tx.insertService(clean, this.deps.clock.now(), staff.id);
       await tx.audit(entry('SERVICE_CREATED', 'service', service.id, null, service, meta));
       return { status: 201, body: service };
@@ -244,8 +243,7 @@ export class CatalogService {
     return this.mutate(staff, `PUT /services/${serviceId}`, clean, meta, async (tx) => {
       const now = this.deps.clock.now();
       const before = (await tx.service(serviceId, now, true)) ?? notFound('dịch vụ');
-      if (clean.categoryId && !(await tx.named('category', clean.categoryId)))
-        notFound('nhóm dịch vụ');
+      await assertCategoryUsable(tx, clean.categoryId, before.categoryId);
       // Giá khác kỳ đang mở → đóng kỳ đó và mở kỳ mới (store chọn thời điểm sau kỳ cũ);
       // snapshot đã publish giữ nguyên (BR05/BR06).
       const service = await tx.updateService(serviceId, clean, now, staff.id);
@@ -289,9 +287,17 @@ export class CatalogService {
       meta,
       async (tx) => {
         if (!(await tx.service(serviceId, this.deps.clock.now(), true))) notFound('dịch vụ');
-        for (const item of clean)
-          if (!(await tx.named('resourceType', item.resourceTypeId))) notFound('loại tài nguyên');
         const before = await tx.requirements(serviceId);
+        const kept = new Set(before.map((item) => item.resourceTypeId));
+        for (const item of clean) {
+          const type =
+            (await tx.named('resourceType', item.resourceTypeId, true)) ??
+            notFound('loại tài nguyên');
+          // Khóa dòng loại (FOR UPDATE, thứ tự id tăng dần) để không chạy song song với thao tác
+          // ẩn loại. Loại đã ẩn không được thêm mới vào định mức (snapshot sẽ coi dịch vụ là
+          // không bán được); dòng đã có từ trước vẫn được giữ để sửa các dòng khác.
+          if (!type.isActive && !kept.has(item.resourceTypeId)) typeInactive();
+        }
         const after = await tx.replaceRequirements(serviceId, clean);
         await tx.audit(
           entry(
@@ -317,14 +323,25 @@ export class CatalogService {
       return tx.listResources(scoped);
     });
   }
+  /**
+   * Khóa dòng chi nhánh/loại để không chạy song song với thao tác ẩn.
+   * Chi nhánh/loại phải thuộc tenant (404). Không gắn mới vào chi nhánh/loại đã ẩn (409): snapshot
+   * loại bỏ chúng nên tài nguyên sẽ không bao giờ dùng được. Giữ nguyên giá trị cũ khi sửa thì
+   * vẫn cho phép (ví dụ đổi tên tài nguyên thuộc loại vừa bị ẩn).
+   */
   private async resourceTargets(
     tx: CatalogTx,
     staff: StaffActor,
     input: { branchId: string; typeId: string },
+    before: { branchId: string; typeId: string } | null,
   ) {
     if (staff.role === 'BRANCH_MANAGER' && input.branchId !== staff.branchId) notFound('chi nhánh');
-    if (!(await tx.branch(input.branchId))) notFound('chi nhánh');
-    if (!(await tx.named('resourceType', input.typeId))) notFound('loại tài nguyên');
+    const branch = (await tx.branch(input.branchId, true)) ?? notFound('chi nhánh');
+    const type =
+      (await tx.named('resourceType', input.typeId, true)) ?? notFound('loại tài nguyên');
+    if (!branch.isActive && before?.branchId !== input.branchId)
+      fail(409, 'BRANCH_INACTIVE', 'Chi nhánh đã ẩn, không thể thêm hoặc chuyển tài nguyên vào');
+    if (!type.isActive && before?.typeId !== input.typeId) typeInactive();
   }
   private async ownedResource(tx: CatalogTx, staff: StaffActor, resourceId: string) {
     const resource = (await tx.resource(resourceId, true)) ?? notFound('tài nguyên');
@@ -344,7 +361,7 @@ export class CatalogService {
         typeId: input.typeId,
         name: normalizeName(input.name),
       };
-      await this.resourceTargets(tx, staff, clean);
+      await this.resourceTargets(tx, staff, clean, null);
       const resource = await tx.insertResource(clean);
       await tx.audit(entry('RESOURCE_CREATED', 'resource', resource.id, null, resource, meta));
       return { status: 201, body: resource };
@@ -364,7 +381,7 @@ export class CatalogService {
         typeId: input.typeId,
         name: normalizeName(input.name),
       };
-      await this.resourceTargets(tx, staff, clean);
+      await this.resourceTargets(tx, staff, clean, before);
       const resource = await tx.updateResource(resourceId, clean);
       await tx.audit(entry('RESOURCE_UPDATED', 'resource', resourceId, before, resource, meta));
       return { status: 200, body: resource };
@@ -409,6 +426,19 @@ export class CatalogService {
   }
 }
 
+const typeInactive = (): never =>
+  fail(409, 'RESOURCE_TYPE_INACTIVE', 'Loại tài nguyên đã ẩn, hãy hiện lại loại trước khi dùng');
+/** Nhóm phải thuộc tenant (404); không chuyển dịch vụ sang nhóm đã ẩn, giữ nhóm cũ thì được. */
+async function assertCategoryUsable(
+  tx: CatalogTx,
+  categoryId: string | null | undefined,
+  current: string | null,
+) {
+  if (!categoryId) return;
+  const category = (await tx.named('category', categoryId, true)) ?? notFound('nhóm dịch vụ');
+  if (!category.isActive && categoryId !== current)
+    fail(409, 'CATEGORY_INACTIVE', 'Nhóm dịch vụ đã ẩn, hãy chọn nhóm khác hoặc hiện lại nhóm');
+}
 const path = (kind: NamedKind) => (kind === 'category' ? 'service-categories' : 'resource-types');
 const label = (kind: NamedKind) => (kind === 'category' ? 'CATEGORY' : 'RESOURCE_TYPE');
 const entity = (kind: NamedKind) => (kind === 'category' ? 'service_category' : 'resource_type');
