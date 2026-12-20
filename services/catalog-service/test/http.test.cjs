@@ -608,3 +608,236 @@ test('identity 403 TENANT_SUSPENDED is passed through, other 403 stay FORBIDDEN'
     server.close();
   }
 });
+
+test('names: resource unique per branch (case-insensitive, hidden included), service unique per tenant', async () => {
+  // Seed: 'Phòng 101' ở A1, 'Phòng 201' ở A2; dịch vụ 'Massage thư giãn 60 phút'.
+  const room = id('61', 1);
+  const dup = await call('POST', '/resources', {
+    as: users.BM,
+    body: { branchId: A1, typeId: room, name: ' phòng 101 ' },
+  });
+  assert.deepEqual([dup.status, dup.body.code], [409, 'CONFLICT']);
+  assert.match(dup.body.message, /chi nhánh này/);
+  const otherBranch = await call('POST', '/resources', {
+    as: users.TO,
+    body: { branchId: A2, typeId: room, name: 'Phòng 101' },
+  });
+  assert.equal(otherBranch.status, 201, 'same name allowed in another branch');
+  const otherTenant = await call('POST', '/resources', {
+    as: users.TOB,
+    body: { branchId: id('20', 3), typeId: id('61', 3), name: 'Phòng 101' },
+  });
+  assert.equal(otherTenant.status, 201, 'same name allowed in another tenant');
+
+  const temp = await call('POST', '/resources', {
+    as: users.BM,
+    body: { branchId: A1, typeId: room, name: 'Phòng tạm' },
+  });
+  assert.equal(temp.status, 201);
+  // Sửa giữ nguyên tên của chính nó vẫn được; đổi sang tên đã có thì 409.
+  const same = await call('PUT', `/resources/${temp.body.id}`, {
+    as: users.BM,
+    body: { branchId: A1, typeId: room, name: 'PHÒNG TẠM' },
+  });
+  assert.equal(same.status, 200);
+  const clash = await call('PUT', `/resources/${temp.body.id}`, {
+    as: users.BM,
+    body: { branchId: A1, typeId: room, name: 'Phòng 101' },
+  });
+  assert.equal(clash.status, 409);
+  // Tài nguyên đã ẩn vẫn giữ tên: hiện lại cái cũ thay vì tạo trùng.
+  await call('PATCH', `/resources/${temp.body.id}/active`, {
+    as: users.BM,
+    body: { isActive: false },
+  });
+  const overHidden = await call('POST', '/resources', {
+    as: users.BM,
+    body: { branchId: A1, typeId: room, name: 'Phòng tạm' },
+  });
+  assert.equal(overHidden.status, 409);
+  // Chuyển sang chi nhánh có tên trùng cũng bị chặn.
+  const move = await call('PUT', `/resources/${otherBranch.body.id}`, {
+    as: users.TO,
+    body: { branchId: A1, typeId: room, name: 'Phòng 101' },
+  });
+  assert.equal(move.status, 409);
+
+  const svcDup = await call('POST', '/services', {
+    as: users.TO,
+    body: { name: 'MASSAGE THƯ GIÃN 60 PHÚT', durationMinutes: 60, basePrice: 1 },
+  });
+  assert.deepEqual([svcDup.status, svcDup.body.code], [409, 'CONFLICT']);
+  assert.match(svcDup.body.message, /Tên dịch vụ/);
+  const svcOtherTenant = await call('POST', '/services', {
+    as: users.TOB,
+    body: { name: 'Massage thư giãn 60 phút', durationMinutes: 60, basePrice: 1 },
+  });
+  assert.equal(svcOtherTenant.status, 201, 'same service name allowed in another tenant');
+  // Bản ghi lỗi không để lại audit hay idempotency DONE (transaction rollback).
+  const [{ rows }] = await inspect.query(
+    `SELECT count(*)::int AS rows FROM resource WHERE tenant_id = $1 AND branch_id = $2
+       AND lower(name) = 'phòng 101'`,
+    [A, A1],
+  );
+  assert.equal(rows, 1);
+  for (const r of [otherBranch.body.id])
+    await call('PATCH', `/resources/${r}/active`, { as: users.TO, body: { isActive: false } });
+  await call('PATCH', `/services/${svcOtherTenant.body.id}/active`, {
+    as: users.TOB,
+    body: { isActive: false },
+  });
+});
+
+test('names: two concurrent creates with the same resource name → exactly one 201', async () => {
+  const body = { branchId: A1, typeId: id('61', 1), name: 'Phòng đồng thời' };
+  const results = await Promise.all(
+    Array.from({ length: 6 }, () => call('POST', '/resources', { as: users.TO, body })),
+  );
+  const statuses = results.map((r) => r.status).sort();
+  assert.deepEqual(statuses, [201, 409, 409, 409, 409, 409]);
+  const winner = results.find((r) => r.status === 201);
+  await call('PATCH', `/resources/${winner.body.id}/active`, {
+    as: users.TO,
+    body: { isActive: false },
+  });
+});
+
+test('hidden resource type / branch / category cannot receive new links; existing links stay editable', async () => {
+  const type = await call('POST', '/resource-types', { as: users.TO, body: { name: 'Bồn ngâm' } });
+  const branch = await call('POST', '/branches', { as: users.TO, body: branchBody('Sắp tạm ẩn') });
+  const category = await call('POST', '/service-categories', {
+    as: users.TO,
+    body: { name: 'Nhóm sắp ẩn' },
+  });
+  assert.deepEqual([type.status, branch.status, category.status], [201, 201, 201]);
+  const tub = await call('POST', '/resources', {
+    as: users.TO,
+    body: { branchId: A1, typeId: type.body.id, name: 'Bồn 1' },
+  });
+  const inBranch = await call('POST', '/resources', {
+    as: users.TO,
+    body: { branchId: branch.body.id, typeId: id('61', 1), name: 'Phòng chi nhánh ẩn' },
+  });
+  const svcBody = (name, categoryId) => ({
+    name,
+    durationMinutes: 30,
+    basePrice: 100000,
+    categoryId,
+  });
+  const inCategory = await call('POST', '/services', {
+    as: users.TO,
+    body: svcBody('Dịch vụ trong nhóm sắp ẩn', category.body.id),
+  });
+  const plain = await call('POST', '/services', {
+    as: users.TO,
+    body: svcBody('Dịch vụ không nhóm', null),
+  });
+  const reqs = await call('PUT', `/services/${inCategory.body.id}/resource-requirements`, {
+    as: users.TO,
+    body: { items: [{ resourceTypeId: type.body.id, quantity: 1 }] },
+  });
+  assert.deepEqual(
+    [tub.status, inBranch.status, inCategory.status, plain.status, reqs.status],
+    [201, 201, 201, 201, 200],
+  );
+
+  for (const [path, target] of [
+    ['resource-types', type.body.id],
+    ['branches', branch.body.id],
+    ['service-categories', category.body.id],
+  ])
+    assert.equal(
+      (
+        await call('PATCH', `/${path}/${target}/active`, {
+          as: users.TO,
+          body: { isActive: false },
+        })
+      ).status,
+      200,
+    );
+
+  // Gắn mới → 409 với mã riêng.
+  const newOfType = await call('POST', '/resources', {
+    as: users.TO,
+    body: { branchId: A1, typeId: type.body.id, name: 'Bồn 2' },
+  });
+  assert.deepEqual([newOfType.status, newOfType.body.code], [409, 'RESOURCE_TYPE_INACTIVE']);
+  const newInBranch = await call('POST', '/resources', {
+    as: users.TO,
+    body: { branchId: branch.body.id, typeId: id('61', 1), name: 'Phòng mới' },
+  });
+  assert.deepEqual([newInBranch.status, newInBranch.body.code], [409, 'BRANCH_INACTIVE']);
+  const moveToHidden = await call('PUT', `/resources/${tub.body.id}`, {
+    as: users.TO,
+    body: { branchId: branch.body.id, typeId: type.body.id, name: 'Bồn 1' },
+  });
+  assert.equal(moveToHidden.body.code, 'BRANCH_INACTIVE');
+  const switchType = await call('PUT', `/resources/${id('60', 1)}`, {
+    as: users.TO,
+    body: { branchId: A1, typeId: type.body.id, name: 'Phòng 101' },
+  });
+  assert.equal(switchType.body.code, 'RESOURCE_TYPE_INACTIVE');
+  const newService = await call('POST', '/services', {
+    as: users.TO,
+    body: svcBody('Dịch vụ vào nhóm ẩn', category.body.id),
+  });
+  assert.deepEqual([newService.status, newService.body.code], [409, 'CATEGORY_INACTIVE']);
+  const moveService = await call('PUT', `/services/${plain.body.id}`, {
+    as: users.TO,
+    body: svcBody('Dịch vụ không nhóm', category.body.id),
+  });
+  assert.equal(moveService.body.code, 'CATEGORY_INACTIVE');
+  const addHiddenType = await call('PUT', `/services/${plain.body.id}/resource-requirements`, {
+    as: users.TO,
+    body: { items: [{ resourceTypeId: type.body.id, quantity: 1 }] },
+  });
+  assert.deepEqual(
+    [addHiddenType.status, addHiddenType.body.code],
+    [409, 'RESOURCE_TYPE_INACTIVE'],
+  );
+
+  // Giữ nguyên liên kết cũ thì vẫn sửa được.
+  const renameTub = await call('PUT', `/resources/${tub.body.id}`, {
+    as: users.TO,
+    body: { branchId: A1, typeId: type.body.id, name: 'Bồn 1 (cũ)' },
+  });
+  assert.equal(renameTub.status, 200);
+  const renameInBranch = await call('PUT', `/resources/${inBranch.body.id}`, {
+    as: users.TO,
+    body: { branchId: branch.body.id, typeId: id('61', 1), name: 'Phòng chi nhánh ẩn 2' },
+  });
+  assert.equal(renameInBranch.status, 200);
+  const keepCategory = await call('PUT', `/services/${inCategory.body.id}`, {
+    as: users.TO,
+    body: svcBody('Dịch vụ trong nhóm sắp ẩn', category.body.id),
+  });
+  assert.equal(keepCategory.status, 200);
+  const keepRequirement = await call(
+    'PUT',
+    `/services/${inCategory.body.id}/resource-requirements`,
+    {
+      as: users.TO,
+      body: {
+        items: [
+          { resourceTypeId: type.body.id, quantity: 2 },
+          { resourceTypeId: id('61', 1), quantity: 1 },
+        ],
+      },
+    },
+  );
+  assert.equal(keepRequirement.status, 200);
+  // Loại khác tenant vẫn là 404 (không lộ tồn tại), trước cả kiểm tra ẩn.
+  const foreign = await call('POST', '/resources', {
+    as: users.TO,
+    body: { branchId: A1, typeId: id('61', 3), name: 'X ngoại' },
+  });
+  assert.equal(foreign.status, 404);
+
+  // Không để dịch vụ/tài nguyên thử nghiệm lọt vào snapshot của các suite sau.
+  for (const s of [inCategory.body.id, plain.body.id])
+    await call('PATCH', `/services/${s}/active`, { as: users.TO, body: { isActive: false } });
+  await call('PATCH', `/resources/${tub.body.id}/active`, {
+    as: users.TO,
+    body: { isActive: false },
+  });
+});

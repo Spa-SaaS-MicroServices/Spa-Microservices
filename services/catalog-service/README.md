@@ -37,6 +37,22 @@ Recovery: `down()` chỉ chạy khi mọi bảng còn rỗng (lossless trước 
 - `GET /internal/branches/{id}?tenantId=` (token + JWT TO/BM, cho workforce): tenantId phải bằng tenant JWT; BM đọc được branch nhận điều động cùng tenant; trả cả `isActive` để workforce chặn branch ẩn.
 - `GET /public/tenants/{tenantId}/branches|services|services/{id}`: resolve tenant qua `identity /internal/tenants/{id}` (chỉ tenant public directory); chỉ branch/dịch vụ active (nhóm dịch vụ ẩn thì dịch vụ ẩn theo); `basePrice` hiện tại; không trả `commissionRate`. FR-BRANCH-02 (bản đồ) và FR-BRANCH-04 (gần nhất) là P1, contract không có endpoint nên không triển khai.
 
+## Chặn trùng tên và liên kết vào dữ liệu đã ẩn (migration `1797760327266-UniqueCatalogNames`)
+
+DB2 theo ADR13, không đổi shape API/event (409 đã có trong contract cho mọi thao tác liên quan):
+
+| Quy tắc                                                                                         | Lỗi                           |
+| ----------------------------------------------------------------------------------------------- | ----------------------------- |
+| Tên tài nguyên duy nhất trong một chi nhánh, không phân biệt hoa thường, kể cả tài nguyên đã ẩn | 409 `CONFLICT` (unique index) |
+| Tên dịch vụ duy nhất trong một spa, kể cả dịch vụ đã ẩn (cùng quy ước nhóm/loại)                | 409 `CONFLICT` (unique index) |
+| Không thêm/chuyển tài nguyên vào chi nhánh đã ẩn                                                | 409 `BRANCH_INACTIVE`         |
+| Không dùng loại tài nguyên đã ẩn cho tài nguyên mới hoặc dòng định mức mới                      | 409 `RESOURCE_TYPE_INACTIVE`  |
+| Không chuyển dịch vụ vào nhóm đã ẩn                                                             | 409 `CATEGORY_INACTIVE`       |
+
+Giữ nguyên liên kết cũ thì vẫn sửa được (ví dụ đổi tên tài nguyên thuộc loại vừa bị ẩn). Kiểm tra ẩn khóa dòng chi nhánh/loại/nhóm (`FOR UPDATE`) để không chạy song song với thao tác ẩn. ID thuộc tenant khác vẫn trả 404 trước mọi kiểm tra khác. Tên tự do không được đối chiếu với loại (máy không thể biết "Ghế" không phải phòng); UI gợi ý tên theo loại để giảm nhập sai và cảnh báo khi định mức vượt số tài nguyên sẵn sàng ở chi nhánh đang hoạt động.
+
+Upgrade: migration dừng với thông báo rõ nếu dữ liệu cũ đã trùng tên, không tự đổi tên. Owner đổi tên qua API/UI rồi chạy lại. Kiểm tra trước: `SELECT branch_id, lower(name), count(*) FROM resource GROUP BY 1,2 HAVING count(*) > 1` (và tương tự `service` theo tenant). Recovery: `down()` chỉ bỏ hai index, lossless kể cả khi đã có dữ liệu. Bằng chứng: `integration` (migrate/revert hai bước, dừng khi trùng rồi chạy lại sau khi xử lý), `http` (trùng tên, 6 request đồng thời chỉ 1 thành công, liên kết vào dữ liệu ẩn).
+
 ## Lệnh
 
 Từ root, sau khi đặt biến môi trường cho terminal hiện tại (DB_HOST=localhost, DB_PORT=55432, DB_NAME=catalog_db, DB_USER=catalog_app, DB_PASSWORD theo docs/04; DB_MIGRATION_USER/DB_MIGRATION_PASSWORD riêng, không commit/không in ra log):

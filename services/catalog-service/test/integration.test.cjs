@@ -93,8 +93,14 @@ test('fresh schema: migrate, lossless down while empty, migrate again', () => {
     const result = cli(step);
     assert.equal(result.status, 0, `${step}: ${result.stderr}${result.stdout}`);
   }
+  // revert chỉ lùi migration mới nhất (bỏ unique index, lossless); lùi tiếp về DB rỗng rồi chạy lại.
+  for (const step of ['migration:revert', 'migration:revert', 'migration:run']) {
+    const result = cli(step);
+    assert.equal(result.status, 0, `${step}: ${result.stderr}${result.stdout}`);
+  }
   const show = cli('migration:show');
   assert.match(show.stdout, /\[X\].*InitialCatalog1794873600000/);
+  assert.match(show.stdout, /\[X\].*UniqueCatalogNames1797760327266/);
   assert.doesNotMatch(show.stdout, /\[ \]/);
 });
 
@@ -411,10 +417,52 @@ test('runtime grants keep snapshots, price history and audit append-only', async
 });
 
 test('down refuses to drop populated catalog tables', () => {
+  // Migration unique-name lùi lossless (chỉ bỏ index) kể cả khi có dữ liệu...
+  const names = cli('migration:revert');
+  assert.equal(names.status, 0, names.stderr + names.stdout);
+  // ...còn schema khởi tạo thì từ chối vì đã có dữ liệu.
   const result = cli('migration:revert');
   assert.notEqual(result.status, 0);
   assert.match(result.stdout + result.stderr, /Không thể down khi đã có dữ liệu/);
-  assert.match(cli('migration:show').stdout, /\[X\].*InitialCatalog1794873600000/);
+  const rerun = cli('migration:run');
+  assert.equal(rerun.status, 0, rerun.stderr + rerun.stdout);
+  const show = cli('migration:show').stdout;
+  assert.match(show, /\[X\].*InitialCatalog1794873600000/);
+  assert.match(show, /\[X\].*UniqueCatalogNames1797760327266/);
+});
+
+test('unique-name migration stops on existing duplicates instead of renaming data', async () => {
+  const revert = cli('migration:revert');
+  assert.equal(revert.status, 0, revert.stderr + revert.stdout);
+  const source = await adminSource();
+  try {
+    // Mô phỏng dữ liệu cũ trước migration: hai tài nguyên trùng tên trong một chi nhánh.
+    await source.transaction(async (manager) => {
+      await manager.query(`SELECT set_config('app.tenant_id', $1, true)`, [id('10', 1)]);
+      await manager.query(
+        `INSERT INTO resource (tenant_id, branch_id, type_id, name)
+         VALUES ($1, $2, $3, 'Trùng cũ'), ($1, $2, $3, 'trùng cũ')`,
+        [id('10', 1), id('20', 1), id('61', 1)],
+      );
+    });
+    const blocked = cli('migration:run');
+    assert.notEqual(blocked.status, 0);
+    assert.match(blocked.stdout + blocked.stderr, /tài nguyên trùng tên trong cùng chi nhánh/);
+    assert.match(cli('migration:show').stdout, /\[ \].*UniqueCatalogNames1797760327266/);
+    // Owner xử lý dữ liệu rồi chạy lại được. Ở đây xóa hẳn dòng thử để không lọt vào snapshot
+    // của các suite sau (cùng database).
+    await source.transaction(async (manager) => {
+      await manager.query(`SELECT set_config('app.tenant_id', $1, true)`, [id('10', 1)]);
+      await manager.query(
+        `DELETE FROM resource WHERE tenant_id = $1 AND lower(name) = 'trùng cũ'`,
+        [id('10', 1)],
+      );
+    });
+  } finally {
+    await source.destroy();
+  }
+  const fixed = cli('migration:run');
+  assert.equal(fixed.status, 0, fixed.stderr + fixed.stdout);
 });
 
 test('IT10: catalog runtime role cannot connect to other service databases from postgres-init.sh', async () => {
