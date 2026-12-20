@@ -47,6 +47,13 @@ const spaHref = (tenantId: string, branchId?: string) =>
   `/spas/${seg(tenantId)}${branchId ? `?${query({ branchId })}` : ''}`;
 
 /** `/`: chọn spa từ public directory của identity (tenantId dùng trong URL, P0). */
+/**
+ * Giá ở đây là giá master hiện tại. Đặt lịch dùng snapshot bất biến của ngày đã công bố (ADR04),
+ * nên ngày công bố trước khi spa đổi giá vẫn giữ giá cũ; giá chính xác hiện ở bước giữ chỗ.
+ */
+export const PRICE_NOTE =
+  'Giá hiện tại của spa. Giá chính xác theo ngày bạn chọn sẽ hiển thị khi giữ chỗ, có thể khác nếu lịch ngày đó đã được công bố trước khi spa đổi giá.';
+
 export function SpaDirectory() {
   const [page, setPage] = useState(1);
   const { state, reload } = useLoad(() => publicCatalogApi.spas({ page }), `spas/${page}`);
@@ -264,6 +271,9 @@ export function SpaPage({ tenantId }: { tenantId: string }) {
   else
     body = (
       <>
+        <p className="text-xs text-muted-foreground" data-testid="price-note">
+          {PRICE_NOTE}
+        </p>
         <ul className="grid gap-4 sm:grid-cols-2">
           {services.state.data.items.map((service) => (
             <li key={service.id}>
@@ -421,6 +431,9 @@ export function ServiceDetail({ tenantId, serviceId }: { tenantId: string; servi
                 <span className="text-lg font-semibold text-primary">
                   {formatVnd(state.data.basePrice)}
                 </span>
+              </p>
+              <p className="text-xs text-muted-foreground" data-testid="price-note">
+                {PRICE_NOTE}
               </p>
               <div className="max-w-sm">
                 <BranchSelect

@@ -8,7 +8,7 @@ import { BranchesPage, validateBranch } from './branches';
 import { PlanningPage } from './planning';
 import { routes } from './routes';
 import { ServicesPage, validateService } from './services';
-import { ServiceDetail, SpaPage } from './storefront';
+import { PRICE_NOTE, ServiceDetail, SpaPage } from './storefront';
 
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const A1 = '20000000-0000-4000-8000-000000000001';
@@ -248,6 +248,25 @@ describe('storefront', () => {
     await waitFor(() =>
       expect(services).toHaveBeenLastCalledWith(TENANT, { branchId: A2, q: '', page: 1 }),
     );
+  });
+
+  it('explains that listed prices are current and the exact price depends on the chosen day', async () => {
+    vi.spyOn(publicCatalogApi, 'branches').mockResolvedValue(page([branch(A1, 'Quận 1')]));
+    vi.spyOn(publicCatalogApi, 'services').mockResolvedValue(
+      page([{ ...service, commissionRate: undefined } as never]),
+    );
+    render(<SpaPage tenantId={TENANT} />);
+    expect(await screen.findByText('Massage thư giãn')).toBeTruthy();
+    expect(screen.getByTestId('price-note').textContent).toBe(PRICE_NOTE);
+    cleanup();
+    history.replaceState(null, '', `/spas/${TENANT}/services/${service.id}?branchId=${A1}`);
+    vi.spyOn(publicCatalogApi, 'service').mockResolvedValue({
+      ...service,
+      commissionRate: undefined,
+    } as never);
+    render(<ServiceDetail tenantId={TENANT} serviceId={service.id} />);
+    expect(await screen.findByText('500.000 đ')).toBeTruthy();
+    expect(screen.getByTestId('price-note').textContent).toContain('khi giữ chỗ');
   });
 
   it('shows empty state when the spa has no branch, and 404 as not found', async () => {
