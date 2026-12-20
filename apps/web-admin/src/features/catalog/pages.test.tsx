@@ -3,9 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as auth from '../../lib/auth';
 import { portal } from '../../lib/auth';
 import { ApiError } from '../../lib/session';
-import { catalogApi, publicCatalogApi, type Branch, type Page, type Service } from './api';
+import {
+  catalogApi,
+  publicCatalogApi,
+  type Branch,
+  type Named,
+  type Page,
+  type Resource,
+  type Service,
+} from './api';
 import { BranchesPage, validateBranch } from './branches';
 import { PlanningPage } from './planning';
+import { bulkResourceNames, ResourcesPage } from './resources';
 import { routes } from './routes';
 import { ServicesPage, validateService } from './services';
 import { ServiceDetail, SpaPage } from './storefront';
@@ -257,6 +266,91 @@ describe('admin screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Công bố ngày' }));
     expect(await screen.findByText(/đã được công bố trước đó/)).toBeTruthy();
     expect(publish).toHaveBeenCalledWith(A1, '2026-11-21', expect.any(String));
+  });
+});
+
+describe('bulk resource creation', () => {
+  const bedType: Named = {
+    id: '61000000-0000-4000-8000-000000000001',
+    name: 'Giường massage',
+    isActive: true,
+  };
+  function setup() {
+    signIn('TENANT_OWNER');
+    vi.spyOn(catalogApi, 'listBranches').mockResolvedValue(page([branch(A1, 'Quận 1')]));
+    vi.spyOn(catalogApi, 'listResourceTypes').mockResolvedValue(page([bedType]));
+    vi.spyOn(catalogApi, 'listResources').mockResolvedValue(page<Resource>([]));
+  }
+  const created = (name: string): Resource => ({
+    id: crypto.randomUUID(),
+    tenantId: TENANT,
+    branchId: A1,
+    typeId: bedType.id,
+    name,
+    status: 'AVAILABLE',
+    isActive: true,
+  });
+
+  it('names resources with prefix and running number; one keeps the typed name', () => {
+    expect(bulkResourceNames(' Giường ', 3, 4)).toEqual(['Giường 4', 'Giường 5', 'Giường 6']);
+    expect(bulkResourceNames('Phòng VIP', 1)).toEqual(['Phòng VIP']);
+  });
+
+  it('creates N resources, each with its own Idempotency-Key', async () => {
+    if (portal !== 'ADMIN') return;
+    setup();
+    const create = vi
+      .spyOn(catalogApi, 'createResource')
+      .mockImplementation(async (input) => created(input.name));
+    render(<ResourcesPage />);
+    expect(await screen.findByText('Chưa có tài nguyên ở chi nhánh này.')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /Thêm tài nguyên/ }));
+    fireEvent.change(screen.getByLabelText(/Tên tài nguyên/), { target: { value: 'Giường' } });
+    fireEvent.change(screen.getByLabelText('Số lượng'), { target: { value: '3' } });
+    expect(screen.getByTestId('bulk-preview').textContent).toContain('Giường 1 … Giường 3');
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo 3 tài nguyên' }));
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(3));
+    expect(create.mock.calls.map(([input]) => input.name)).toEqual([
+      'Giường 1',
+      'Giường 2',
+      'Giường 3',
+    ]);
+    expect(new Set(create.mock.calls.map(([, key]) => key)).size).toBe(3);
+    expect(create.mock.calls.every(([input]) => input.branchId === A1)).toBe(true);
+  });
+
+  it('after a failure mid-way, retry reuses the same keys so nothing is duplicated', async () => {
+    if (portal !== 'ADMIN') return;
+    setup();
+    const create = vi
+      .spyOn(catalogApi, 'createResource')
+      .mockImplementationOnce(async (input) => created(input.name))
+      .mockRejectedValueOnce(new ApiError(503, 'DEPENDENCY_UNAVAILABLE', 'Tạm gián đoạn'))
+      .mockImplementation(async (input) => created(input.name));
+    render(<ResourcesPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Thêm tài nguyên/ }));
+    fireEvent.change(screen.getByLabelText(/Tên tài nguyên/), { target: { value: 'Giường' } });
+    fireEvent.change(screen.getByLabelText('Số lượng'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo 2 tài nguyên' }));
+    expect(await screen.findByText(/Đã tạo 1\/2/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo 2 tài nguyên' }));
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(4));
+    const keys = create.mock.calls.map(([, key]) => key);
+    expect(keys[2]).toBe(keys[0]);
+    expect(keys[3]).toBe(keys[1]);
+  });
+
+  it('rejects a quantity above the limit without calling the API', async () => {
+    if (portal !== 'ADMIN') return;
+    setup();
+    const create = vi.spyOn(catalogApi, 'createResource');
+    render(<ResourcesPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Thêm tài nguyên/ }));
+    fireEvent.change(screen.getByLabelText(/Tên tài nguyên/), { target: { value: 'Giường' } });
+    fireEvent.change(screen.getByLabelText('Số lượng'), { target: { value: '51' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu tài nguyên' }));
+    expect(await screen.findByText('Số lượng từ 1 đến 50.')).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
   });
 });
 
